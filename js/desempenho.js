@@ -6,7 +6,7 @@ const DEGRAUS = FINA ? [1, .87, .75, .66, .58, .5, .44] : [1, .88, .77, .67, .58
 const guarda = o => { try { localStorage.setItem(CHAVE, JSON.stringify(o)); } catch { /* sem armazenamento */ } };
 
 export function criarDesempenho(grafico, avisa = () => {}) {
-  let jogado = 0, avisou = false;
+  let jogado = 0, avisou = false, falhas = 0, lentos = 0;
   let modo = 'auto', degrau = COMECO, nivel = 1;
   try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s) { if (['auto', 'leve', 'bonito', 'maximo'].includes(s.modo)) modo = s.modo; if ((CELULAR || MAXIMO) && DEGRAUS[s.degrau]) degrau = Math.min(s.degrau, FIM - 1); } } catch { /* sem armazenamento */ }
   let soma = 0, n = 0, espera = 1.5, bom = 0, ruim = 0, teto = 0, tetoAte = 0, t = 0, subiuEm = -99, travado = false, antes = null, media = 1 / 60;
@@ -15,12 +15,12 @@ export function criarDesempenho(grafico, avisa = () => {}) {
   function vai(d) { degrau = d; grafico.escala(DEGRAUS[d]); espera = .5; bom = ruim = 0; guarda({ modo, degrau }); }
   comeca();
   /** Uma medida por segundo, mais ou menos. A tela só mostra 60, 30 ou 20 quadros: às vezes é preciso descer vários degraus até o ganho aparecer. */
-  function mede(m) {
-    media = m;
+  function mede(m, perdidos = 0) {
+    media = m; if (m <= .0192 && perdidos > .08) { if (++falhas > 1) m = .0196; } else falhas = 0; // média boa, mas engasgando: quadros perdidos contam
     if (travado) { if (travado !== 1 && m > travado * 1.12) { nivel = 0; degrau = FIM; travado = 1; poe(); } return; } // voltou a imagem e piorou: fica no leve de vez
     if (m > .0192) {
       bom = 0; antes ||= m;
-      if (degrau < FIM) { if (t - subiuEm < 5) { teto = degrau + 1; tetoAte = t + 90; } vai(degrau + 1); }
+      if (degrau < FIM) { if (t - subiuEm < 9) { teto = degrau + 1; tetoAte = t + (MAXIMO ? 1e4 : 90); } vai(Math.min(FIM, degrau + (m > .025 && MAXIMO ? 2 : 1))); } // cada troca de nitidez custa um tranquinho: poucas e certeiras
       else if (MAXIMO) { if (m > .027 && ++ruim > 5 && !avisou) { avisou = true; avisa(); } } // no Máximo nenhum efeito é desligado: só a nitidez cede
       else if (nivel > 0) { nivel = 0; espera = 1.5; poe(); }
       else if (++ruim > 2) { travado = m; if (m > antes * .9) { nivel = 1; degrau = COMECO; poe(); espera = 1.5; } } // nem no mínimo mudou: é o aparelho que limita (modo economia). Volta a imagem boa.
@@ -36,9 +36,9 @@ export function criarDesempenho(grafico, avisa = () => {}) {
       if (MAXIMO !== (m === 'maximo')) { aguentou(); guarda({ modo: m }); return true; }
       modo = m; if (m === 'auto') degrau = COMECO; comeca(); guarda({ modo, degrau }); return false; },
     quadro(dt) {
-      if (!(dt > 0) || document.hidden) return; if (MAXIMO && jogado < 25 && (jogado += dt) >= 25) aguentou(); if (modo !== 'auto' && !MAXIMO) return; t += dt; if (espera > 0) { espera -= dt; soma = n = 0; return; }
+      if (!(dt > 0) || document.hidden) return; if (MAXIMO && jogado < 25 && (jogado += dt) >= 25) aguentou(); if (modo !== 'auto' && !MAXIMO) return; t += dt; if (espera > 0) { espera -= dt; soma = n = lentos = 0; return; }
       if (!CELULAR && !MAXIMO) return noPC(dt);
-      if (dt > .09) return; soma += dt; n++; if (soma > .8) { mede(soma / n); soma = n = 0; }
+      if (dt > .09) return; soma += dt; n++; if (dt > .0225) lentos++; if (soma > .8) { mede(soma / n, lentos / n); soma = n = lentos = 0; }
     },
   };
 }

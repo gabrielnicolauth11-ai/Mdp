@@ -74,7 +74,7 @@ export function criarPos(renderer) {
     tamanho(w, h, qual, esc = 1) {
       F.nit.value.set(esc < 1 ? 1 / (w * esc) : 0, esc < 1 ? 1 / (h * esc) : 0); w = Math.round(w * esc); h = Math.round(h * esc);
       Object.values(R).flat().forEach(t => { t.depthTexture?.dispose(); t.dispose(); }); q = qual; W = w; H = h; R = {};
-      R.cena = alvo(w, h, { depthBuffer: true, samples: q ? (CELULAR ? 2 : 4) : 0 }); if (q === 2) { R.cena.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); R.ao = alvo(w / 2, h / 2, { type: THREE.UnsignedByteType }); }
+      R.cena = alvo(w, h, { depthBuffer: true, samples: q ? (CELULAR || MAXIMO ? 2 : 4) : 0 }); if (q === 2) { R.cena.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); R.ao = alvo(w / 2, h / 2, { type: THREE.UnsignedByteType }); }
       if (q) { R.b = (MAXIMO ? [4, 8, 16, 32, 64] : [4, 8, 24]).map(d => alvo(w / d, h / d)); R.raio = alvo(w / 8, h / 8); }
     },
     hora(p) { F.lift.value.set(...p.lift); F.gama.value.set(...p.gamma); F.gain.value.set(...p.gain); F.satur.value = p.satur; F.contraste.value = p.contraste; F.vinheta.value = p.vinheta; F.expo.value = p.exposicao; F.corR.value.copy(p.halo); api.p = p; },
