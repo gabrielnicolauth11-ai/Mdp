@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 1', SUBTITULO = 'Missão da Pitomba', VERSAO = '1.04';
+const TITULO = 'MDP 1', SUBTITULO = 'Missão da Pitomba', VERSAO = '1.05';
 import * as THREE from 'three';
 import { VIAS_X, VIAS_Z, LARG, LIM, LUGARES, COLISORES, PREDIOS, PRACA, AGUA_Z, RAMPAS, RAMPAS_AGUA, LIM_AGUA, COLISORES_AGUA } from './mapa.js';
 import { criarGrafico } from './grafico.js';

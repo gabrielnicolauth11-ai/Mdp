@@ -52,7 +52,7 @@ export function soltaCarga(j) { j.vigiar(null); j.barra(null); }
 /** Escolhas lembradas nas missões seguintes. null = não jogou nesta sessão: o texto tem versão neutra. */
 const lembra = { premio: null };
 /** Nome da mãe da Marina: PENDENTE de confirmação. Trocar só aqui (e a chave igual em npcs.js). */
-export const NOME_MAE_MARINA = 'Dona Si';
+export const NOME_MAE_MARINA = 'Sílvia';
 
 // ---------- missões ----------
 export const MISSOES = [
@@ -1028,7 +1028,7 @@ export const MISSOES = [
   {
     id: 'senha', titulo: 'Roubaram a nossa senha', resumo: 'Bem na noite da série. O ladrão já tá dois episódios na frente.', hora: 'noite', inicio: 'casa',
     async rodar(j) {
-      j.npc('Gui', { x: -36, z: 30.5, h: 0 }); j.npc('Mãe do Gabriel', { x: 45, z: 30.5, h: 0 });
+      j.npc('Guilherme', { x: -36, z: 30.5, h: 0 }); j.npc('Mãe do Gabriel', { x: 45, z: 30.5, h: 0 });
       j.objetivo('Vai pra casa: é noite de série!');
       await chega(j, 'casa', [
         ['ela', 'Sofá, manta e Invencível. Hoje eu fico acordada até o fim.'],
@@ -1042,21 +1042,21 @@ export const MISSOES = [
         ['ela', 'QUEM FOI?!'],
         ['ele', 'Não sei! Mas já tá dois episódios na nossa frente!'],
         ['ela', 'Ele pode dar SPOILER, Gabriel! Quem viu alguma coisa?'],
-        ['ele', 'Teu irmão tá ali na frente do cinema. O Gui vê tudo.'],
+        ['ele', 'Teu irmão tá ali na frente do cinema. O Guilherme vê tudo.'],
       ]);
       await j.entrarNoCarro();
-      j.objetivo('Interroga o Gui, na frente do cinema');
+      j.objetivo('Interroga o Guilherme, na frente do cinema');
       await durante(j, j.irAte('cinema', { deCarro: true }), [
-        [['ela', 'Será que o meu irmão vai falar?'], ['ele', 'O Gui? Falar é uma palavra forte. Ele vai estar presente.']],
+        [['ela', 'Será que o meu irmão vai falar?'], ['ele', 'O Guilherme? Falar é uma palavra forte. Ele vai estar presente.']],
       ]);
-      await parar(j, 'Para perto do Gui');
+      await parar(j, 'Para perto do Guilherme');
       await conversa(j, [
-        ['ela', 'Gui, roubaram a nossa senha. Tu viu alguém suspeito?'],
-        ['Gui', 'Vi.'],
+        ['ela', 'Guilherme, roubaram a nossa senha. Tu viu alguém suspeito?'],
+        ['Guilherme', 'Vi.'],
         ['ele', 'Quem?!'],
-        ['Gui', 'Um cara.'],
-        ['ela', 'Gui, por favor. É a nossa série.'],
-        ['Gui', 'Ah. Saiu da praça, rindo de um episódio. Gabriel, tua mãe falou com ele. Tá.'],
+        ['Guilherme', 'Um cara.'],
+        ['ela', 'Guilherme, por favor. É a nossa série.'],
+        ['Guilherme', 'Ah. Saiu da praça, rindo de um episódio. Gabriel, tua mãe falou com ele. Tá.'],
         ['ele', 'Quinze palavras! Marina, teu irmão gosta muito da gente.'],
       ]);
       j.objetivo('Fala com a mãe do Gabriel, na praça');
@@ -1234,7 +1234,7 @@ export const MISSOES = [
   {
     id: 'familia', titulo: 'A reunião da Família', resumo: 'Domingo, na praça. Quem é A Família, afinal?', hora: 'dia', inicio: 'praca',
     async rodar(j) {
-      for (const [nome, x, z] of [['Policial', 31, 27.5], ['Lu', 34, 26.5], ['Lê', 37, 26], [NOME_MAE_MARINA, 40, 25.8], ['Mãe do Gabriel', 43, 26],  ['Gui', 46.5, 26.8]]) j.npc(nome, { x, z, h: 0 });
+      for (const [nome, x, z] of [['Policial', 31, 27.5], ['Lucas', 34, 26.5], ['Leandro', 37, 26], [NOME_MAE_MARINA, 40, 25.8], ['Mãe do Gabriel', 43, 26],  ['Guilherme', 46.5, 26.8]]) j.npc(nome, { x, z, h: 0 });
       await j.entrarNoCarro();
       j.objetivo('Vai na reunião misteriosa, na Praça do Bolt');
       await chega(j, 'praca', [
@@ -1252,14 +1252,14 @@ export const MISSOES = [
         ['Policial', 'Eu tentei entregar duas vezes. Eles correm muito, senhora.'],
         ['ele', 'O papel era um CONVITE?'],
         ['Policial', 'Era. Agora tem uma multa também, por fugir de convite.'],
-        ['Lu', 'Regra que eu inventei agora: cada um pede uma coisa e vocês resolvem!'],
-        ['Lu', 'Eu quero um salto de carro bem alto. Eu narro daqui!'],
-        ['Lê', 'Eu só quero ver o Gabriel chegar na hora. Uma vez. E trazendo gelo.'],
-        ['ele', 'Sim, senhor, seu Lê! Digo... quanto tempo eu tenho?'],
-        ['Lê', 'Um minuto. Já começou.'],
+        ['Lucas', 'Regra que eu inventei agora: cada um pede uma coisa e vocês resolvem!'],
+        ['Lucas', 'Eu quero um salto de carro bem alto. Eu narro daqui!'],
+        ['Leandro', 'Eu só quero ver o Gabriel chegar na hora. Uma vez. E trazendo gelo.'],
+        ['ele', 'Sim, senhor, seu Leandro! Digo... quanto tempo eu tenho?'],
+        ['Leandro', 'Um minuto. Já começou.'],
       ]);
       await j.entrarNoCarro();
-      j.objetivo('Busca o gelo do Lê no açaí. Um minuto!');
+      j.objetivo('Busca o gelo do Leandro no açaí. Um minuto!');
       j.cronometro(60);
       await durante(j, j.irAte('acai', { deCarro: true }), [
         [['ele', 'Corre, Marina! É a minha honra de genro!'], ['ela', 'Tu tá tremendo mais que o gelo vai tremer.']],
@@ -1270,32 +1270,32 @@ export const MISSOES = [
       j.cronometro(0);
       await parar(j, 'Para e entrega o gelo');
       await conversa(j, [
-        ['Lê', 'Na hora. O Gabriel chegou na hora. Alguém filmou?'],
+        ['Leandro', 'Na hora. O Gabriel chegou na hora. Alguém filmou?'],
         ['ele', 'O senhor pode assinar um papel dizendo isso?'],
-        ['Lu', 'E eu quero a cadeira boa. Sou o irmão mais velho, tá na lei.'],
+        ['Lucas', 'E eu quero a cadeira boa. Sou o irmão mais velho, tá na lei.'],
         ['bolt', 'Au. (Tradução: a cadeira boa é minha. O mais velho aqui sou eu.)'],
-        ['Lu', 'Faz as contas em idade de cachorro... Tá certo. Perdi.'],
-        ['ela', 'E tu, Gui? Meu irmão não vai pedir nada?'],
-        ['Gui', 'O controle do filme. Sumiu. São três.'],
+        ['Lucas', 'Faz as contas em idade de cachorro... Tá certo. Perdi.'],
+        ['ela', 'E tu, Guilherme? Meu irmão não vai pedir nada?'],
+        ['Guilherme', 'O controle do filme. Sumiu. São três.'],
       ]);
-      j.objetivo('Acha os três controles do Gui');
+      j.objetivo('Acha os três controles do Guilherme');
       await durante(j, j.coletar([{ x: 80, z: 8 }, { x: 44, z: -40 }, { x: 0, z: 6 }], { nome: 'Controles', tipo: 'controle', deCarro: true, tempo: 62 }), [
         [['ela', 'Quem perde TRÊS controles na rua?'], ['ele', 'Ninguém perguntou. Ele falou "são três" e eu tive medo de insistir.']],
         [['ele', 'Tua família é doida, Marina.'], ['ela', 'Minha? A chefe da organização secreta é a TUA mãe!']],
       ]);
-      j.objetivo('Agora o pedido do Lu: um salto na rampa!');
+      j.objetivo('Agora o pedido do Lucas: um salto na rampa!');
       await durante(j, j.saltar(1, { tempo: 90 }), [
-        [['ele', 'O Lu tá com um chinelo na mão, fingindo que é microfone.'], ['ela', 'Então capricha no grito, que ele tá narrando.']],
+        [['ele', 'O Lucas tá com um chinelo na mão, fingindo que é microfone.'], ['ela', 'Então capricha no grito, que ele tá narrando.']],
       ]);
       j.objetivo('Volta pra praça');
       await durante(j, j.irAte('praca', { deCarro: true }), [
-        [['ele', 'Eu gritei bonito?'], ['ela', 'Gritou fininho. O Lu vai amar.']],
+        [['ele', 'Eu gritei bonito?'], ['ela', 'Gritou fininho. O Lucas vai amar.']],
       ]);
       await parar(j, 'Para o carro na praça');
       await j.fade(() => j.posiciona(40, 31.5, Math.PI)); // de frente pra família
       await conversa(j, [
-        ['Lu', 'E ELA VOA, SENHORAS E SENHORES! Com o meu irmãozinho apitando na carona!'],
-        ['ele', 'Aquilo foi um grito de guerra, Lu!'],
+        ['Lucas', 'E ELA VOA, SENHORAS E SENHORES! Com o meu irmãozinho apitando na carona!'],
+        ['ele', 'Aquilo foi um grito de guerra, Lucas!'],
         ['ela', 'Falando em guerra: o meu pedido é revanche de cócegas. Agora.'],
         ['ele', 'Na frente de todo mundo? Hoje eu juro: tu NÃO ganha. Eu não vou deixar!'],
       ]);
@@ -1313,8 +1313,8 @@ export const MISSOES = [
       await conversa(j, [
         ['bolt', 'Au. (Tradução: chega. Vou sentar em cima do Gabriel.)'],
         ['ele', 'Fui imobilizado pelo cachorro! Isso vale ponto?'],
-        ['Gui', 'Empate. Mas foi bonito. Cuida bem dela.'],
-        ['Mãe do Gabriel', 'O GUI FEZ UM DISCURSO! Eu vou ligar pra todo mundo!'],
+        ['Guilherme', 'Empate. Mas foi bonito. Cuida bem dela.'],
+        ['Mãe do Gabriel', 'O GUILHERME FEZ UM DISCURSO! Eu vou ligar pra todo mundo!'],
         ['ela', 'Todo mundo já tá aqui.'],
         ['Mãe do Gabriel', 'Então eu ligo pra vocês!'],
         [NOME_MAE_MARINA, 'Meu pedido agora: uma foto. Todo mundo olhando. Até o cachorro.'],
@@ -1325,17 +1325,17 @@ export const MISSOES = [
       await j.cena(4, { ela: 'comemora', ele: 'comemora', particula: 'confete' });
       await conversa(j, [
         [NOME_MAE_MARINA, 'Ficou linda! O Gabriel piscou, mas ficou linda.'],
-        ['Lê', 'Agora o motivo da reunião. Abre esse envelope, Marina.'],
+        ['Leandro', 'Agora o motivo da reunião. Abre esse envelope, Marina.'],
         ['ela', 'São passagens... pra FORTALEZA!'],
         ['ele', 'A gente já foi! Ficou no hotel daquele parque aquático, lembra?'],
         ['ela', 'Lembro! Mas aqui tem nove passagens, Gabriel. NOVE.'],
         ['Mãe do Gabriel', 'Vai a família toda! Já avisei o hotel, o avião e o piloto!'],
         ['bolt', 'Au. (Tradução: eu vou na janela.)'],
         ['ele', 'Eu vou fazer a mala agora! Que horas é o voo?'],
-        ['Lê', 'Às três, Gabriel. Em ponto.'],
+        ['Leandro', 'Às três, Gabriel. Em ponto.'],
         ['ele', 'Três! Dessa vez eu não atraso!'],
-        ['ela', 'Lê... aqui tá escrito às cinco.'],
-        ['Lê', 'Eu sei. Fica só entre nós.'],
+        ['ela', 'Leandro... aqui tá escrito às cinco.'],
+        ['Leandro', 'Eu sei. Fica só entre nós.'],
         ['ela', 'Pode deixar. Segredo da Família.'],
       ]);
     },

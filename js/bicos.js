@@ -56,22 +56,22 @@ export const BICOS = [
     },
   },
   {
-    id: 'corridamoto', titulo: 'Corrida de moto', resumo: 'O Lu, irmão mais velho do Gabriel, jura que ninguém bate o tempo dele.', quem: 'ele',
+    id: 'corridamoto', titulo: 'Corrida de moto', resumo: 'O Lucas, irmão mais velho do Gabriel, jura que ninguém bate o tempo dele.', quem: 'ele',
     async rodar(j) {
       const v = sorteia('corridamoto', [
-        { ini: [['ele', 'O Lu disse que faz essa volta de olho fechado.'], ['ela', 'E tu faz de olho aberto e grita. Bora ver.']],
+        { ini: [['ele', 'O Lucas disse que faz essa volta de olho fechado.'], ['ela', 'E tu faz de olho aberto e grita. Bora ver.']],
           meio: [['ele', 'Tô na frente! Tô na frente!'], ['ela', 'Tu tá correndo sozinho, Gabriel!']],
-          fim: [['ele', 'Bati o tempo do Lu!'], ['ela', 'Manda mensagem pra ele. Com foto. E coração, pra doer.']] },
-        { ini: [['ela', 'Quem perder pro tempo do Lu lava a louça.'], ['ele', 'Agora ficou perigoso de verdade.']],
+          fim: [['ele', 'Bati o tempo do Lucas!'], ['ela', 'Manda mensagem pra ele. Com foto. E coração, pra doer.']] },
+        { ini: [['ela', 'Quem perder pro tempo do Lucas lava a louça.'], ['ele', 'Agora ficou perigoso de verdade.']],
           meio: [['bolt', 'Au! (Tradução: inclina, Gabriel! INCLINA!)'], ['ele', 'Até o Bolt virou técnico!']],
-          fim: [['ela', 'Ganhou! O Lu lava a louça.'], ['ele', 'Ele não sabia que tava apostando.'], ['ela', 'Melhor ainda.']] },
+          fim: [['ela', 'Ganhou! O Lucas lava a louça.'], ['ele', 'Ele não sabia que tava apostando.'], ['ela', 'Melhor ainda.']] },
         { ini: [['ele', 'Hoje eu não me atraso: é corrida!'], ['ela', 'O único lugar do mundo em que tu tem pressa.']],
           meio: [['ela', 'Tá indo bem! Isso me assusta!'], ['ele', 'A mim também! Não me elogia que eu erro!']],
           fim: [['ele', 'Cheguei ANTES da hora, Marina. Anota.'], ['ela', 'Anotei, datei e vou emoldurar.']] },
       ]);
       await conversa(j, v.ini); await j.veiculo('moto');
       j.objetivo('Vai pra largada, na frente do cinema'); await j.irAte('cinema', { deCarro: true });
-      j.objetivo('Valendo! Bate o tempo do Lu!'); j.efeito('buzina'); j.cronometro(66);
+      j.objetivo('Valendo! Bate o tempo do Lucas!'); j.efeito('buzina'); j.cronometro(66);
       const volta = async () => { for (const p of [{ x: 0, z: 40 }, { x: 0, z: -40 }, { x: 80, z: -40 }, { x: 80, z: 40 }, { x: 0, z: 40 }]) await j.irAte(p, { deCarro: true, raio: 10 }); j.cronometro(0); };
       await durante(j, volta(), [v.meio]); await conversa(j, v.fim);
     },
