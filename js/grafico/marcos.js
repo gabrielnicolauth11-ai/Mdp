@@ -2,6 +2,7 @@
 // Cada marco é UMA malha com um material só: a cor vem do vértice, letreiros e escamas vêm de um atlas e `lum` diz como a peça brilha.
 import * as THREE from 'three';
 import { Obra, comMundo, sorteio, espelha } from './util.js';
+import { simplifica, registra, testes } from './visivel.js';
 import { textura, FONTE } from './texturas.js';
 
 const rnd = sorteio(909), AW = 2048, AH = 1024;
@@ -77,7 +78,11 @@ export function criarMarcos(cena, mapa, L) {
       totalEmissiveRadiance+=vd*dentro*(.03+.62*uNoite)*(.45+.55*smoothstep(.12,.2,fract(vMundo.y*.31)));
       totalEmissiveRadiance+=(1.-vd)*diffuseColor.rgb*vL.x*(.16+1.9*uNoite);
       float hq=max(vMundo.y-1.,0.);totalEmissiveRadiance+=diffuseColor.rgb*vL.y*n2*vec3(1.,.70,.42)*(.13+.36*exp(-hq*.2)+.16*exp(-(hq-8.)*(hq-8.)*.12)+.3*exp(-(hq-23.)*(hq-23.)*.013));}` });
-  const lista = [], monta = (x, z, longe, o, rio = false) => { const m = espelha(new THREE.Mesh(o.pronta(), mat)); m.castShadow = true; m.receiveShadow = true; cena.add(m); lista.push({ m, x, z, longe, rio }); return m; };
+  const lista = [], monta = (x, z, longe, o, rio = false) => { const m = espelha(new THREE.Mesh(o.pronta(), mat)); m.castShadow = true; m.receiveShadow = true; cena.add(m); const q = { m, x, z, longe, rio }; lista.push(q);
+    // construções cheias de detalhe: uma versão simples para o espelho e para quem olha de bem longe
+    const s = longe < 1e6 && m.geometry.index.count > 7000 && simplifica(m.geometry, .11); if (s) { const l = espelha(new THREE.Mesh(s, mat)); l.receiveShadow = true; l.visible = false; cena.add(l); m.geometry.boundingBox || m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; let d2 = false, era = false, lig = false;
+      registra({ passe(modo) { if (modo > 1) return; lig = true; era = m.visible; l.visible = false; if (!era || !testes.ligado || !testes.simples) return; const [X, Z] = testes.olho(), d = Math.hypot(Math.max(b.min.x - X, 0, X - b.max.x), Math.max(b.min.z - Z, 0, Z - b.max.z)); d2 = d2 ? d > 120 : d > 130; if (modo === 1 ? d > 25 : d2) { m.visible = false; l.visible = testes.ve(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z); } }, depois() { if (lig) { m.visible = era; l.visible = false; lig = false; } } }); }
+    return m; };
 
   // ---------- Teatro Amazonas ----------
   const pt = mapa.PREDIOS.find(p => p.tipo === 'teatro'); if (pt) { const o = new Marco(); o.banho = 1; o.em(pt.x, .05, pt.z, pt.frente > 0 ? 0 : Math.PI, () => teatro(o, bri, planta)); monta(pt.x, pt.z, 420, o); }

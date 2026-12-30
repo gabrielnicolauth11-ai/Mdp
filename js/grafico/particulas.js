@@ -14,6 +14,7 @@ const N = 720, TIPOS = {
   turbo:   { f: 6, vida: .3, tam: [.5, .12], v: .55, sobe: .5, g: -1, cor: ['#ffb347', '#ff7a2a', '#6fb7ff'], a: 1, luz: 5 },
   raiva:   { f: 5, vida: 1.7, tam: [.25, 1.15], v: .35, sobe: 1.1, g: -.15, cor: ['#ffffff'], a: 1, luz: 1 },
 };
+for (const T of Object.values(TIPOS)) T.tons = T.cor.map(c => new THREE.Color(c).multiplyScalar(T.luz || 1)); // cor pronta: ler '#rrggbb' a cada partícula pesa
 // Balõezinhos de bronca: quatro desenhos numa tira só
 function broncas() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
@@ -35,7 +36,7 @@ export function criarParticulas(cena) {
       else if(f>4.5){vec2 b=(p+vec2(sin(vE.y*6.)*.03,0.))*.5+.5;float q=floor(mod(vE.y*7.,4.));vec4 z=texture2D(uBronca,vec2((clamp(b.x,.01,.99)+q)*.25,b.y));a=z.a;k=z.rgb;}
       else{float r=length(p*vec2(1.5,1.));a=(1.-smoothstep(.3,1.,r));k*=uLuz*(.7+.9*(1.-smoothstep(0.,.5,length(p-vec2(-.2,.3)))));}
       a*=vC.a;if(a<.004)discard;gl_FragColor=vec4(k*(solta>.5?a:vC.a),a*solta);}` });
-  const m = new THREE.Points(g, mat); m.frustumCulled = false; m.renderOrder = 8; m.visible = false; cena.add(m); const c = new THREE.Color(), ale = (a = 1) => (Math.random() - .5) * 2 * a;
+  const m = new THREE.Points(g, mat); m.frustumCulled = false; m.renderOrder = 8; m.visible = false; cena.add(m); const ale = (a = 1) => (Math.random() - .5) * 2 * a;
   return {
     luz: luz.value,
     solta(nome, pos, n = 10) {
@@ -44,7 +45,7 @@ export function criarParticulas(cena) {
       for (let i = 0; i < Math.min(T.f === 5 ? 2 : n, 120); i++) {
         const k = prox; prox = (prox + 1) % N; if (vida[k] <= 0) vivas++; tipo[k] = T; vida[k] = max[k] = T.vida * (.65 + Math.random() * .6);
         P.setXYZ(k, pos.x + ale(.3), pos.y + ale(.15), pos.z + ale(.3)); const a = Math.random() * 6.283, v = T.v * (.35 + Math.random()); V[k * 3] = Math.cos(a) * v; V[k * 3 + 1] = T.sobe * (.5 + Math.random() * .8); V[k * 3 + 2] = Math.sin(a) * v;
-        c.set(T.cor[Math.random() * T.cor.length | 0]).multiplyScalar(T.luz || 1); C.setXYZW(k, c.r, c.g, c.b, T.a); X.setXYZ(k, T.tam[0], T.f, Math.random() * 6.28);
+        const c = T.tons[Math.random() * T.tons.length | 0]; C.setXYZW(k, c.r, c.g, c.b, T.a); X.setXYZ(k, T.tam[0], T.f, Math.random() * 6.28);
       }
     },
     anima(dt) {

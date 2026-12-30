@@ -6,12 +6,15 @@ let convite = null; addEventListener('beforeinstallprompt', e => { e.preventDefa
 const jogo = document.getElementById('jogo'), regua = document.getElementById('r');
 let virada = false; try { virada = localStorage.getItem('mdp1-virada') === 'sim'; } catch { /* sem armazenamento */ }
 function encaixa() {
-  const W = innerWidth, H = innerHeight, emPe = H >= W, gira = virada && emPe, e = getComputedStyle(regua), [t, d, b, l] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].map(k => e[k]);
+  // No app instalado em pé, o iPhone às vezes diz que a tela é mais baixa do que é e sobra uma faixa embaixo: vale a altura do aparelho.
+  const W = innerWidth, alto = innerHeight >= W && instalado && ios, H = alto ? Math.max(innerHeight, Math.min(screen.height, innerHeight + 120)) : innerHeight, emPe = H >= W, gira = virada && emPe, e = getComputedStyle(regua), [t, d, b, l] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].map(k => e[k]);
   jogo.style.width = (gira ? H : W) + 'px'; jogo.style.height = (gira ? W : H) + 'px'; jogo.style.transform = gira ? `translateX(${W}px) rotate(90deg)` : 'none';
+  document.documentElement.style.height = document.body.style.height = H + 'px'; document.documentElement.style.overflow = H > innerHeight ? 'visible' : 'hidden'; scrollTo(0, 0);
   const raiz = jogo.contentDocument?.documentElement; if (!raiz) return; // recortes da tela (ilha e barrinha) mudam de lado junto
   const lados = gira ? { t: d, r: b, b: l, l: t } : { t, r: d, b, l }; for (const k in lados) raiz.style.setProperty('--' + k, lados[k]);
 }
 addEventListener('resize', encaixa); addEventListener('orientationchange', () => setTimeout(encaixa, 250)); jogo.addEventListener('load', encaixa);
+visualViewport?.addEventListener('resize', encaixa); addEventListener('pageshow', encaixa); addEventListener('scroll', () => scrollTo(0, 0)); for (const t of [300, 1200, 3000]) setTimeout(encaixa, t);
 window.__app = {
   instalado,
   get virada() { return virada; },

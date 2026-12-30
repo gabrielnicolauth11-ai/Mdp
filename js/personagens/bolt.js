@@ -1,5 +1,6 @@
 // Bolt, o cachorro: West Highland White Terrier velhinho, branco e peludo.
 import { THREE, PI, sin, cos, abs, max, min, exp, V, mistura, lim, rampa, gauss, LADOS, suf, sorteio, curva, superficie, corpo, tubo, esfera, matGeral, matPelo, Montador, Esqueleto, entre, mescla } from './base.js';
+import { vesteLeve } from './leve.js';
 
 export function criarBolt() {
   const grupo = new THREE.Group(), E = new Esqueleto(), G = matGeral(), F = matPelo(), R = sorteio(9), CY = .345, CZ = .235; // centro da cabeça
@@ -78,7 +79,7 @@ export function criarBolt() {
       for (const s of LADOS) { N.por(new THREE.TorusGeometry(.027, .0075, 6, 14).rotateX(-.55).rotateY(s * .30).translate(s * .033, CY + .058, CZ + .070), G, '#8a5a30', { acab: 'couro', peso: 'cabeca' }); N.por(esfera(1, 0, 0, 0, 10, 6, [.025, .025, .009]).rotateX(-.55).rotateY(s * .30).translate(s * .033, CY + .058, CZ + .070), G, '#f0a43a', { acab: 'brilho', peso: 'cabeca' }); }
       const fita = Array.from({ length: 13 }, (_, i) => { const a = mistura(.62, 2 * PI - .62, i / 12); return V(sin(a) * .094, CY + .050 - (1 - cos(a)) * .010, CZ - .004 + cos(a) * .080); }); N.por(tubo(fita, [.0045, .012], 16, 5), G, '#3a2418', { acab: 'couro', peso: 'cabeca' });
     }
-    return trajes[nome] = E.malha(grupo, esq, ...N.unir()[0]);
+    trajes[nome] = E.malha(grupo, esq, ...N.unir()[0]); trajes[nome].castShadow = false; return trajes[nome]; // a sombra do corpo já cobre
   }
   const o = E.o; let t = 0, fase = 0, pisca = 2, s = 0, latido = 0, mt = 0, salto = 0;
   function animar(dt, { vel = 0, acao = null } = {}) {
@@ -103,5 +104,5 @@ export function criarBolt() {
     const m = max(0, sin(t * .9)) ** 30 * .3; o.orelhaE.rotation.z = -m; o.orelhaD.rotation.z = m;
     pisca -= dt; if (pisca < -.22) pisca = 2 + Math.random() * 3; const p = -.50 + (pisca < 0 ? sin(-pisca / .22 * PI) * 1.45 : 0); o.palpE.rotation.x = o.palpD.rotation.x = p;
   }
-  animar(.016, {}); return { grupo, animar, altura: .45, soltar() { grupo.traverse(o => o.isMesh && o.geometry.dispose()); esq.dispose(); grupo.removeFromParent(); } };
+  vesteLeve(grupo, { chave: 'bolt', bola: [.3, .9], sombra: { erro: .012, tam: .075 } }); animar(.016, {}); return { grupo, animar, altura: .45, soltar() { grupo.traverse(o => o.isMesh && o.geometry.dispose()); esq.dispose(); grupo.removeFromParent(); } };
 }

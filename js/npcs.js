@@ -1,6 +1,7 @@
 // Personagens do mdP 1.01: família, vizinhança e confusão. Todos inventados e estilizados, com silhueta, roupa e gesto próprios.
 import { THREE, PI, sin, cos, abs, max, min, exp, V, mistura, lim, rampa, gauss, LADOS, suf, sorteio, curva, tabela, superficie, corpo, tubo, esfera, matPessoa, matTecido, matCabelo, matPelo, matGeral, Montador, Esqueleto, entre, mescla, escurece } from './personagens/base.js';
 import { alcanca } from './personagens/ik.js';
+import { vesteLeve, comFolga } from './personagens/leve.js';
 import { criarFigurante } from './extras.js';
 
 // ---------- medidas comuns (metros; a altura final vem da escala) ----------
@@ -171,6 +172,9 @@ const naBarriga = { peso: 'coluna' };
 const bacia = c => { const { M, G, R } = c, y = 1.075, z = .305; M.por(superficie(16, 6, (u, v) => { const a = u * 2 * PI, [r, h] = [[.004, -.052], [.120, -.052], [.165, -.010], [.200, .040], [.206, .044], [.192, .040], [.17, .012]][Math.round(v * 6)]; return [sin(a) * r, y + h, z + cos(a) * r * .86]; }, { fechaU: true }), G, '#cfd4da', { ...cromo, ...naBarriga }); M.por(superficie(12, 1, (u, v) => { const a = u * 2 * PI; return [sin(a) * .175 * (1 - v), y + .018, z + cos(a) * .15 * (1 - v)]; }, { fechaU: true }), G, '#2f6b2a', { ...fosco, ...naBarriga }); for (let i = 0; i < 7; i++) { const f = Math.sqrt((i + .5) / 7), a = i * 2.39996, x = sin(a) * f * .150, w = cos(a) * f * .125; M.por(esfera(.049, 0, 0, 0, 7, 4, [1, 1.06, 1]).rotateZ(R(-.5, .5)).translate(x, y + .040 + (1 - f) * .034, z + w), G, p => mescla(i % 3 === 0 ? '#e8851f' : i % 3 === 1 ? '#c9a21f' : '#6f9a2a', '#3a2a14', .5 * rampa(y + .062 + (1 - f) * .034, y + .078 + (1 - f) * .034, p.y)), { ...brilho, ...naBarriga }); } };
 const bandeja = c => { const { M, G } = c, y = 1.075, z = .315; M.por(superficie(15, 4, (u, v) => { const a = u * 2 * PI, [r, h] = [[.002, 0], [.185, .0], [.205, .018], [.210, .018], [.19, -.006]][Math.round(v * 4)]; return [sin(a) * r, y + h, z + cos(a) * r * .84]; }, { fechaU: true }), G, '#e6e9ed', { ...cromo, ...naBarriga }); for (let i = 0; i < 7; i++) { const f = Math.sqrt((i + .6) / 7), a = i * 2.39996, x = sin(a) * f * .155, w = z + cos(a) * f * .128; M.por(superficie(7, 1, (u, v) => { const q = u * 2 * PI; return [x + sin(q) * mistura(.018, .028, v), y + .003 + v * .016, w + cos(q) * mistura(.018, .028, v)]; }, { fechaU: true }), G, i % 2 ? '#f08cb0' : '#fff3ea', { ...fosco, ...naBarriga }); M.por(esfera(.0285, x, y + .030, w, 6, 4), G, (p, n, k) => (k % 5 === 2 ? '#8a5430' : '#3a1d10'), { ...couro, ...naBarriga }); } };
 
+/** Fecha o personagem: versões leves e animação mais espaçada para quem está longe ou fora da tela. */
+function comLeve(eu) { const v = vesteLeve(eu.grupo, { chave: 'npc' + eu.grupo.name, bola: [.9, 1.6] }); eu.animar(.016); eu.animar = comFolga(v, eu.animar); return eu; }
+
 /** Anima a ficha: pose do gesto, rosto falando, caminhada quando vel > 0. */
 function criarGente(nome, d) {
   const grupo = new THREE.Group(), { E, M } = (() => { const base = d.penteado; return montaPessoa({ ...d, penteado: (c, q) => { c.corCabelo = d.cabelo; base?.(c, q); } }); })(), esq = E.montar(grupo, M), o = E.o, k = d.alt || 1; grupo.name = nome; grupo.scale.setScalar(k);
@@ -180,7 +184,7 @@ function criarGente(nome, d) {
   let t = Math.random() * 20, f = 0, pisca = 1 + Math.random() * 3, alt = Q, fase = 0, primeira = true; const segura = /tucumã|brigadeiro/.test(nome);
   const eu = { grupo, falando: 0, altura: 1.72 * k,
     animar(dt, { vel = 0 } = {}) {
-      dt = min(dt, .05); t += dt; eu.falando = max(0, eu.falando - dt); f += ((eu.falando > 0 ? 1 : 0) - f) * (1 - exp(-dt * 7)); for (const n of JUNTAS) por(n); const resp = sin(t * 1.9);
+      dt = min(dt, .1); t += dt; eu.falando = max(0, eu.falando - dt); f += ((eu.falando > 0 ? 1 : 0) - f) * (1 - exp(-dt * 7)); for (const n of JUNTAS) por(n); const resp = sin(t * 1.9);
       let dy = d.gesto({ t, f, por, mao, o, resp }) || 0; alvo.coluna[0] += resp * .012; const anda = rampa(.1, 1.2, abs(vel));
       if (anda > .02) { // caminhada por cima do gesto: pernas sempre, braços se estiverem livres
         const corre = rampa(2.6, 6, abs(vel)), A = mistura(.46, .78, corre); fase += dt * mistura(abs(vel) * PI / (2 * A * .78), 9 + abs(vel) * .6, corre); let apoio = 0; for (const s of LADOS) { const L = suf(s), q = fase + (s > 0 ? 0 : PI), c = A * sin(q) + .08 * corre, j = mistura(.85, 1.7, corre) * max(0, cos(q)) ** 1.25 + .10; por('coxa' + L, -c * anda, 0, s * .01); por('joelho' + L, j * anda); por('pe' + L, lim((c - j) * .7, -.55, .7) * anda); if (!segura && !(d.punho && nome !== 'Raivoso' && s < 0)) { por('ombro' + L, -sin(q + PI) * mistura(.42, .8, corre), 0, s * .16); por('cotovelo' + L, -mistura(.35, 1.5, corre)); por('mao' + L); } apoio = max(apoio, (Q - .01 - JO) * cos(c) + (JO - TO) * cos(c - j)); } dy = TO + .01 + apoio - Q;
@@ -192,7 +196,7 @@ function criarGente(nome, d) {
       const quer = max(f, h.sempre || 0), silaba = abs(sin(t * 11.3)) * .55 + abs(sin(t * 7.1 + 1)) * .45, ab = quer * (h.fala || 1) * mistura(.25, 1, silaba), abre = ab > .10; o.bocona.scale.set(abre ? mistura(.75, 1, ab) : .001, abre ? ab : .001, abre ? 1 : .001); o.sorriso.scale.setScalar(abre ? .001 : 1);
     },
     soltar() { grupo.traverse(q => q.isMesh && q.geometry.dispose()); esq.dispose(); grupo.removeFromParent(); } };
-  eu.animar(.016); return eu;
+  return comLeve(eu);
 }
 
 // ---------- o vira-lata caramelo ----------
@@ -218,12 +222,12 @@ function criarPrimo() {
   const lenco_ = (u, v) => { const a = u * 2 * PI; return [sin(a) * mistura(.068, .080, v), Y + .110 - v * .030 + cos(a) * -.034 - v * .085 * max(0, cos(a)) ** 3, .240 + cos(a) * mistura(.070, .092, v) + v * .010]; }; M.por(superficie(24, 5, lenco_, { fechaU: true }), G, (p, n, i) => (i >= 100 && i < 125 ? '#ffe9d6' : '#c22a30'), { acab: 'fosco', peso: 'pescoco' });
   const esq = E.montar(grupo, M), o = E.o; grupo.name = 'Primo do Bolt'; let t = Math.random() * 9, f = 0, fase = 0, pisca = 2;
   const eu = { grupo, falando: 0, altura: .78, animar(dt, { vel = 0 } = {}) {
-    dt = min(dt, .05); t += dt; eu.falando = max(0, eu.falando - dt); f += ((eu.falando > 0 ? 1 : 0) - f) * (1 - exp(-dt * 9)); const anda = rampa(.1, 1, abs(vel)), corre = rampa(2, 6, abs(vel)); fase += dt * min(6 + abs(vel) * 1.8, 18) * anda; const au = max(0, sin(t * 10)) * f, ciclo = t % 9, coca = rampa(5.6, 6, ciclo) * rampa(8.2, 7.8, ciclo) * (1 - anda) * (1 - f); // de vez em quando senta e se coça
+    dt = min(dt, .1); t += dt; eu.falando = max(0, eu.falando - dt); f += ((eu.falando > 0 ? 1 : 0) - f) * (1 - exp(-dt * 9)); const anda = rampa(.1, 1, abs(vel)), corre = rampa(2, 6, abs(vel)); fase += dt * min(6 + abs(vel) * 1.8, 18) * anda; const au = max(0, sin(t * 10)) * f, ciclo = t % 9, coca = rampa(5.6, 6, ciclo) * rampa(8.2, 7.8, ciclo) * (1 - anda) * (1 - f); // de vez em quando senta e se coça
     for (const n of Object.keys(PATAS)) { const q = fase + (n === 'FE' || n === 'TD' ? 0 : PI), A = mistura(.42, .75, corre) * anda, tr = n[0] === 'T'; o['perna' + n].rotation.set(-sin(q) * A - coca * (tr ? .95 : -.38), 0, 0); o['pata' + n].rotation.x = max(0, cos(q)) * A * 1.5 + coca * (tr ? .75 : 0); } if (coca > .01) { o.pernaTE.rotation.x = mistura(o.pernaTE.rotation.x, -1.75 + sin(t * 30) * .16, coca); o.pernaTE.rotation.z = .45 * coca; o.pataTE.rotation.x = mistura(o.pataTE.rotation.x, .35 + sin(t * 30) * .3, coca); }
     o.raiz.position.set(0, Y + abs(sin(fase)) * .016 * anda + au * .030 - coca * .115 + sin(t * 2.6) * .002, 0); o.raiz.rotation.set(-au * .10 - coca * .38, sin(fase) * .05 * anda, coca * -.10); o.pescoco.rotation.set(coca * .15 - au * .22, sin(t * .7) * .26 * (1 - coca) + coca * .45, 0); o.cabeca.rotation.set(-au * .22 + coca * .12, sin(t * .7) * .20 * (1 - coca), sin(t * .45) ** 3 * .32 * (1 - f) + coca * .55); o.queixo.rotation.x = .16 + .07 * sin(t * 9) + au * .50;
     const ab = sin(t * (9 + 6 * f)); o.rabo.rotation.set(coca * .5, 0, ab * .42); o.rabo2.rotation.z = sin(t * (9 + 6 * f) - .7) * .35; const m = max(0, sin(t * 1.3)) ** 20 * .3; o.orelhaE.rotation.z = -m; o.orelhaD.rotation.set(anda * .15 * sin(fase * 2), 0, m + .05); pisca -= dt; if (pisca < -.2) pisca = 1.8 + Math.random() * 3; o.palpE.rotation.x = o.palpD.rotation.x = -.15 + max(coca * 1.0, pisca < 0 ? sin(-pisca / .2 * PI) : 0) * 1.1;
   }, soltar() { grupo.traverse(q => q.isMesh && q.geometry.dispose()); esq.dispose(); grupo.removeFromParent(); } };
-  eu.animar(.016); return eu;
+  return comLeve(eu);
 }
 
 const chave = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();

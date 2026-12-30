@@ -5,6 +5,7 @@ import { U } from '../grafico/util.js';
 import { THREE, mergeGeometries, PI, sin, cos, abs, max, min, hypot, exp, sqrt, V, mistura, lim, rampa, gauss, LADOS, tabela, curva, superficie, tubo, esfera, espelha, unico, texCanvas, matGeral, memo, Montador, mescla, escurece } from './base.js';
 import { MODELOS, casco } from './modelos.js';
 import { VEICULOS } from './veiculos.js';
+import { vesteLeve } from './leve.js';
 
 export const RAIO = .335;
 /** Meia seção da lataria: 8 pontos do rodapé ao centro do capô. d = [meiaLargura, ombro, centro, rodapé]. */
@@ -207,8 +208,8 @@ export function criarCarro(tipo = 'sedan', cor, op = {}) {
   } else eixos.forEach(z => rodas.push(malha(p.eixo, matGeral(), noEixo(0, z))));
   if (policia) giros = p.giro.map((g, i) => malha(g, LUZES.giro(i, false), grupo, false));
   const assentos = (p.assentos || [[.33, .55, 0], [-.33, .55, 0], [0, .55, -.8]]).map(a => V(...a)), [fx, fy, fz] = p.farois || [.55, .655, 2.12], farois = LADOS.map(s => V(s * fx, fy, fz));
-  let t = Math.random() * 2, vira = 0, solto = false;
-  const acende = (freio, noite) => { farol.material = p.novo ? LUZES.farolNovo(noite) : LUZES.farol(noite); lant.material = p.novo ? LUZES.lanternaNova(freio, noite) : LUZES.lanterna(freio, noite); }; acende(false, false);
+  let t = Math.random() * 2, vira = 0, solto = false, aceso = -1; vesteLeve(grupo, { corte: 'carro', sombra: { erro: .02, tam: .4 } });
+  const acende = (freio, noite) => { const q = +freio + 2 * noite; if (q === aceso) return; aceso = q; farol.material = p.novo ? LUZES.farolNovo(noite) : LUZES.farol(noite); lant.material = p.novo ? LUZES.lanternaNova(freio, noite) : LUZES.lanterna(freio, noite); }; acende(false, false);
   function animar(dt, { vel = 0, direcao = 0, freio = false, noite = false } = {}) {
     t += dt; vira += (lim(direcao, -1, 1) - vira) * (1 - exp(-dt * 10)); for (const r of rodas) r.rotation.x = (r.rotation.x + vel * dt / raio) % (2 * PI);
     for (const d of direc) d.rotation.y = vira * .46; if (volante) volante.rotation.z = -vira * 1.1; acende(!!freio, !!noite);

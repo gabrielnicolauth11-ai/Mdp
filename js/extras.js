@@ -53,4 +53,5 @@ const geo = {
 const matItem = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, envMapIntensity: .45, emissive: '#5a2c08', emissiveIntensity: .35 });
 export const matAceso = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 1.9, 1.1) });
 export function criarItem(tipo) { G[tipo] ||= geo[tipo](); const m = new THREE.Mesh(G[tipo], matItem); m.castShadow = true; return m; }
-export const temItem = t => !!geo[t];
+/** Tudo que existe aqui, para o ensaio geral montar antes do jogo começar. */
+export const ITENS = Object.keys(geo), FIGURANTES = Object.keys(TIPOS);

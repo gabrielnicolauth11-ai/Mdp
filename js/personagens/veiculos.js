@@ -1,5 +1,6 @@
 // Veículos do mdP 1.01: moto, jetski, viatura cômica e o carro velho do motorista raivoso. Desenhos inventados.
 import { THREE, mergeGeometries, PI, sin, cos, abs, max, min, hypot, exp, V, mistura, lim, rampa, gauss, LADOS, tabela, superficie, tubo, esfera, espelha, unico, texCanvas, matGeral, Montador, mescla, escurece, sorteio } from './base.js';
+import { vesteLeve } from './leve.js';
 import { lataria, caixa, torno, juntar, rodaGeo, caixasDeRoda, usa, larga, pintura, RAIO } from './carros.js';
 
 const cromo = { acab: 'cromo' }, couro = { acab: 'couro' }, fosco = { acab: 'fosco' }, borr = { acab: 'borracha' }, brilho = { acab: 'brilho' }, PRETO = '#17181b', PRATA = '#d5d9de';
@@ -20,8 +21,8 @@ const luzes = (chave, l) => unico('luz101' + chave, () => {
   m.customProgramCacheKey = () => 'luz101'; return m;
 });
 const L1 = '#ff0000', L2 = '#00ff00', L3 = '#0000ff';
-const luzCarro = (freio, noite) => luzes('c' + +freio + +noite, [['#eef0ee', '#fff0c8', noite ? 3.2 : .25], ['#a3121e', '#ff1a1a', freio ? 3.4 : noite ? 1.2 : .12], ['#0c1418', '#59c8ff', noite ? .9 : .5]]);
-const luzGiro = (a, b) => luzes('g' + +a + +b, [['#1d3f9e', '#2a62ff', a ? 4 : .25], ['#9e1d2a', '#ff2436', b ? 4 : .25], ['#000000', '#000000', 0]]);
+const prontas = {}, luzCarro = (freio, noite) => prontas[+freio + 2 * noite] ||= luzes('c' + +freio + +noite, [['#eef0ee', '#fff0c8', noite ? 3.2 : .25], ['#a3121e', '#ff1a1a', freio ? 3.4 : noite ? 1.2 : .12], ['#0c1418', '#59c8ff', noite ? .9 : .5]]);
+const luzGiro = (a, b) => prontas[4 + a + 2 * b] ||= luzes('g' + +a + +b, [['#1d3f9e', '#2a62ff', a ? 4 : .25], ['#9e1d2a', '#ff2436', b ? 4 : .25], ['#000000', '#000000', 0]]);
 const matVidro = () => unico('vidro101', () => new THREE.MeshStandardMaterial({ color: '#23404a', transparent: true, opacity: .32, roughness: .05, envMapIntensity: .8, side: THREE.DoubleSide, depthWrite: false }));
 
 /** Parte comum: malhas, assentos, soltar. */
@@ -90,6 +91,7 @@ function criarMoto(cor) {
   malha(p.pint, pintura(cor, true), corpo_); malha(p.det, matGeral(), corpo_); const luz = malha(p.luz, luzCarro(false, false), corpo_, false); malha(p.bolha, matVidro(), corpo_, false).renderOrder = 3;
   col.position.set(0, RM, EIXO[0]); col.rotation.x = -CASTER; col.add(dir); dir.add(aF); aT.position.set(0, RM, EIXO[1]); corpo_.add(col, aT); malha(p.dir, matGeral(), dir); aF.rotation.x = CASTER; const rF = malha(p.roda, matGeral(), aF), rT = malha(p.rodaT, matGeral(), aT), deita = deitador(grupo, .52); let vira = 0;
   grupo.userData = { assentos: [V(0, .895, -.12), V(0, .985, -.47), V(0, 1.02, -.90)], pegas: PEGAS_MOTO };
+  vesteLeve(grupo, { corte: 'carro', sombra: { erro: .012, tam: .14 } });
   return { grupo, pose: 'moto', assentos: grupo.userData.assentos.map(a => a.clone()), farois: LADOS.map(s => V(s * .078, .915, .66)), escape: V(-.195, .58, -.84), meiaLargura: .36, soltar,
     animar(dt, { vel = 0, direcao = 0, freio = false, noite = false, inclina, ar = false } = {}) {
       vira += (lim(direcao, -1, 1) - vira) * (1 - exp(-dt * 10)); dir.rotation.y = vira * .11; for (const r of [rF, rT]) r.rotation.x = (r.rotation.x + vel * dt / RM) % (2 * PI);
@@ -129,6 +131,7 @@ const PEGAS_JET = { piloto: { mao: [.275, .985, .375], pe: [.30, .445, -.02], tr
 function criarJetski(cor) {
   const { grupo, p, malha, soltar } = monta('jetski', 'jetski101', pecasJetski); malha(p.pint, pintura(cor, true)); malha(p.det, matGeral()); const luz = malha(p.luz, luzCarro(false, false), grupo, false), dir = malha(p.dir, matGeral()), deita = deitador(grupo, .38); dir.position.set(0, .93, .435); let vira = 0;
   grupo.userData = { assentos: [V(0, .825, -.12), V(0, .895, -.50), V(0, .735, .74)], pegas: PEGAS_JET };
+  vesteLeve(grupo, { corte: 'carro', sombra: { erro: .012, tam: .14 } });
   return { grupo, pose: 'moto', assentos: grupo.userData.assentos.map(a => a.clone()), farois: LADOS.map(s => V(s * .20, .63, 1.26)), escape: V(0, .1, -1.55), meiaLargura: .60, soltar,
     animar(dt, { vel = 0, direcao = 0, freio = false, noite = false, inclina, ar = false } = {}) { vira += (lim(direcao, -1, 1) - vira) * (1 - exp(-dt * 10)); dir.rotation.y = vira * .14; deita(dt, vel, direcao, inclina, ar, freio); luz.material = luzCarro(!!freio, !!noite); } };
 }
@@ -173,6 +176,7 @@ function pecasViatura() {
 function criarViatura(cor) {
   const { grupo, p, malha, soltar } = monta('viatura', 'viatura101', pecasViatura); malha(p.pint, pintura(cor, false)); malha(p.det, matGeral()); const luz = malha(p.luz, luzCarro(false, false), grupo, false); malha(p.txt, matPatrulha(), grupo, false);
   const giro = malha(p.giro, luzGiro(false, false), grupo, false), rodas = F_VIATURA.eixos.map((z, i) => { const k = malha(p.eixo, matGeral()); k.position.set(0, RAIO, z); return k; }); let t = Math.random() * 2; grupo.userData.assentos = [V(.33, .60, .02), V(-.33, .60, .02), V(0, .60, -.75)];
+  vesteLeve(grupo, { corte: 'carro', sombra: { erro: .02, tam: .4 } });
   return { grupo, pose: 'sentado', assentos: grupo.userData.assentos.map(a => a.clone()), farois: LADOS.map(s => V(s * .57, .72, 2.04)), meiaLargura: .89, soltar,
     animar(dt, { vel = 0, freio = false, noite = false } = {}) { t += dt; for (const r of rodas) r.rotation.x = (r.rotation.x + vel * dt / RAIO) % (2 * PI); luz.material = luzCarro(!!freio, !!noite); const pisca = i => { const f = (t * 2.2 + i * .5) % 1; return f < .5 && (f * 8) % 1 < .62; }; giro.material = luzGiro(pisca(0), pisca(1)); } };
 }
@@ -210,6 +214,7 @@ function pecasRaivoso(cor) {
 function criarRaivoso(cor) {
   const { grupo, p, malha, soltar } = monta('raivoso', 'raivoso101' + cor, () => pecasRaivoso(cor)); const chassi = new THREE.Group(); grupo.add(chassi); malha(p.det, matGeral(), chassi); const luz = malha(p.luz, luzCarro(false, false), chassi, false), braco = malha(p.braco, matGeral(), chassi); braco.position.set(.84, 1.03, .02);
   const rodas = F_VELHO.eixos.map(z => { const k = malha(p.eixo, matGeral()); k.position.set(0, RAIO, z); return k; }), N = 5, fum = new THREE.InstancedMesh(p.fumaca, matFumaca(), N), O = new THREE.Object3D(); fum.frustumCulled = false; fum.renderOrder = 4; grupo.add(fum); let t = Math.random() * 9; grupo.userData.assentos = [V(.33, .55, 0), V(-.33, .55, 0), V(0, .55, -.75)];
+  vesteLeve(grupo, { corte: 'carro', sombra: { erro: .02, tam: .4 } });
   return { grupo, pose: 'sentado', assentos: grupo.userData.assentos.map(a => a.clone()), farois: LADOS.map(s => V(s * .56, s > 0 ? .70 : .55, s > 0 ? 2.0 : 2.23)), escape: V(-.42, .20, -2.18), meiaLargura: .87, soltar() { soltar(); fum.dispose(); },
     animar(dt, { vel = 0, freio = false, noite = false } = {}) {
       t += dt; for (const r of rodas) r.rotation.x = (r.rotation.x + vel * dt / RAIO) % (2 * PI); luz.material = luzCarro(!!freio, !!noite); chassi.position.y = abs(sin(t * 23)) * .008; chassi.rotation.z = sin(t * 17) * .006 + .012; braco.rotation.set(sin(t * 13) * .28, 0, sin(t * 13 + .6) * .22 - .05);

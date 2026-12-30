@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { U, Obra, comMundo, sorteio, espelha } from './util.js';
+import { Copias, registra, testes } from './visivel.js';
 import { folhaPalmeira, ramalhete, tufo, telha } from './texturas.js';
 
 const rnd = sorteio(77), V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -20,6 +21,11 @@ export function instancias(geo, mat, lista, cena, { sombra = true, recebe = true
   im.castShadow = sombra; im.receiveShadow = recebe; im.computeBoundingSphere(); cena.add(im); return im;
 }
 
+// Plantas que só entram no desenho quando aparecem. raio/base/topo dão a caixa de uma muda de tamanho 1, com folga para o vento.
+function plantas(cena, geo, mat, lista, raio, base, topo, op = {}) {
+  const o = new THREE.Object3D(), l = lista.map(([x, z, y = 0, s = 1, r = rnd() * 6.283]) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); o.updateMatrix(); return { m: o.matrix.clone(), c: new THREE.Box3(V(x - raio * s, y + base * s, z - raio * s), V(x + raio * s, y + topo * s, z + raio * s)) }; });
+  return new Copias(cena, [{ geo, simples: op.simples, mat }], l, op);
+}
 function geoPalmeira() {
   const curva = new THREE.QuadraticBezierCurve3(V(0, -.1, 0), V(.15, 4, 0), V(.9, 7.6, .2));
   const tr = new THREE.TubeGeometry(curva, 9, .17, 7); const p = tr.attributes.position, n = tr.attributes.normal; // engrossa o pé e marca anéis
@@ -32,7 +38,9 @@ function geoPalmeira() {
     for (let s = 0; s < S; s++) for (const c of [0, 1]) { const q = k + s * 3 + c; idx.push(q, q + 3, q + 1, q + 1, q + 3, q + 4); }
   }
   const fo = new THREE.BufferGeometry(); fo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); fo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fo.setIndex(idx);
-  return [tr, fo];
+  // de longe, na sombra e no espelho: a mesma folha com três dobras em vez de cinco
+  const fs = new THREE.BufferGeometry(), is = []; for (const k in fo.attributes) fs.setAttribute(k, fo.attributes[k]); for (let f = 0; f < 15; f++) for (const [a, b] of [[0, 1], [1, 3], [3, 5]]) for (const c of [0, 1]) { const q = f * 18 + a * 3 + c, w = f * 18 + b * 3 + c; is.push(q, w, q + 1, q + 1, w, w + 1); } fs.setIndex(is);
+  return [tr, fo, fs];
 }
 function geoArvore() {
   const o = new Obra(); o.cilindro('t', '#fff', 0, -.1, 0, .3, .2, 2.7, 7); o.barra('t', '#fff', [0, 2.2, 0], [1.2, 3.9, .3], .1); o.barra('t', '#fff', [0, 2.3, 0], [-1, 4, -.6], .1); o.barra('t', '#fff', [0, 2.4, 0], [.1, 4.2, 1], .09);
@@ -47,16 +55,16 @@ export function criarNatureza(cena, mapa, extras) {
   const reboco = extras.normalReboco, r = {};
   const casca = new THREE.MeshStandardMaterial({ color: '#8d7760', roughness: .95, normalMap: reboco });
   // troncos numa malha só; copas instanciadas
-  const [pt, pf] = geoPalmeira(), palmas = [...mapa.PALMEIRAS.map(([x, z]) => [x, z, 0, .92 + rnd() * .3, rnd() * 6.283]), ...extras.palmeiras.map(q => [...q, rnd() * 6.283])];
+  const [pt, pf, ps] = geoPalmeira(), palmas = [...mapa.PALMEIRAS.map(([x, z]) => [x, z, 0, .92 + rnd() * .3, rnd() * 6.283]), ...extras.palmeiras.map(q => [...q, rnd() * 6.283])];
   const [at, af] = geoArvore(), arv = [...mapa.ARVORES.map(([x, z]) => [x, z, 0, .95 + rnd() * .35, rnd() * 6.283]), ...extras.arvores.map(q => [...q, rnd() * 6.283])], ramo = ramalhete(), tr = new Obra(), O3 = new THREE.Object3D();
   for (const [g, l] of [[pt, palmas], [at, arv]]) for (const [x, z, y, s, a] of l) { O3.position.set(x, y, z); O3.rotation.y = a; O3.scale.setScalar(s); O3.updateMatrix(); tr.poe('t', g, '#fff', O3.matrix); }
   const troncos = r.troncos = espelha(new THREE.Mesh(tr.geometria('t'), casca)); troncos.castShadow = troncos.receiveShadow = true; cena.add(troncos);
-  espelha(instancias(pf, folhagem(folhaPalmeira(), 1), palmas, cena)); instancias(af, folhagem(ramo, .5), arv, cena);
+  plantas(cena, pf, folhagem(folhaPalmeira(), 1), palmas, 5.4, 3.8, 11, { simples: ps, longe: 48, espelho: true }); plantas(cena, af, folhagem(ramo, .5), arv, 4, .8, 8);
   // arbustos: bolinhas de ramos
   const ab = []; for (let i = 0; i < 9; i++) { const g = new THREE.PlaneGeometry(1.25, 1.25), a = i / 9 * 6.283, inc = i % 3 * .5; g.rotateX(-inc); g.translate(0, .1 + inc * .3, .3); g.rotateY(a); g.translate(0, .4, 0); const N = g.attributes.normal, P = g.attributes.position; for (let k = 0; k < 4; k++) { const n = V(P.getX(k), P.getY(k) + .25, P.getZ(k)).normalize(); N.setXYZ(k, n.x, n.y, n.z); } ab.push(g); }
-  r.arbustos = instancias(mergeGeometries(ab), folhagem(ramo, .2), extras.arbustos, cena);
+  r.arbustos = plantas(cena, mergeGeometries(ab), folhagem(ramo, .2), extras.arbustos, 1.2, -.3, 1.6, { bloco: 12 });
   const tg = mergeGeometries([0, 1.05, 2.1].map(a => { const g = new THREE.PlaneGeometry(.62, .42); g.translate(0, .19, 0); g.rotateY(a); const N = g.attributes.normal; for (let k = 0; k < 4; k++) N.setXYZ(k, 0, 1, 0); return g; }));
-  r.tufos = instancias(tg, folhagem(tufo(), .3), extras.tufos, cena, { sombra: false }); r.tufos.material.color.set('#bcc8a0');
+  { const mt = folhagem(tufo(), .3); mt.color.set('#bcc8a0'); r.tufos = plantas(cena, tg, mt, extras.tufos, .5, -.2, .7, { sombra: false, bloco: 20 }); }
 
   // Mata: paredões de copa em camadas, com serra atrás. Do outro lado do rio e fechando a cidade.
   const O = new Obra(), faixa = (pts, alt, cor, y0 = -1) => { const b = O.balde('mata'), k = b.p.length / 3, c = new THREE.Color(cor); let L = 0;
@@ -108,5 +116,6 @@ function criarBarcos(cena, brilhos) {
   const B = [[-100, -228, 1.2, 1.15], [20, -184, -1.9, 1], [-230, -250, 1.7, 1.3], [95, -300, 1.5, 1.35], [-20, -400, -1.4, 1.5], [-150, -172, 1.45, .55], [70, -178, -1.7, .5]]; // COLISORES_AGUA em mapa.js usa estes números
   const im = new THREE.InstancedMesh(o.geometria('b'), mat, B.length), T = new THREE.Object3D(); im.frustumCulled = false; espelha(im); cena.add(im);
   B.forEach(([x, z, r, s]) => { const c = Math.sin(r), k = Math.cos(r); brilhos.push([x, 8.6 * s, z, '#ffd9a0', 6 * s, 0], [x + c * 9 * s, 2.6 * s, z + k * 9 * s, '#fff0cc', 7 * s, 0], [x + k * 2.6 * s, 4.4 * s, z - c * 2.6 * s, '#ff3a2c', 3 * s, 0], [x - k * 2.6 * s, 4.4 * s, z + c * 2.6 * s, '#35ff8a', 3 * s, 0]); });
+  let era = true, lig = false; registra({ passe(m) { if (m > 1) return; lig = true; era = im.visible; if (era && testes.ligado) im.visible = B.some(([x, z, , s]) => testes.ve(x - 13 * s, -1, z - 13 * s, x + 13 * s, 12 * s, z + 13 * s)); }, depois() { if (lig) { im.visible = era; lig = false; } } });
   return { malha: im, anima(t) { B.forEach(([x, z, r, s], i) => { T.position.set(x + Math.sin(t * .06 + i) * .8, -.25 + Math.sin(t * .9 + i * 2) * .09, z); T.rotation.set(Math.sin(t * .7 + i) * .012, r, Math.sin(t * .8 + i * 1.7) * .022, 'YXZ'); T.scale.setScalar(s); T.updateMatrix(); im.setMatrixAt(i, T.matrix); }); im.instanceMatrix.needsUpdate = true; } };
 }

@@ -37,12 +37,13 @@ button{font:800 17px/1.1 Figtree,system-ui,sans-serif;min-height:48px;padding:10
 #painel{position:fixed;inset:0;display:grid;align-items:end;overflow:auto;touch-action:pan-y;padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(20px + var(--b)) calc(16px + var(--l));background:linear-gradient(#0000 30%,#2b0f1ecc)}
 #caixa{width:min(100%,460px);margin:0 auto;background:var(--papel);border-radius:22px;padding:22px;display:grid;gap:14px}
 #ptitulo{font:400 38px/1.05 'Titan One',Impact,sans-serif;margin:0;color:var(--vinho);text-wrap:balance}#ptexto{margin:0;white-space:pre-line}
-#pbotoes{position:sticky;bottom:-2px;box-shadow:0 26px 0 var(--papel);z-index:2;background:var(--papel);padding-top:8px;display:flex;flex-wrap:wrap;gap:10px}#pbotoes button{flex:1 1 130px}
+#pbotoes{position:sticky;bottom:-2px;box-shadow:0 16px 0 var(--papel);z-index:2;background:var(--papel);padding-top:8px;display:flex;flex-wrap:wrap;gap:10px}#pbotoes button{flex:1 1 130px}
 #plista{display:grid;gap:8px}#plista:empty{display:none}.mis{display:grid;gap:3px;text-align:left;background:#ffe6dc;color:var(--ink)}.mis span{font:600 14px/1.3 Figtree,system-ui,sans-serif}.mis:disabled{opacity:.55}
 @media(max-width:400px){#fala{width:93vw;padding:8px 12px 9px 54px;font-size:15px;line-height:1.32}#fala::before{left:10px;width:34px;height:34px;line-height:34px;background-size:21px}}
 @media(orientation:landscape) and (max-height:520px){#fala{bottom:calc(14px + var(--b));width:min(44vw,440px)}#aviso{top:20vh}#mini,#escolha{left:auto;right:calc(14px + var(--r));bottom:calc(14px + var(--b));transform:none;width:min(44vw,360px);max-height:calc(100% - 28px);overflow:auto}#caixa{width:min(100%,620px)}#painel.capa{align-items:center}.capa #caixa{width:min(46vw,390px);margin:0 0 0 auto}#painel .letreiro{top:50%;left:calc(27vw + var(--l) - var(--r)/2);width:min(46vw,440px);transform:translate(-50%,-50%)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #radio{position:absolute;top:calc(142px + var(--t));left:calc(10px + var(--l));width:104px;min-height:44px;padding:5px 6px;pointer-events:auto;background:#2b0f1ed9;border-radius:10px;font-size:13px;line-height:1.15}
+#qps{position:absolute;left:0;right:0;bottom:calc(4px + var(--b)*.3);text-align:center;font:600 12px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
 #treta{position:absolute;right:calc(12px + var(--r));top:calc(94px + var(--t));padding:6px 14px;border-radius:10px;color:#fff;font:400 20px/1 'Titan One',Impact,sans-serif;animation:sirene .8s steps(2) infinite}@keyframes sirene{0%{background:#c2183f}50%{background:#1f4fd8}}
 #pop{position:absolute;left:0;right:0;top:22vh;text-align:center;color:#ff6a00;font:400 34px/1 'Titan One',Impact,sans-serif;text-shadow:0 3px 0 #ff2e93,0 4px 14px #000a}#pop.on{animation:pop .35s}@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}}
 #salvo{position:absolute;right:calc(12px + var(--r));top:calc(64px + var(--t));padding:3px 10px;border-radius:9px;background:#2b0f1ed9;color:#fff;font-size:13px;font-weight:800;opacity:0}#salvo.on{animation:salvo 2s}@keyframes salvo{15%,75%{opacity:1}}
@@ -56,7 +57,7 @@ button{font:800 17px/1.1 Figtree,system-ui,sans-serif;min-height:48px;padding:10
 <canvas id="tela" aria-label="Cidade em 3D à beira do rio"></canvas>
 <div id="controles"></div>
 <div id="hud" hidden>
- <canvas id="minimapa"></canvas><div id="kmh"></div><button id="radio" hidden></button><div id="salvo" aria-live="polite"></div><div id="treta" hidden></div><div id="pop" hidden></div>
+ <canvas id="minimapa"></canvas><div id="kmh"></div><button id="radio" hidden></button><div id="salvo" aria-live="polite"></div><div id="treta" hidden></div><div id="qps" hidden></div><div id="pop" hidden></div>
  <div id="topo"><div id="objetivo" hidden></div><div id="crono" hidden></div><div id="barra" hidden><span id="barratxt"></span><div class="tr"><i id="barrafill"></i></div></div></div>
  <div id="aviso" hidden><div id="avisot"></div><div id="avisos"></div></div>
  <div id="fala" aria-live="polite" hidden><div id="quem"></div><div id="dito"></div></div>

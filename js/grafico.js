@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as mapa from './mapa.js';
 import { CELULAR, MAXIMO } from './aparelho.js';
+import { ligaCortes, confereGrupos, preparaSimples } from './grafico/visivel.js';
 import { criarMultidao } from './grafico/multidao.js';
 import { liberaTelas } from './grafico/texturas.js';
 import { U, ESPELHAVEL } from './grafico/util.js';
@@ -58,7 +59,7 @@ export function criarGrafico(canvas) {
   const posteS = new THREE.SpotLight('#ffb468', 0, 24, 1.15, .5, 1.5); posteS.castShadow = !CELULAR; posteS.shadow.mapSize.set(1024, 1024); posteS.shadow.camera.near = .4; posteS.shadow.bias = -.002; posteS.shadow.normalBias = .04; posteS.shadow.autoUpdate = false; posteS.shadow.radius = -1; cena.add(posteS, posteS.target);
   const posteP = new THREE.PointLight('#ffb468', 0, 22, 1.6); cena.add(posteP); [sol, posteS, posteP].forEach(l => l.layers.enable(ESPELHAVEL));
 
-  const ceu = criarCeu(renderer, cena), cidade = criarCidade(cena, mapa, renderer), agua = criarAgua(cena), particulas = criarParticulas(cena), pos = criarPos(renderer), rastros = criarRastros(cena), farol = criarFarois(cena, mapa.COLISORES); const multidao = MAXIMO ? criarMultidao(cena, mapa) : null; agua.passo = MAXIMO ? 1 : 2; agua.longe = [cidade.mata, cidade.rio.ponte, cidade.barcos.malha];
+  const ceu = criarCeu(renderer, cena), cidade = criarCidade(cena, mapa, renderer), agua = criarAgua(cena), particulas = criarParticulas(cena), pos = criarPos(renderer), rastros = criarRastros(cena), farol = criarFarois(cena, mapa.COLISORES); const multidao = MAXIMO ? criarMultidao(cena, mapa) : null; const cortes = ligaCortes(renderer, cena, camera); agua.passo = MAXIMO ? 1 : 2; agua.longe = [cidade.mata, cidade.rio.ponte, cidade.barcos.malha];
   const miolo = [cidade.barcos.malha], doRio = [cidade.tufos, cidade.arbustos, cidade.fios]; // o que some no meio da cidade / no meio do rio
   // Poeirinha dourada / vaga-lumes em volta do jogador
   const motes = (() => { const g = new THREE.BufferGeometry(), a = new Float32Array((MAXIMO ? 260 : 70) * 3).map(() => Math.random()); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, foco: { value: new THREE.Vector3() }, c: { value: new THREE.Color() } }, vertexShader: 'uniform vec3 foco;uniform float uTempo,uAltura;varying float k;void main(){vec3 s=vec3(30.,5.,30.),q=position*s+vec3(sin(uTempo*.3+position.y*40.),sin(uTempo*.5+position.x*50.)*.5,uTempo*.35);q=mod(q-foco,s)-s*.5;q.y=position.y*4.5+.3+sin(uTempo*.6+position.z*30.)*.3;vec4 p=viewMatrix*vec4(q.x+foco.x,q.y,q.z+foco.z,1.);gl_Position=projectionMatrix*p;gl_PointSize=.05*uAltura*projectionMatrix[1][1]*.5/max(-p.z,1.);k=(.5+.5*sin(uTempo*1.6+position.x*90.))*(1.-smoothstep(9.,15.,length(q.xz)))*smoothstep(1.5,4.,-p.z);}', fragmentShader: 'uniform vec3 c;varying float k;void main(){float r=length(gl_PointCoord*2.-1.);gl_FragColor=vec4(c*k*(1.-smoothstep(0.,1.,r)),1.);}' })); m.frustumCulled = false; m.renderOrder = 7; cena.add(m); return m; })();
@@ -66,12 +67,36 @@ export function criarGrafico(canvas) {
   const solta = (t, q, n) => particulas.solta(t, q, n);
   const LUZES = [...cidade.postes.map(luzDe), [40, -112], [40, -120], [-40, 33], [-40, 40], [120, 31], [120, 111], [-120, 111], [40, 8], [120, -108], [-56, -146]]; let qual = 1, hora = null, p = HORAS.tarde, quadro = 0, tempo = 0, chafariz = 0; const T = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), dir = new THREE.Vector3(), jato = new THREE.Vector3();
 
-  let esc = 1;
+  let esc = 1, estagio = 0, provaSem = '';
+  // Receitas do mesmo gráfico, da mais pesada para a mais leve. Nenhum efeito some: mudam só os tamanhos.
+  const ESTAGIOS = MAXIMO ? [{ e: 1, m: .45, s: 2560 }, { e: .88, m: .38, s: 2048 }, { e: .78, m: .32, s: 2048 }, { e: .69, m: .27, s: 1536 }, { e: .61, m: .23, s: 1536 }, { e: .54, m: .2, s: 1024 }] : (devicePixelRatio >= 2.9 ? [1, .87, .75, .66, .58, .5] : [1, .88, .77, .67, .58]).map(e => ({ e }));
+  function poeEstagio(i) {
+    estagio = Math.max(0, Math.min(ESTAGIOS.length - 1, i)); const g = ESTAGIOS[estagio], q = QUAL[qual];
+    if (g.m) { q.espelho = g.m; if (q.sombra !== g.s) { q.sombra = g.s; sol.shadow.mapSize.set(g.s, g.s); sol.shadow.map?.dispose(); sol.shadow.map = null; renderer.shadowMap.needsUpdate = true; quadro = 0; } }
+    esc = g.e; redimensionar();
+  }
+  const umPixel = new Uint8Array(4);
+  /** Tempo real de um quadro neste aparelho, em ms (espera a placa de vídeo terminar). */
+  function cronometra(n = 6, foco) { const gl = renderer.getContext(), fim = () => { renderer.setRenderTarget(null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, umPixel); }; render(.001, foco); fim();
+    // Só a ida e volta até a placa já custa vários ms no iPhone: mede isso à parte e desconta, senão o aparelho parece mais fraco do que é.
+    let vazio = 1e9; for (let i = 0; i < 3; i++) { const v = performance.now(); fim(); vazio = Math.min(vazio, performance.now() - v); }
+    const t = performance.now(); for (let i = 0; i < n; i++) render(.001, foco); fim(); return Math.max(.1, (performance.now() - t - vazio) / n); }
+  /** Escolhe a receita que cabe com folga em 60 quadros por segundo. Roda atrás da tela de carregar. */
+  function calibra(foco, alvo = 12.5) {
+    const t0 = performance.now(), piso = Math.min(3, ESTAGIOS.length - 1); // ao abrir nunca começa abaixo daqui: imagem serrilhada só se faltar força jogando
+    for (let i = 0; i < 4 && performance.now() - t0 < 700; i++) cronometra(8, foco); // o celular economiza energia parado: esquenta antes de medir
+    for (let i = 0; i <= piso; i++) { poeEstagio(i); if (i === piso || Math.min(cronometra(6, foco), cronometra(6, foco)) <= alvo) break; if (performance.now() - t0 > 3000) { poeEstagio(piso); break; } }
+    return estagio;
+  }
+  /** Teste de velocidade: quanto cada parte pesa, medido no aparelho. */
+  function prova(foco) { const r = {}, i = estagio, com = (nome, sem) => { provaSem = sem; r[nome] = cronometra(8, foco); }; com('aquece', ''); com('Quadro inteiro', ''); com('sem espelho', 'espelho'); com('sem sombras', 'sombra'); com('sem gente e carros parados', 'gente'); provaSem = ''; multidao?.mostra(true); esc = ESTAGIOS[i].e / 2; redimensionar(); com('metade da nitidez', ''); poeEstagio(i); delete r.aquece; return r; }
   /** Resolução da cena (0 a 1) sem mexer no tamanho da tela: é o que o controle de desempenho usa. */
   function escala(e) { if (e === esc) return; esc = e; const w = canvas.width, h = canvas.height; pos.tamanho(w, h, qual, esc); U.uAltura.value = h * esc | 0; }
+  let ultL = 0, ultA = 0; // o iPhone às vezes muda o tamanho da tela sem avisar: a cada tanto confere, senão a imagem estica
+  const confere = () => { if (canvas.clientWidth && (canvas.clientWidth !== ultL || canvas.clientHeight !== ultA)) { redimensionar(); dispatchEvent(new Event('tela-mudou')); } };
   function redimensionar() {
     const q = QUAL[qual], w = Math.max(1, canvas.clientWidth || innerWidth), h = Math.max(1, canvas.clientHeight || innerHeight), pr = Math.min(devicePixelRatio || 1, q.pr); renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
-    const W = Math.floor(w * pr), H = Math.floor(h * pr); pos.tamanho(W, H, qual, esc); agua.tamanho(q.espelho ? W * q.espelho | 0 : 0, H * q.espelho | 0); U.uAltura.value = H * esc | 0; camera.aspect = w / h; camera.updateProjectionMatrix();
+    const W = Math.floor(w * pr), H = Math.floor(h * pr); pos.tamanho(W, H, qual, esc); ultL = w; ultA = h; agua.tamanho(q.espelho ? W * q.espelho | 0 : 0, H * q.espelho | 0); U.uAltura.value = H * esc | 0; camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   function setQualidade(n) {
     n = MAXIMO ? 2 : Math.max(0, Math.min(2, n | 0)); qual = n; const q = QUAL[n]; if (sol.shadow.mapSize.x !== q.sombra) { sol.shadow.mapSize.set(q.sombra, q.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; }
@@ -100,27 +125,27 @@ export function criarGrafico(canvas) {
   }
   // Peças miúdas de carros e pessoas (menos de 12% da maior malha do grupo; 6% na qualidade 2) não gastam desenho no mapa de sombra.
   let proxPoda = 0;
-  function podaSombras() { if (tempo < proxPoda) return; proxPoda = tempo + .5; for (const g of cena.children) if (g.isGroup) { const l = []; let mx = 0; g.traverse(m => { if (m.isMesh) { if (MAXIMO) Math.hypot(g.position.x - camera.position.x, g.position.z - camera.position.z) < 45 ? m.layers.enable(ESPELHAVEL) : m.layers.disable(ESPELHAVEL); const u = m.userData; if (u.projeta === undefined) u.projeta = m.castShadow; const a = m.geometry.index || m.geometry.attributes.position; l.push([m, a.count]); if (u.projeta) mx = Math.max(mx, a.count); } }); for (const [m, n] of l) m.castShadow = m.userData.projeta && n > mx * (qual === 2 ? .06 : Math.hypot(g.position.x - camera.position.x, g.position.z - camera.position.z) > 24 ? .5 : .16);
+  function podaSombras() { preparaSimples(false); if (tempo < proxPoda) return; proxPoda = tempo + .5; confereGrupos(cena); for (const g of cena.children) if (g.isGroup) { const l = []; let mx = 0; g.traverse(m => { if (m.isMesh) { if (MAXIMO) Math.hypot(g.position.x - camera.position.x, g.position.z - camera.position.z) < 45 ? m.layers.enable(ESPELHAVEL) : m.layers.disable(ESPELHAVEL); const u = m.userData; if (u.projeta === undefined) u.projeta = m.castShadow; const a = m.geometry.index || m.geometry.attributes.position; l.push([m, a.count]); if (u.projeta) mx = Math.max(mx, a.count); } }); for (const [m, n] of l) m.castShadow = m.userData.projeta && n > mx * (qual === 2 ? .06 : Math.hypot(g.position.x - camera.position.x, g.position.z - camera.position.z) > 24 ? .5 : .16);
     // carro ou gente longe da câmera: as peças miúdas saem de cena (por camada, para não brigar com o `visible` do jogo)
-    const longe = qual < 2 && Math.hypot(g.position.x - camera.position.x, g.position.z - camera.position.z) > 28; let maior = 0; for (const [, n] of l) maior = Math.max(maior, n); for (const [m, n] of l) if (n < maior * .2) longe ? m.layers.disable(0) : m.layers.enable(0); } }
+    const dl = Math.hypot(g.position.x - camera.position.x, g.position.z - camera.position.z), lm = qual < 2 ? 28 : 62, longe = g.userData.miudo = g.userData.miudo ? dl > lm - 3 : dl > lm; let maior = 0; for (const [, n] of l) maior = Math.max(maior, n); for (const [m, n] of l) if (n < maior * .2) longe ? m.layers.disable(0) : m.layers.enable(0); } }
   // Bancos de neblina rasteira da madrugada: cartões moles que vagam pela rua e pelo rio
   const brumas = (() => { const N = 34, g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1); g.index = b.index; g.setAttribute('position', b.attributes.position); g.setAttribute('uv', b.attributes.uv); const s = new Float32Array(N * 3).map(() => Math.random()); g.setAttribute('sem', new THREE.InstancedBufferAttribute(s, 3)); g.instanceCount = N;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, foco: { value: new THREE.Vector3() } }, vertexShader: 'attribute vec3 sem;uniform vec3 foco;uniform float uTempo;varying vec2 vU;varying float vA,vS;void main(){vec2 S=vec2(90.);vec2 c=mod(sem.xy*S+vec2(uTempo*.7,uTempo*.25)-foco.xz,S)-S*.5;float L=length(c);vec3 o=vec3(c.x+foco.x,.9+sem.z*.7,c.y+foco.z);vec4 p=viewMatrix*vec4(o,1.);p.xy+=position.xy*vec2(19.+sem.z*9.,3.4+sem.z*1.6);vU=uv;vS=sem.z;vA=(1.-smoothstep(30.,45.,L))*smoothstep(7.,17.,-p.z);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec2 vU;varying float vA,vS;uniform sampler2D uRuido;uniform float uTempo;uniform vec3 uNevoa;void main(){vec2 q=vU*2.-1.;float f=max(1.-q.x*q.x,0.)*max(1.-q.y*q.y,0.);float n=texture2D(uRuido,vU*vec2(.5,.16)+vec2(vS*7.+uTempo*.008,vS*3.)).r;float a=f*f*smoothstep(.32,.72,n)*vA*.42;gl_FragColor=vec4(uNevoa*1.35+vec3(.004,.008,.012),a);}' })); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; cena.add(m); return m; })();
   function render(dt = .016, foco = camera.position) {
-    renderer.info.reset(); tempo += dt; U.uTempo.value = tempo; if (!pronto) prepara(); motes.material.uniforms.foco.value.copy(foco); brumas.material.uniforms.foco.value.copy(foco); cidade.barcos.anima(tempo); cidade.marcos.anima(dt, camera, foco, solta); rastros.anima(tempo); multidao?.anima(foco, camera, dt);
+    renderer.info.reset(); confere(); tempo += dt; U.uTempo.value = tempo; if (!pronto) prepara(); motes.material.uniforms.foco.value.copy(foco); brumas.material.uniforms.foco.value.copy(foco); cidade.barcos.anima(tempo); cidade.marcos.anima(dt, camera, foco, solta); rastros.anima(tempo); multidao?.anima(foco, camera, dt);
     if (Math.hypot(foco.x - mapa.PRACA.x, foco.z - mapa.PRACA.z) < 48) { chafariz += dt * 26; const n = Math.min(6, chafariz | 0); chafariz -= n; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283; jato.set(mapa.PRACA.x + Math.cos(a) * 1.5, 1.95, mapa.PRACA.z + Math.sin(a) * 1.5); particulas.solta('agua', jato, 1); } }
     particulas.anima(dt); luzPostes(foco, dt); podaSombras(); { const cz = camera.position.z; for (const o of miolo) o.visible = cz < -60; for (const o of doRio) o.visible = cz > -215 && (o !== cidade.tufos || qual > 0); cidade.fonte.visible = Math.hypot(camera.position.x - mapa.PRACA.x, camera.position.z - mapa.PRACA.z) < 80; agua.soBonito = qual < 2 ? [cidade.troncos, ...cidade.marcos.lista.filter(q => Math.hypot(camera.position.x - q.x, camera.position.z - q.z) > 130 && q.longe < 1e6).map(q => q.m)] : null; } camera.updateMatrixWorld(); farol.anima(camera); const atualiza = quadro++ % QUAL[qual].passo === 0; if (atualiza) sombra(foco);
     // O reflexo vem antes de pedir a sombra: a câmera do espelho só vê a camada refletível e deixaria peças sem sombra.
-    agua.reflete(renderer, camera, dt); if (atualiza) renderer.shadowMap.needsUpdate = true;
+    if (provaSem === 'gente') multidao?.mostra(false); if (provaSem !== 'espelho') agua.reflete(renderer, camera, dt); if (atualiza && provaSem !== 'sombra') renderer.shadowMap.needsUpdate = true;
     // Na qualidade 2, farol e poste refazem a sombra em quadros alternados
-    if (qual === 2) { farol.luz.shadow.needsUpdate = quadro % 2 === 0 && farol.luz.intensity > 0; posteS.shadow.needsUpdate = quadro % 2 === 1 && posteS.intensity > 0; }
+    if (qual === 2 && provaSem !== 'sombra') { farol.luz.shadow.needsUpdate = quadro % 2 === 0 && farol.luz.intensity > 0; posteS.shadow.needsUpdate = quadro % 2 === 1 && posteS.intensity > 0; }
     renderer.setRenderTarget(pos.alvo); renderer.clear(); renderer.render(cena, camera); pos.termina(camera, dt);
   }
 
   // Compila tudo no primeiro quadro (já com carros, pessoas e luzes do jogo na cena), inclusive o que só aparece à noite.
   let pronto = false;
-  function prepara() { pronto = true; const esc = []; cena.traverse(o => { if (o.isLight) o.layers.enable(ESPELHAVEL); if (!o.visible) { esc.push(o); o.visible = true; } }); renderer.setRenderTarget(pos.alvo); renderer.compile(cena, camera); renderer.setRenderTarget(null); esc.forEach(o => { o.visible = false; }); pos.compila(); }
+  function prepara() { pronto = true; confereGrupos(cena); preparaSimples(true); const esc = []; cena.traverse(o => { if (o.isLight) o.layers.enable(ESPELHAVEL); if (!o.visible) { esc.push(o); o.visible = true; } }); renderer.setRenderTarget(pos.alvo); renderer.compile(cena, camera); renderer.setRenderTarget(null); esc.forEach(o => { o.visible = false; }); pos.compila(); }
   canvas.addEventListener('webglcontextlost', e => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => location.reload()); // as imagens já saíram da memória: recomeça do último salvo
   setQualidade(1); setHora('tarde');
-  return { renderer, cena, camera, render, escala, libera: () => liberaTelas(renderer), get resolucao() { return esc; }, setHora, get hora() { return hora; }, setQualidade, get qualidade() { return qual; }, particula: solta, velocidade: pos.velocidade, marcaPneu: rastros.marca, redimensionar, farois: farol.farois, transito: farol.transito };
+  return { cortes, renderer, cena, camera, render, escala, calibra, prova, poeEstagio, get estagio() { return estagio; }, estagios: ESTAGIOS.length, libera: () => liberaTelas(renderer), get resolucao() { return esc; }, setHora, get hora() { return hora; }, setQualidade, get qualidade() { return qual; }, particula: solta, velocidade: pos.velocidade, marcaPneu: rastros.marca, redimensionar, farois: farol.farois, transito: farol.transito };
 }
