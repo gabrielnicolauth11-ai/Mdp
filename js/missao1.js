@@ -2,7 +2,7 @@
 // Rio: x -300..300, z -330..-150. Encontro das Águas em (190,-262). Canal a oeste, entrada em (-205,-292).
 const LARGADA = { x: -40, z: -200, h: Math.PI / 2 }, BOCA = { x: -196, z: -290 }, MEIO = { x: -246, z: -297 }, ENCONTRO = { x: 130, z: -305 };
 const CORRIDA = [[40, -206], [104, -214], [136, -221], [160, -240], [190, -245], [208, -272], [200, -299], [168, -302], [112, -298], [84, -298], [52, -276], [-16, -276], [-84, -268], [-146, -278]].map(([x, z]) => ({ x, z, r: 11 }));
-const FUGA = [[-276, -300], [-291, -284], [-286, -258], [-236, -226], [-176, -208], [-108, -206], [-78, -210], [-48, -236], [4, -252], [52, -276], [84, -297], [130, -305]].map(([x, z]) => ({ x, z, r: 13 }));
+const FUGA = [[-276, -300], [-291, -284], [-286, -258], [-236, -226], [-176, -208], [-108, -206], [-78, -210], [-48, -238], [2, -267], [52, -278], [84, -297], [130, -305]].map(([x, z]) => ({ x, z, r: 13 }));
 
 export const MISSOES = [{
   id: 'atalho', titulo: 'O atalho', resumo: 'O Gabriel marcou um jantar surpresa do outro lado do rio. Só esqueceu de um detalhe: como chegar.', hora: 'tarde', inicio: 'pier', quem: 'ela',

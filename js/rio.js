@@ -1,5 +1,6 @@
 // MDP 2, etapa 1: corrente, corrida, fuga e resgate no rio. Lógica pura mais malhas simples próprias; quem liga ao jogo é o `ctx`.
 // O jet do jogador continua sendo pilotado pelo jogo.js. Rival e lancha usam a MESMA conta (andaJet é cópia de dirige/salta para a água).
+import { criarFeixe } from './grafico/feixe.js';
 import { cruzou } from './grafico/chegada.js';
 import { RAMPAS_AGUA, LIM_AGUA } from './mapa.js';
 
@@ -146,7 +147,7 @@ export function criarRio(ctx) {
     // onda: a malha usa a mesma conta da rampa, então o que se vê é onde se salta
     const go = new THREE.PlaneGeometry(13, 26, 18, 14).rotateX(-PI / 2), un = { a: 1, meia: 6.5, larg: 13 }, P = go.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, altOnda(un, P.getX(i), P.getZ(i)) - .06); go.computeVertexNormals(); pinta(go, (x, y, z) => { C.set('#0a0f3c').lerp(new THREE.Color('#3a12a8'), rampa(.1, .6, y)).lerp(new THREE.Color(AZUL), rampa(.5, .85, y) * .8); return C.lerp(new THREE.Color('#f2fbff'), rampa(.80, .93, y + .05 * sin(z * 5) + .03 * sin(z * 13 + x * 4))); }); m.ondas = inst(go, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .22, metalness: .05 }), ONDAS.length);
     // facho do próximo ponto
-    const gf = new THREE.CylinderGeometry(1, 1, 1, 20, 6, true).translate(0, .5, 0); pinta(gf, (x, y) => C.setScalar((1 - y) ** 1.7)); m.facho = new THREE.Mesh(gf, new THREE.MeshBasicMaterial({ vertexColors: true, color: AZUL, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.facho.visible = false; m.facho.renderOrder = 4; m.grupo.add(m.facho);
+    m.facho = criarFeixe(AZUL); m.facho.visible = false; m.facho.renderOrder = 4; m.grupo.add(m.facho);
     // setas do caminho: um V deitado na água, uma malha instanciada só
     const V3 = [[0, 2.1], [2, -.5], [2, -2], [0, .6], [-2, -2], [-2, -.5]], gs = new THREE.BufferGeometry(); gs.setAttribute('position', new THREE.Float32BufferAttribute(V3.flatMap(([x, z]) => [x, 0, z]), 3)); gs.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5]);
     m.setas = inst(gs, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .95, depthWrite: false, side: THREE.DoubleSide, fog: false }), MAXS); m.setas.renderOrder = 3; for (let i = 0; i < MAXS; i++) m.setas.setColorAt(i, C.set(AZUL));
@@ -164,7 +165,7 @@ export function criarRio(ctx) {
   const flutua = (x, z) => sin(relogio * 2.1 + x * .1 + z * .07) * .06 - .02;
   function poeBarco(k, o) { k.position.set(o.x, o.y + (o.ar > 0 ? 0 : flutua(o.x, o.z)), o.z); k.rotation.set(o.pit, o.h, 0); }
   function espuma(o, dt, k = 1) { const v = abs(o.vel); if (!(o.ar > 0) && v > 5 && rnd() < dt * (8 + v) * k) solta('respingo', o.x - sin(o.h) * 1.6 * k, .25 + o.y, o.z - cos(o.h) * 1.6 * k, 2); if (o.pousou > .15) solta('respingo', o.x, .3 + o.y, o.z, 10 + 12 * o.pousou | 0); }
-  function facho(p, cor, r = 1.5) { m.facho.visible = !!p; if (!p) return; m.facho.material.color.set(cor); m.facho.position.set(p.x, NIVEL + (p.y || 0), p.z); m.facho.scale.set(r, 17, r); m.facho.rotation.y = relogio; }
+  function facho(p, cor, r = 1.5) { m.facho.visible = !!p; if (!p) return; m.facho.material.uniforms.c.value.set(cor); m.facho.position.set(p.x, NIVEL + (p.y || 0), p.z); const u = m.facho.material.uniforms; u.larg.value = r * .85; u.raio.value = r * 2; }
   function poeBoias(rota, i) { // violeta à esquerda, azul à direita; o próximo portão brilha, os que já foram apagam
     m.boias.visible = true; m.boias.count = min(MAXB, rota.length * 2);
     rota.forEach((p, k) => { if (k * 2 + 1 >= MAXB) return; for (const s of [0, 1]) { const l = s ? -1 : 1, x = p.x + p.nx * l * (p.r + 1), z = p.z + p.nz * l * (p.r + 1), vez = k === i, e = vez ? 1.25 + .1 * sin(relogio * 5) : 1; O.position.set(x, NIVEL + .1 + flutua(x, z) * 2, z); O.rotation.set(sin(relogio * 1.3 + k) * .1, 0, cos(relogio * 1.1 + k + s) * .1); O.scale.setScalar(e); O.updateMatrix(); m.boias.setMatrixAt(k * 2 + s, O.matrix); m.boias.setColorAt(k * 2 + s, C.set(s ? AZUL : VIOLETA).multiplyScalar(vez ? 2 : k < i ? .22 : .85)); } });

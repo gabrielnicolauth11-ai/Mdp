@@ -238,6 +238,8 @@ export function criarControles(raiz) {
     mostrar(v) { visivel = !!v; raiz.hidden = !v; zera(); },
     /** O botão grande vira o poder da vez. tipo: null | 'vento' | 'raio' | 'mente'; v: carga 0..1 */
     poder(tipo, v = 0, on = false) { if (tipo === 'vento') bCorrer.classList.toggle('on', on); if (tipo !== poderAtual) { poderAtual = tipo; if (tipo) bCorrer.dataset.p = tipo; else delete bCorrer.dataset.p; bCorrer.lastChild.textContent = NOMEP[tipo] || 'Correr'; bCorrer.style.opacity = ''; esperaTx = null; pedidos.delete('poder'); dedos.correr.clear(); bCorrer.classList.remove('on'); } const q = Math.round((tipo ? v : 0) * 40) / 40; if (q !== cargaAtual) { cargaAtual = q; bCorrer.firstChild.style.transform = `scaleY(${q})`; } },
+    /** Sem poder nenhum, o botão acende quando a pessoa tá correndo. */
+    corrida(on) { if (!poderAtual) bCorrer.classList.toggle('on', on); },
     /** Poder recarregando: mostra os segundos no botão. guardado = já tocou, sai assim que der. */
     espera(s, guardado) { const tx = s ? `${s} s` : null; if (tx === esperaTx && !!guardado === esperaG) return; esperaTx = tx; esperaG = !!guardado; bCorrer.lastChild.textContent = tx || NOMEP[poderAtual] || 'Correr'; bCorrer.style.opacity = s ? guardado ? .85 : .6 : ''; },
     /** Segundo poder no botão do lado. null devolve o botão pra câmera lenta. */
