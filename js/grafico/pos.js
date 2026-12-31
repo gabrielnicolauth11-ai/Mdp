@@ -58,11 +58,19 @@ export function criarPos(renderer) {
       #ifdef COM_SUAVE
       // Borda lisa: olha o contraste já do jeito que a tela mostra (não em HDR). Borda forte é alisada ao longo dela; o resto ganha nitidez se a cena foi desenhada menor.
       // Debaixo de um borrão grande não aparece, então nem calcula.
-      if(lp<8.){float kt=expo*1.35;vec2 h=px*.5;vec3 cc=doce(c,kt),a=doce(le(vUv+vec2(-h.x,h.y)),kt),b=doce(le(vUv+h),kt),d=doce(le(vUv-h),kt),e=doce(le(vUv+vec2(h.x,-h.y)),kt);
-        float lm=olho(cc),la=olho(a),lb=olho(b),ld=olho(d),le_=olho(e),mi=min(lm,min(min(la,lb),min(ld,le_))),ma=max(lm,max(max(la,lb),max(ld,le_))),ct=ma-mi,lim=max(.045,ma*.13);
-        if(ct>lim){vec2 di=vec2(ld+le_-la-lb,la+ld-lb-le_);di=clamp(di/(min(abs(di.x),abs(di.y))+max((la+lb+ld+le_)*.03125,.0078)),-8.,8.)*px;
-          vec3 A=(doce(le(vUv-di*.1667),kt)+doce(le(vUv+di*.1667),kt))*.5,E=A*.5+(doce(le(vUv-di*.5),kt)+doce(le(vUv+di*.5),kt))*.25;float lE=olho(E);cc=lE<mi||lE>ma?A:E;c=cc/max(1.-kt*max(cc.r,max(cc.g,cc.b)),.02);}
-        else if(nit>0.){vec3 s=cc+(cc-(a+b+d+e)*.25)*nit*(1.-smoothstep(lim*.55,lim,ct));vec3 fo=vec3(ct*.25);s=clamp(s,max(min(cc,min(min(a,b),min(d,e)))-fo,0.),max(cc,max(max(a,b),max(d,e)))+fo);c=s/max(1.-kt*max(s.r,max(s.g,s.b)),.02);}}
+      if(lp<8.){float kt=expo*1.35;vec3 cc=doce(c,kt),cN=doce(le(vUv+vec2(0.,px.y)),kt),cS=doce(le(vUv-vec2(0.,px.y)),kt),cE=doce(le(vUv+vec2(px.x,0.)),kt),cW=doce(le(vUv-vec2(px.x,0.)),kt);
+        float lm=olho(cc),n=olho(cN),s_=olho(cS),e=olho(cE),w=olho(cW),mi=min(lm,min(min(n,s_),min(e,w))),ma=max(lm,max(max(n,s_),max(e,w))),ct=ma-mi,lim=max(.035,ma*.10);
+        if(ct>lim){
+          // anda pela borda pros dois lados até ela acabar: a linha quase deitada, que virava escada, sai como uma rampa só
+          float nw=olho(doce(le(vUv+vec2(-px.x,px.y)),kt)),ne=olho(doce(le(vUv+px),kt)),sw=olho(doce(le(vUv-px),kt)),se=olho(doce(le(vUv+vec2(px.x,-px.y)),kt));
+          float dh=abs(nw+sw-2.*w)+2.*abs(n+s_-2.*lm)+abs(ne+se-2.*e),dv=abs(nw+ne-2.*n)+2.*abs(w+e-2.*lm)+abs(sw+se-2.*s_);bool H=dh>=dv;
+          float l1=H?s_:w,l2=H?n:e,g1=abs(l1-lm),g2=abs(l2-lm),gr=max(g1,g2)*.25,lado=g1>=g2?-1.:1.,lb=.5*((g1>=g2?l1:l2)+lm);
+          vec2 pa_=H?vec2(0.,px.y):vec2(px.x,0.),ao_=H?vec2(px.x,0.):vec2(0.,px.y),b0=vUv+pa_*lado*.5;float dA=1.,dB=1.,eA=0.,eB=0.;bool fA=false,fB=false;
+          for(int i=0;i<7;i++){if(!fA){eA=olho(doce(le(b0-ao_*dA),kt))-lb;fA=abs(eA)>=gr;}if(!fB){eB=olho(doce(le(b0+ao_*dB),kt))-lb;fB=abs(eB)>=gr;}if(fA&&fB)break;float p=i<3?1.:i<5?2.:4.;if(!fA)dA+=p;if(!fB)dB+=p;}
+          float ds=min(dA,dB),of=.5-ds/(dA+dB);bool bom=((dA<dB?eA:eB)<0.)!=(lm<lb);if(!bom)of=0.;
+          float md=(2.*(n+s_+e+w)+nw+ne+sw+se)/12.,sb=clamp(abs(md-lm)/ct,0.,1.);sb=sb*sb*(3.-2.*sb);of=max(of,sb*sb*.62);
+          vec3 viz=H?(lado<0.?cS:cN):(lado<0.?cW:cE);cc=mix(cc,viz,of);c=cc/max(1.-kt*max(cc.r,max(cc.g,cc.b)),.02);}
+        else if(nit>0.){vec3 s=cc+(cc-(cN+cS+cE+cW)*.25)*nit*.8*(1.-smoothstep(lim*.55,lim,ct));s=clamp(s,max(min(cc,min(min(cN,cS),min(cE,cW)))-ct*.25,0.),max(cc,max(max(cN,cS),max(cE,cW)))+ct*.25);c=s/max(1.-kt*max(s.r,max(s.g,s.b)),.02);}}
       #endif
       #ifdef COM_VEL
       // Velocidade: borrão que sai do ponto de fuga; o miolo, onde está o carro, fica nítido
@@ -109,8 +117,27 @@ export function criarPos(renderer) {
     vec2 p=vUv*tam,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,a=(c-1.)/tam,b=(c+w2/w12)/tam,d=(c+2.)/tam;
     vec4 s=vec4(texture2D(t,vec2(b.x,a.y)).rgb,1.)*(w12.x*w0.y)+vec4(texture2D(t,vec2(a.x,b.y)).rgb,1.)*(w0.x*w12.y)+vec4(texture2D(t,b).rgb,1.)*(w12.x*w12.y)+vec4(texture2D(t,vec2(d.x,b.y)).rgb,1.)*(w3.x*w12.y)+vec4(texture2D(t,vec2(b.x,d.y)).rgb,1.)*(w12.x*w3.y);
     vec3 r=s.rgb/s.a+(fract(sin(dot(gl_FragCoord.xy+seed,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(clamp(r,0.,1.),1.);}`, { t: null, tam: new THREE.Vector2(1, 1), seed: 0 });
+  // Junção de quadros: a cada quadro a cena é desenhada meio ponto pro lado, e esta conta soma os últimos no tamanho da tela. Sai mais nítido do que a cena foi desenhada, e a borda sai lisa.
+  // Cada ponto procura onde estava no quadro passado; se a cor de lá não combina com a vizinhança de agora, é passado velho e é cortado (não deixa fantasma).
+  const junta = passe(/* glsl */`uniform sampler2D t,hist,prof;uniform mat4 mV,mP;uniform vec2 off,tI,tO,pz,tn;uniform vec4 camY;uniform float novo,rio;
+    vec3 Y(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}vec3 RGB(vec3 y){float a=y.x-y.z;return vec3(a+y.y,y.x+y.z,a-y.y);}
+    vec3 antes(vec2 v){vec2 p=v*tO,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,a=(c-1.)/tO,b=(c+w2/w12)/tO,d=(c+2.)/tO;
+      vec4 s=vec4(texture2D(hist,vec2(b.x,a.y)).rgb,1.)*(w12.x*w0.y)+vec4(texture2D(hist,vec2(a.x,b.y)).rgb,1.)*(w0.x*w12.y)+vec4(texture2D(hist,b).rgb,1.)*(w12.x*w12.y)+vec4(texture2D(hist,vec2(d.x,b.y)).rgb,1.)*(w3.x*w12.y)+vec4(texture2D(hist,vec2(b.x,d.y)).rgb,1.)*(w12.x*w3.y);return max(s.rgb/s.a,0.);}
+    void main(){vec2 p=(vUv+off)*tI,ic=floor(p)+.5,d=p-ic;vec3 m=vec3(0.),m2=vec3(0.),ac=vec3(0.),mi=vec3(9.),ma=vec3(-9.);float wa=0.,pr=1.;
+      for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),u=(ic+o)/tI;vec3 c=Y(texture2D(t,u).rgb);vec2 q=o-d;float w=exp(-2.6*dot(q,q));ac+=c*w;wa+=w;m+=c;m2+=c*c;mi=min(mi,c);ma=max(ma,c);if(x==0||y==0)pr=min(pr,texture2D(prof,u).r);}
+      ac/=wa;if(novo>.5){gl_FragColor=vec4(RGB(ac),1.);return;}m/=9.;vec3 dv=sqrt(max(m2/9.-m*m,0.));
+      vec4 cl=vec4(vec3(vUv,pr)*2.-1.,1.),a4=mV*cl;vec2 v=a4.xy/a4.w*.5+.5;float iz=max(pr*pz.x+pz.y,1e-4);
+      // quem anda junto com a câmera (o jogador, o jet, o carro) não obedece à conta do cenário: testa também o lugar que ele teria indo junto
+      float colado=0.;if(iz>.07&&camY.w+dot(vec3((vUv*2.-1.)*tn,-1.)/iz,camY.xyz)>.05){vec4 b4=mP*cl;vec2 vb=b4.xy/b4.w*.5+.5;vec3 h1=Y(texture2D(hist,v).rgb),h2=Y(texture2D(hist,vb).rgb);if(dot(abs(h2-ac),vec3(1.))<dot(abs(h1-ac),vec3(1.)))v=vb;colado=1.;}
+      if(v.x<0.||v.y<0.||v.x>1.||v.y>1.){gl_FragColor=vec4(RGB(ac),1.);return;}
+      float mv=length((v-vUv)*tO),g=mix(1.35,.95,smoothstep(.5,14.,mv));vec3 h=Y(antes(v)),lo=max(mi,m-dv*g),hi=min(ma,m+dv*g),ce=(lo+hi)*.5,ex=(hi-lo)*.5+.004,r=(h-ce)/ex;float k=max(abs(r.x),max(abs(r.y),abs(r.z)));float fora=k>1.?1.:0.;if(k>1.)h=ce+(h-ce)/k;
+      float al=mix(.045,.13,exp(-2.6*dot(d,d)))+.05*fora+.10*smoothstep(3.,40.,mv)+.09*colado;if(rio>.5&&pr<.99999&&camY.w+dot(vec3((vUv*2.-1.)*tn,-1.)/iz,camY.xyz)<.12)al=max(al,.34);gl_FragColor=vec4(RGB(mix(h,ac,al)),1.);}`, { t: null, hist: null, prof: null, mV: new THREE.Matrix4(), mP: new THREE.Matrix4(), off: new THREE.Vector2(), tI: new THREE.Vector2(1, 1), tO: new THREE.Vector2(1, 1), pz: new THREE.Vector2(), tn: new THREE.Vector2(), camY: new THREE.Vector4(), novo: 1, rio: 0 });
+  const mostra = passe(/* glsl */`uniform sampler2D t;uniform vec2 px;uniform float seed;void main(){vec3 c=texture2D(t,vUv).rgb,a=texture2D(t,vUv+vec2(px.x,0.)).rgb,b=texture2D(t,vUv-vec2(px.x,0.)).rgb,d=texture2D(t,vUv+vec2(0.,px.y)).rgb,e=texture2D(t,vUv-vec2(0.,px.y)).rgb,mi=min(c,min(min(a,b),min(d,e))),ma=max(c,max(max(a,b),max(d,e)));
+    c=clamp(c+(c-(a+b+d+e)*.25)*.55,mi,ma);c+=(fract(sin(dot(gl_FragCoord.xy+seed,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`, { t: null, px: new THREE.Vector2(), seed: 0 });
+  const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = i / b | 0; } return r; }, PASSOS = Array.from({ length: 24 }, (_, i) => [halton(i + 1, 2) - .5, halton(i + 1, 3) - .5]);
+  let vezJ = 0, jx = 0, jy = 0, e8 = 0, e9 = 0, mexido = false, histNovo = true; const VPt = new THREE.Matrix4(), VPi = new THREE.Matrix4(), DF = new THREE.Matrix4(), focoA = new THREE.Vector3();
   const un = { t: null, tb: null, ta: null, pa: new THREE.Vector2(), pz: new THREE.Vector2(), tn: new THREE.Vector2(), tam: new THREE.Vector2(), lift: new THREE.Vector3(), gama: new THREE.Vector3(1, 1, 1), gain: new THREE.Vector3(1, 1, 1), expo: 1, bloom: 0, satur: 1, contraste: 1, vinheta: .3, seed: 0, vibra: 0, solN: new THREE.Vector3(), camY: new THREE.Vector3(), solP: new THREE.Vector4(), altC: 0, ruido: null, nvCor: new THREE.Vector3(), camX: new THREE.Vector3(), camZ: new THREE.Vector3(), nvoa: new THREE.Vector4(0, 0, .5, .4), chao: new THREE.Vector2(), tomS: new THREE.Vector3(.86, 1.02, 1.12), tomL: new THREE.Vector3(1.035, 1, .94), vel: new THREE.Vector2(), tp: 0, nit: 0, px: new THREE.Vector2(), prof: null, mV: new THREE.Matrix4(), mb: 0 };
-  const finais = [{}, { COM_BRILHO: 1 }, { COM_BRILHO: 1, COM_AO: 1 }, { COM_BRILHO: 1, COM_VEL: 1 }, { COM_BRILHO: 1, COM_AO: 1, COM_VEL: 1 }, ...(MAXIMO ? [{ COM_BRILHO: 1, COM_AO: 1, COM_VEL: 1, COM_MB: 1, COM_FILME: 1 }] : [])].map(d => { const m = passe(FINAL, un); m.defines = { ...d, NV: CELULAR ? 5 : 8 }; if (CELULAR || MAXIMO) m.defines.COM_SUAVE = 1; return m; }); finais.forEach(m => { m.uniforms = finais[0].uniforms; }); const F = finais[0].uniforms; let alvoV = 0, alvoT = 0;
+  const finais = [{}, { COM_BRILHO: 1 }, { COM_BRILHO: 1, COM_AO: 1 }, { COM_BRILHO: 1, COM_VEL: 1 }, { COM_BRILHO: 1, COM_AO: 1, COM_VEL: 1 }, ...(MAXIMO ? [{ COM_BRILHO: 1, COM_AO: 1, COM_VEL: 1, COM_MB: 1, COM_FILME: 1 }] : [])].map(d => { const m = passe(FINAL, un); m.defines = { ...d, NV: CELULAR ? 5 : 8 }; if (CELULAR || MAXIMO) m.defines.COM_SUAVE = 1; return m; }), semSuave = MAXIMO ? (() => { const m = passe(FINAL, un); m.defines = { ...finais[5].defines }; delete m.defines.COM_SUAVE; m.uniforms = finais[0].uniforms; return m; })() : null; finais.forEach(m => { m.uniforms = finais[0].uniforms; }); const F = finais[0].uniforms; let alvoV = 0, alvoT = 0;
 
   let R = {}, q = 1, W = 1, H = 1; const sol = new THREE.Vector3(), fr = new THREE.Vector3(), VP = new THREE.Matrix4(), VPa = new THREE.Matrix4(), corR = new THREE.Color(1, 1, 1), leve = hdrLeve(renderer), ultP = new THREE.Vector3(), ultD = new THREE.Vector3(); let tem = false, ultZ = 0;
   // O cenário andou na tela o bastante para o borrão aparecer? Olha nove pontos, no fundo e a 8,5 m. Parado, o passe final pula a conta toda.
@@ -123,16 +150,23 @@ export function criarPos(renderer) {
     nevoa: F.nvoa.value, nevoaCor: F.nvCor.value, set ruido(t) { F.ruido.value = t; }, ouro: 0,
     fenda: 0, fendaDir: new THREE.Vector3(0, 0, -1), // a fenda no céu também solta raios de luz
     get alvo() { return R.cena; },
-    compila() { const t = alvo(1, 1); renderer.setRenderTarget(t); for (const m of [desce, sobe, raios, ao, amplia]) { malha.material = m; renderer.compile(cena, cam); } renderer.setRenderTarget(null); for (const m of finais) { malha.material = m; renderer.compile(cena, cam); } t.dispose(); },
+    compila() { const t = alvo(1, 1); renderer.setRenderTarget(t); for (const m of [desce, sobe, raios, ao, amplia, ...(MAXIMO ? [junta, mostra, semSuave] : [])]) { malha.material = m; renderer.compile(cena, cam); } renderer.setRenderTarget(null); for (const m of finais) { malha.material = m; renderer.compile(cena, cam); } t.dispose(); },
+    foco: new THREE.Vector3(), rio: false,
+    /** Antes de desenhar a cena: empurra a câmera uma fração de ponto. termina() desfaz. */
+    empurra(camera) { if (!R.hist || mexido) return; const [a, b] = PASSOS[vezJ++ % PASSOS.length], e = camera.projectionMatrix.elements; jx = a / R.cena.width; jy = b / R.cena.height; e8 = e[8]; e9 = e[9]; e[8] -= 2 * jx; e[9] -= 2 * jy; mexido = true; },
     tamanho(w, h, qual, esc = 1, semMs = false) {
-      F.nit.value = esc < 1 ? .88 : 0; w = Math.round(w * esc); h = Math.round(h * esc); F.px.value.set(1 / w, 1 / h);
+      const WT = Math.max(1, w | 0), HT = Math.max(1, h | 0);
+      F.nit.value = esc < 1 ? .45 : 0; // mais que isso realça o serrilhado das bordas
+      w = Math.round(w * esc); h = Math.round(h * esc); F.px.value.set(1 / w, 1 / h);
       Object.values(R).flat().forEach(t => { t.depthTexture?.dispose(); t.dispose(); }); q = qual; W = w; H = h; R = {};
       R.cena = alvo(w, h, { depthBuffer: true, samples: !q || semMs ? 0 : CELULAR || MAXIMO ? 2 : 4 }); if (esc < .99) { R.pronta = alvo(w, h, { type: THREE.UnsignedByteType }); amplia.uniforms.tam.value.set(w, h); } if (q === 2) { R.cena.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); R.ao = alvo(w / 2, h / 2, { format: THREE.RGFormat }); F.tam.value.set(w, h); }
+      if (MAXIMO && q === 2 && R.pronta) { R.hist = [0, 1].map(() => alvo(WT, HT)); junta.uniforms.tI.value.set(R.cena.width, R.cena.height); junta.uniforms.tO.value.set(WT, HT); mostra.uniforms.px.value.set(1 / WT, 1 / HT); histNovo = true; }
       if (q) { R.b = (MAXIMO ? [4, 8, 16, 32, 64] : [4, 8, 24]).map(d => alvo(w / d, h / d, leve)); R.raio = alvo(w / 8, h / 8, leve); }
     },
     hora(p) { F.vibra.value = p.vibra || 0; F.tomS.value.set(...(p.tomS || [.86, 1.02, 1.12])); F.tomL.value.set(...(p.tomL || [1.035, 1, .94])); F.lift.value.set(...p.lift); F.gama.value.set(...p.gamma); F.gain.value.set(...p.gain); F.satur.value = p.satur; F.contraste.value = p.contraste; F.vinheta.value = p.vinheta; F.expo.value = p.exposicao; corR.copy(p.halo); api.p = p; },
     velocidade(v, turbo) { alvoV = Math.min(1, Math.max(0, +v || 0)); alvoT = Math.min(1, Math.max(0, +turbo || 0)); },
     termina(camera, dt = .016) {
+      if (mexido) { const e = camera.projectionMatrix.elements; e[8] = e8; e[9] = e9; mexido = false; } else jx = jy = 0;
       const V = F.vel.value, sv = 1 - Math.exp(-dt * 7), rv = Math.max(0, (alvoV - .4) / .6); V.x += (Math.min(1.25, rv * rv * .85 + alvoT * .55) - V.x) * sv; V.y += (alvoT - V.y) * sv; F.tp.value = (F.tp.value + dt) % 100;
       if (cortou) V.set(0, 0); // o borrão de corrida também não atravessa o corte
       const p = api.p;
@@ -151,8 +185,12 @@ export function criarPos(renderer) {
       }
       F.t.value = R.cena.texture; F.seed.value = (F.seed.value + 1.7) % 60; if (MAXIMO) { VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); { const d = camera.position.distanceTo(ultP), e = camera.projectionMatrix.elements[5]; if (cortou || !tem || d > 4 || d > .5 && d / Math.max(dt, .008) > 60 || camera.getWorldDirection(fr).dot(ultD) < .97 || Math.abs(e - ultZ) > .05) VPa.copy(VP); ultZ = e; ultD.copy(camera.getWorldDirection(fr)); }
         const M = F.mV.value.copy(VP).invert().premultiply(VPa), mb = Math.min(1.1, .011 / Math.max(dt, .004)) * (1 + .7 * Math.min(1, V.x)), cw = camera.matrixWorld.elements; F.altC.value = camera.position.y; F.camY.value.set(cw[4], cw[5], cw[6]); F.camX.value.set(cw[0], cw[1], cw[2]); F.camZ.value.set(cw[8], cw[9], cw[10]); F.chao.value.set(camera.position.x, camera.position.z); F.nvoa.value.y = F.tp.value; F.mb.value = mexeu(M, mb, F.pz.value) ? mb : 0; }
-      if (!api.pula) corre(MAXIMO ? finais[5] : finais[q && V.x > .015 ? q + 2 : q], R.pronta || null);
-      if (R.pronta) { amplia.uniforms.t.value = R.pronta.texture; amplia.uniforms.seed.value = F.seed.value; corre(amplia, null); }
+      if (!api.pula) corre(MAXIMO ? R.hist ? semSuave : finais[5] : finais[q && V.x > .015 ? q + 2 : q], R.pronta || null);
+      if (R.hist) {
+        const u = junta.uniforms, [de, para] = R.hist; if (cortou) histNovo = true; VPi.copy(VP).invert(); u.mV.value.multiplyMatrices(VPt, VPi); DF.makeTranslation(focoA.x - api.foco.x, focoA.y - api.foco.y, focoA.z - api.foco.z); u.mP.value.multiplyMatrices(VPt, DF).multiply(VPi);
+        const cw = camera.matrixWorld.elements; u.camY.value.set(cw[1], cw[5], cw[9], camera.position.y); u.pz.value.copy(F.pz.value); u.tn.value.copy(F.tn.value); u.off.value.set(jx, jy); u.t.value = R.pronta.texture; u.hist.value = de.texture; u.prof.value = R.cena.depthTexture; u.novo.value = histNovo ? 1 : 0; u.rio.value = api.rio ? 1 : 0; corre(junta, para);
+        mostra.uniforms.t.value = para.texture; mostra.uniforms.seed.value = F.seed.value; corre(mostra, null); R.hist = [para, de]; histNovo = false; VPt.copy(VP); focoA.copy(api.foco);
+      } else if (R.pronta) { amplia.uniforms.t.value = R.pronta.texture; amplia.uniforms.seed.value = F.seed.value; corre(amplia, null); }
       if (MAXIMO) { VPa.copy(VP); ultP.copy(camera.position); tem = true; } cortou = false;
     },
   };

@@ -141,9 +141,17 @@ export function criarPessoa(tipo, visual = {}) {
     } else if (acao === 'comemora') {
       alegria = 1.1; const b = t * 7.4, h = abs(sin(b)), q = cos(b * .5); altura = m.quadril - .050 + h * .115; por('raiz', 0, q * .10, 0); por('coluna', -.08, -q * .10, 0); por('cabeca', -.16, 0, q * .08);
       for (const s of LADOS) { const L = suf(s), p = .5 + .5 * sin(b + s * .6); por(OMBRO[L], -.10, 0, s * (2.55 + .16 * p)); por(COTOVELO[L], -.55 - .55 * (1 - p), 0, s * .10); por(COXA[L], -.38 * (1 - h), 0, s * .10); por(JOELHO[L], .70 * (1 - h) + .10); por(PE[L], -.32 * (1 - h) + .35 * h); }
-    } else if (acao === 'sorrateiro') { // ponta do pé, joelhos dobrados, mãos de gatuno; parado, espia para os lados
-      const k = rampa(.05, .8, vel); fase += dt * (2.2 + vel * 2.6) * k; altura = m.quadril - .105 + abs(cos(fase)) * .018 * k; por('raiz', .16); por('coluna', .30, sin(fase) * .10 * k, 0); por('cabeca', -.34, sin(t * 1.7) * .55 * (1 - .6 * k), sin(t * 1.7) * .06); alegria = .35;
-      for (const s of LADOS) { const L = suf(s), f = fase + (s > 0 ? 0 : PI), sobe = max(0, cos(f)) * k, c = .52 + sin(f) * .34 * k + sobe * .42, j = .78 + sobe * .85 - sin(f) * .10 * k; por(COXA[L], -c - .16, 0, s * .05); por(JOELHO[L], j); por(PE[L], .42 + c - j); por(OMBRO[L], -.72 + sin(f) * .16 * k, 0, s * .22); por(COTOVELO[L], -1.55 - sin(f) * .20 * k, 0, s * -.12); por(MAO[L], 1.05 + sin(t * 6 + s) * .10, 0, 0); }
+    } else if (acao === 'sorrateiro') { // agachada de espiã: quadril baixo, coluna firme, passo comprido que assenta do calcanhar pra ponta. Parada, um pé na frente e a cabeça vigiando
+      const k = rampa(.05, .7, vel), S = .74, D = .60; fase += dt * vel * D / S * 2 * PI; const u0 = fase / (2 * PI), rp = .24, H = (coxaC + canela) * .775 + m.tornozelo + cos(fase * 2) * .010 * k; altura = H; alegria = 0; z = -.03;
+      por('raiz', rp, sin(fase) * -.10 * k, 0); por('coluna', .20 + resp * .010, sin(fase) * .13 * k + .10 * (1 - k), 0); por('cabeca', -.40, sin(t * 1.15) * .62 * (1 - .55 * k), sin(t * 1.15) * -.05);
+      for (const s of LADOS) {
+        const L = suf(s), ph = (((u0 + (s > 0 ? 0 : .5)) % 1) + 1) % 1, no = ph >= D, q = no ? (ph - D) / (1 - D) : ph / D, qs = q * q * (3 - 2 * q), za = no ? mistura(-S / 2, S / 2, qs) : S * (.5 - q), ya = no ? sin(PI * q) * .115 : .035 * rampa(.72, 1, q), pa = no ? mistura(.42, -.12, qs) : mistura(-.12 * (1 - rampa(0, .2, q)), .42, rampa(.68, 1, q));
+        const zf = mistura(s > 0 ? .20 : -.24, za, k) + .02, yf = m.tornozelo + ya * k + (s > 0 ? 0 : .055 * (1 - k)), p1 = mistura(s > 0 ? 0 : .40, pa, k), b = H - .01 - yf, d = min(hypot(b, zf), (coxaC + canela) * .995), dobra = PI - Math.acos(lim((coxaC * coxaC + canela * canela - d * d) / (2 * coxaC * canela), -1, 1)), cx = Math.atan2(zf, b) + Math.acos(lim((coxaC * coxaC + d * d - canela * canela) / (2 * coxaC * d), -1, 1));
+        por(COXA[L], -cx - rp, 0, s * .045); por(JOELHO[L], dobra); por(PE[L], lim(p1 + cx - dobra, -1, 1.1));
+        // braço da frente baixo, pronto; o de trás acompanha rente ao corpo
+        const b1 = sin(fase + (s > 0 ? PI : 0)) * .17 * k; if (s > 0) { por(OMBRO[L], -.42 + b1, 0, .16); por(COTOVELO[L], -1.12 - b1 * .5, 0, -.24); por(MAO[L], .28, .30, 0); } else { por(OMBRO[L], .18 + b1, 0, -.20); por(COTOVELO[L], -.62, 0, .06); por(MAO[L], -.08, -.35, 0); }
+      }
+      if (gesto === 'mente') { por('ombroD', -1.42, .10, -.30); por('cotoveloD', -2.12, 0, .42); por('maoD', -.20, 0, .10); por('cabeca', -.30, .10, .10); } // dois dedos na têmpora, lendo
     } else if (acao === 'acenar') {
       alegria = .8; por('coluna', 0, -.05, .05); por('cabeca', -.05, 0, -.10); por('ombroD', -.25, 0, -2.42); por('cotoveloD', -.25, 0, sin(t * 8.5) * .38 - .22); por('maoD', 0, PI / 2 * .85, sin(t * 8.5 - .5) * .22);
     }

@@ -72,7 +72,7 @@ export function criarGrafico(canvas) {
 
   let esc = 1, estagio = 0, provaSem = '';
   // Receitas do mesmo gráfico, da mais pesada para a mais leve. Nenhum efeito some: mudam só os tamanhos.
-  const ESTAGIOS = MAXIMO ? [{ e: .95, m: .38, s: 1536 }, { e: .88, m: .34, s: 1536 }, { e: .81, m: .31, s: 1536 }, { e: .75, m: .28, s: 1536 }, { e: .69, m: .25, s: 1536 }, { e: .63, m: .22, s: 1536 }, { e: .57, m: .20, s: 1024 }] : (devicePixelRatio >= 2.9 ? [1, .87, .75, .66, .58, .5] : [1, .88, .77, .67, .58]).map(e => ({ e }));
+  const ESTAGIOS = MAXIMO ? [{ e: .95, m: .38, s: 1536 }, { e: .88, m: .34, s: 1536 }, { e: .81, m: .31, s: 1536 }, { e: .75, m: .28, s: 1536 }, { e: .69, m: .25, s: 1536 }, { e: .63, m: .22, s: 1536 }, { e: .57, m: .20, s: 1536 }] : (devicePixelRatio >= 2.9 ? [1, .87, .75, .66, .58, .5] : [1, .88, .77, .67, .58]).map(e => ({ e }));
   const semMs = MAXIMO; // a borda lisa é do acabamento. Ligar e desligar a do sistema no meio do jogo obrigava a placa a remontar todos os materiais: era o tranco de 300 ms
   function poeEstagio(i) {
     estagio = Math.max(0, Math.min(ESTAGIOS.length - 1, i)); const g = ESTAGIOS[estagio], q = QUAL[qual];
@@ -180,7 +180,7 @@ export function criarGrafico(canvas) {
     if (provaSem === 'gente') multidao?.mostra(false); if (casa) escondeCidade(); if (casa) agua.malha.visible = false; if (rio) agua.passo = kTemp > .5 ? 3 : 2; if (provaSem !== 'espelho' && !casa) agua.reflete(renderer, camera, dt); if (atualiza && provaSem !== 'sombra') renderer.shadowMap.needsUpdate = true;
     // Na qualidade 2, farol e poste refazem a sombra em quadros alternados
     if (qual === 2 && provaSem !== 'sombra') { farol.luz.shadow.needsUpdate = quadro % 2 === 0 && farol.luz.intensity > 0; posteS.shadow.needsUpdate = quadro % 2 === 1 && posteS.intensity > 0; }
-    renderer.setRenderTarget(pos.alvo); renderer.clear(); renderer.render(cena, camera); if (casa) voltaCidade(); pos.termina(camera, dt);
+    pos.foco.set(foco.x || 0, foco.y || 0, foco.z || 0); pos.rio = rio; pos.empurra(camera); renderer.setRenderTarget(pos.alvo); renderer.clear(); renderer.render(cena, camera); if (casa) voltaCidade(); pos.termina(camera, dt);
   }
 
   // Compila tudo no primeiro quadro (já com carros, pessoas e luzes do jogo na cena), inclusive o que só aparece à noite.

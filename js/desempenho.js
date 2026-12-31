@@ -16,7 +16,7 @@ export function criarDesempenho(grafico, avisa = () => {}) {
   const poe = () => { grafico.setQualidade(nivel); grafico.poeEstagio(degrau); zera(); };
   const desce = () => { grafico.poeEstagio(degrau); zera(); }; // só a receita: refazer a qualidade junto custaria dois trancos
   function comeca() { testando = -1; economia = false; nivel = MAXIMO ? 2 : modo === 'leve' ? (CELULAR ? 0 : 1) : modo === 'bonito' ? (CELULAR ? 1 : 2) : 1; degrau = modo === 'bonito' ? 0 : modo === 'leve' && CELULAR ? 2 : medido; poe(); }
-  comeca(); const LEMBRA = 'mdp2-degrau2'; const lembra = () => { try { localStorage.setItem(LEMBRA, String(degrau)); } catch { /* sem armazenamento */ } };
+  comeca(); const LEMBRA = 'mdp2-degrau3'; const lembra = () => { try { localStorage.setItem(LEMBRA, String(degrau)); } catch { /* sem armazenamento */ } };
   /** Uma medida a cada 2 s. Só desce depois de duas ruins seguidas. t30 = parte dos quadros cravada em 33 ms. */
   function mede(m, falta, t30) {
     if (economia) { // baixar o gráfico não ajuda: espera o celular se soltar, ou piorar de verdade

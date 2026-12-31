@@ -234,9 +234,9 @@ export const MISSOES = [{
     j.npc('Paiva', { x: 116.4, z: -119, h: -PI / 2, fixo: 1 }); j.plano('npc', { nome: 'Paiva', d: 1.8, d1: 1.4 });
     await j.falar('Paiva', 'Que... que porra é você?');
     j.plano('ela', { ela: 'brava', d: 1.7, d1: 1.2, dura: 4 });
-    await j.falar('ela', 'Irritada.');
+    await j.falar('ela', 'A moça que tu veio buscar. Achou.');
     j.poe('ele', { x: 104.1, z: -121, h: -PI / 2 }); j.plano('ele', { ele: 'rindo' });
-    await j.falar('ele', 'EU SABIA! EU FALEI QUE ELA TAVA IRRITADA!');
+    await j.falar('ele', 'ACHOU, OTÁRIO! ESSA É A MINHA MULHER!');
     j.plano('casal', { ela: null, ele: null });
     await j.falar('ela', 'Cala a boca e me abraça, Gabriel.');
     j.efeito('sintonia'); j.plano('casal', { eles: 'serio', d: 2.4, d1: 2.1 });

@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.16';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.17';
 import * as THREE from 'three';
 import { VIAS_X, VIAS_Z, LARG, LIM, LUGARES, COLISORES, PREDIOS, PRACA, AGUA_Z, RAMPAS, RAMPAS_AGUA, LIM_AGUA, COLISORES_AGUA } from './mapa.js';
 import { criarGrafico } from './grafico.js';
@@ -855,7 +855,7 @@ let mapaNoLugar = false; function lugarDoMapa() { const r = mm.getBoundingClient
 function alvoNoMapa(p) { for (let i = marcas.length; i--;) if (!marcas[i].bico) return marcas[i]; let a = null, m = Infinity; for (const i of itens) { const d = dist(i, p); if (d < m) { m = d; a = i; } } return a; }
 const naBorda = { x: 0, z: 0 };
 /** Só atualiza números; quem desenha é a placa, junto com o quadro. */
-function minimapa() {
+function minimapa() { const v = naCasa ? 'hidden' : ''; if (mm.style.visibility !== v) mm.style.visibility = v; if (naCasa) return;
   const p = jogador(), rioA = naAgua(), e = rioA ? .72 : 1.15, guia = rioA ? rio.guia : rua.guia.pts.length ? { pts: rua.guia.pts, alvo: rua.guia.pts[rua.guia.pts.length - 1] } : null, alvo = guia?.pts.length ? guia.alvo : alvoNoMapa(p); mapa2.comeca(p, estado.camH, p.h, e);
   if (guia?.pts.length) { mapa2.ponto(p.x, p.z); for (const q of guia.pts) mapa2.ponto(q.x, q.z); }
   else if (alvo) { mapa2.ponto(p.x, p.z); if (!(rioA || alvo.z < -140)) { // rota em L pela malha
@@ -889,7 +889,7 @@ function passo(dt) {
     if (deitaBolt) { const x = A.x + Math.sin(A.h) * .46, z = A.z + Math.cos(A.h) * .46, k = suave(dt, 6); E.bolt.x += (x - E.bolt.x) * k; E.bolt.z += (z - E.bolt.z) * k; E.bolt.h = A.h + Math.PI / 2; E.bolt.vel = 0; } else segue(E.bolt, A, 2.6, 6.2, dt); const tomba = bolt.grupo.rotation.z + ((deitaBolt ? 2.55 : 0) - bolt.grupo.rotation.z) * suave(dt, 7); E.carro.vel = 0; carro.animar(dt, { vel: 0, direcao: 0, freio: false, noite: escuro(), inclina: 0 }); poe(carro, E.carro);
     poe(ela, E.ela); poe(ele, E.ele); poe(bolt, E.bolt); bolt.grupo.rotation.z = tomba; bolt.grupo.position.y = (1 - Math.cos(tomba)) * .19;
     const pose = q => { const o = E[q], a = q === 'ela' ? E.acaoEla : E.acaoEle; return a || (o === A && o.y > .08 ? 'pulo' : E.sorrateiro && !parado ? 'sorrateiro' : null); };
-    ela.animar(dt, { vel: E.ela.vel, acao: pose('ela') }); ele.animar(dt, { vel: E.ele.vel, acao: pose('ele') }); bolt.animar(dt, { vel: E.bolt.vel, acao: null }); som.motor(0, false);
+    ela.animar(dt, { vel: E.ela.vel, acao: pose('ela'), gesto: E.sorrateiro && E.lento ? 'mente' : null }); ele.animar(dt, { vel: E.ele.vel, acao: pose('ele') }); bolt.animar(dt, { vel: E.bolt.vel, acao: null }); som.motor(0, false);
   }
   for (const n of npcs) { n.m.animar(dt * E.mundo); if (!n.parado) { const p = jogador(); if (dist(n, p) < 14) n.h += angDif(Math.atan2(p.x - n.x, p.z - n.z), n.h) * suave(dt, 4); } n.m.grupo.position.set(n.x, n.y || 0, n.z); n.m.grupo.rotation.y = n.h; }
   if (fugitivo) andaFugitivo(fugitivo, dt); cuidaTreta(dt);
