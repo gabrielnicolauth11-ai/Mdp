@@ -67,32 +67,36 @@ export const MISSOES = [{
     await j.irAte(BOCA, { raio: 11 });
     // entram sem saber de nada. O aviso chega tarde, e ninguém escuta direito
     j.musica('suspense'); j.clima({ tempestade: .25, em: 9 });
-    (async () => {
+    const papo = (async () => {
       await j.falar('Boto', 'EI! PRINCESA! NESSE CANAL NÃO! QUEM ENTRA AÍ NÃO...');
       await j.falar('ela', 'O que foi que ele gritou?');
       await j.falar('ele', 'Sei lá, não deu pra ouvir. Deve ser outra cantada, aquele safado.');
     })().catch(() => {});
     j.objetivo('Atravessa o canal até o outro lado, devagar pra não bater');
     await j.irAte(MEIO, { raio: 8 });
+    await papo; // se chegou rápido, a conversa do Boto termina antes da cena começar
 
     // ---------- o que tem nos caixotes ----------
-    j.objetivo(''); j.plano('casal', { d: 2.9, d1: 2.5, eles: 'serio' });
-    await j.falar('ela', 'Gabriel, olha esses caixotes. É tudo da CLARÃO, a empresa de luz.');
-    await j.falar('ele', 'Gerador, ué. Falta luz na cidade todo dia e os caras escondendo gerador no mato.');
-    j.plano('tras', { h: 1.5, h1: 1.9, d: 6, d1: 5, v: .12, fov: 60, dura: 6 });
-    await j.falar('ela', 'Escondido no mato, com vigia? Tem um aberto ali... Gabriel, olha o que tem DENTRO.');
-    j.plano('armas'); j.efeito('metal'); await j.esperar(1.6);
-    await j.falar('ele', 'Caralho... é arma. É tudo arma, Marina.');
-    j.plano('armas2'); await j.falar('ela', 'E tem mais ali do lado. Isso brilha verde. Que arma é ESSA?');
-    j.plano('tampa'); await j.falar('ela', 'Lê a tampa. "Gerador, frágil." A empresa de LUZ tá vendendo arma, Gabriel.');
+    // cada fala mostra na tela a coisa de que ela tá falando
+    j.objetivo(''); j.plano('armas', { d: -11, d1: -9, h: .34, h1: .20, fov: 46, dura: 7, eles: 'serio' });
+    await j.falar('ela', 'Gabriel, olha a margem. Esses caixotes todos são da CLARÃO, a empresa de luz de Manaus.');
+    j.plano('casal', { d: 2.9, d1: 2.5, eles: 'serio' });
+    await j.falar('ele', 'Deve ser gerador. Falta luz na cidade todo dia.');
+    j.plano('ela', { d: 2.0, d1: 1.7 });
+    await j.falar('ela', 'E por que uma empresa de luz ia esconder gerador no meio do mato, com guarda tomando conta?');
+    j.plano('armas', { d: -7.5, d1: -5.6 }); await j.falar('ela', 'Olha aquele caixote aberto. O que tem ali dentro não é gerador.');
+    j.plano('armas'); j.efeito('metal'); await j.esperar(1.2);
+    await j.falar('ele', 'Caralho... é arma. O caixote tá cheio de arma, Marina.');
+    j.plano('armas2'); await j.falar('ela', 'E essas aqui do lado brilham verde. Eu nunca vi arma assim.');
+    j.plano('tampa'); await j.falar('ela', 'E na tampa tá escrito "Gerador, frágil". É mentira. A empresa de LUZ tá escondendo arma aqui, Gabriel.');
     j.plano('ele', { d: 1.9, d1: 1.6 }); await j.falar('ele', 'E eu pagando a conta de luz em dia, que nem otário!');
     j.plano('ela', { d: 1.9, d1: 1.6 });
-    await j.falar('ela', 'Era ISSO que o boto tava gritando. Pra gente não entrar.');
+    await j.falar('ela', 'Era ISSO que o Boto tava gritando lá atrás: pra gente não entrar nesse canal.');
     j.plano('casal', { d: 2.7, d1: 2.3, eles: 'serio' });
     await j.falar('ele', 'Puta merda. E eu achando que era cantada.');
     await j.falar('ela', 'A gente não viu nada. Dá ré. Devagarinho.');
     j.solta(); j.clima({ tempestade: .8, em: 8 }); j.musica('tensa');
-    j.falar('Vigia', 'EI! Tem gente no canal! Eles viram a carga! NÃO DEIXA SAIR!');
+    j.falar('Vigia', 'EI! Tem gente no canal! Eles viram as armas! NÃO DEIXA SAIR!');
     j.objetivo('Vocês viram as armas escondidas e os guardas sabem. FOGE com o jet!');
     await j.cartao({ quem: 'ela', titulo: 'Foge da lancha!', texto: 'Vocês viram as armas da CLARÃO. A lancha deles vai vir atrás e não vai parar.', passos: [['1. Não encosta', 'O casco do jet aguenta poucas batidas. Olha as bolinhas na tela.'], ['2. Olha a distância', 'Se a lancha colar, sai de perto antes dela te bater.'], ['3. Segue o feixe', 'Ele mostra a saída, e desvia dos troncos.']], botao: 'Vai!' });
     await j.fuga({ rota: FUGA, inicio: { ...MEIO, h: -Math.PI / 2 }, falas: [
@@ -101,7 +105,7 @@ export const MISSOES = [{
 
     // ---------- o céu ----------
     j.noRio(ENCONTRO, true); j.objetivo(''); j.musica(null);
-    await j.falar('ela', 'Eles pararam. Por que eles pararam?');
+    await j.falar('ela', 'A lancha parou de seguir a gente. Por que eles pararam?');
     await j.ceuRacha();
     j.objetivo('A onda jogou o Gabriel na água. Busca ele antes que acabe o fôlego!'); j.musica('resgate');
     await j.cartao({ quem: 'ela', titulo: 'O Gabriel caiu na água', texto: 'A onda jogou ele longe e ele não aguenta muito tempo.', passos: [['1. Vai na luz', 'O feixe azul marca onde ele tá.'], ['2. Olha o fôlego', 'A barra é o ar dele. Chega antes dela acabar.'], ['3. Chega devagar', 'Freia perto dele pra conseguir puxar.']], botao: 'Tô indo!' });
@@ -125,7 +129,7 @@ export const MISSOES = [{
     j.falar('ele', 'Marina. Olha a cidade.');
     await j.cidadeApaga();
     j.plano('casal', { d: 2.7, d1: 2.2, dura: 9, eles: 'caco' });
-    await j.falar('ela', 'Foi aquela luz do canal. A máquina deles quebrou o céu.');
+    await j.falar('ela', 'Foi aquela luz verde que saiu do canal. A máquina da CLARÃO quebrou o céu.');
     await j.falar('ele', 'E só a gente viu.');
     await j.falar('ela', 'Então agora eles vão vir atrás da gente.');
     j.plano('ele', { h: Math.PI - .6, h1: Math.PI - .45 });

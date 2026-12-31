@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { CELULAR, MAXIMO } from '../aparelho.js';
 import { hdrLeve } from './util.js';
+import { desenhaNitidos } from './nitido.js';
 
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const alvo = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
@@ -190,7 +191,7 @@ export function criarPos(renderer) {
       if (R.hist) {
         const u = junta.uniforms, [de, para] = R.hist; if (cortou) histNovo = true; VPi.copy(VP).invert(); u.mV.value.multiplyMatrices(VPt, VPi); DF.makeTranslation(focoA.x - api.foco.x, focoA.y - api.foco.y, focoA.z - api.foco.z); u.mP.value.multiplyMatrices(VPt, DF).multiply(VPi);
         const cw = camera.matrixWorld.elements; u.camY.value.set(cw[1], cw[5], cw[9], camera.position.y); u.pz.value.copy(F.pz.value); u.tn.value.copy(F.tn.value); u.off.value.set(jx, jy); u.t.value = R.pronta.texture; u.hist.value = de.texture; u.prof.value = R.cena.depthTexture; u.novo.value = histNovo ? 1 : 0; u.rio.value = api.rio ? 1 : 0; corre(junta, para);
-        mostra.uniforms.t.value = para.texture; mostra.uniforms.seed.value = F.seed.value; corre(mostra, null); R.hist = [para, de]; histNovo = false; VPt.copy(VP); focoA.copy(api.foco);
+        mostra.uniforms.t.value = para.texture; mostra.uniforms.seed.value = F.seed.value; corre(mostra, null); desenhaNitidos(renderer, camera, R.cena.depthTexture, F.pz.value); R.hist = [para, de]; histNovo = false; VPt.copy(VP); focoA.copy(api.foco);
       } else if (R.pronta) { amplia.uniforms.t.value = R.pronta.texture; amplia.uniforms.seed.value = F.seed.value; corre(amplia, null); }
       if (MAXIMO) { VPa.copy(VP); ultP.copy(camera.position); tem = true; } cortou = false;
     },

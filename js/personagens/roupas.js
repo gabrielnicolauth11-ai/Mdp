@@ -144,6 +144,12 @@ const ROUPA_ELA = {
     calca(M, m, 'ela', { cor: p => (abs(p.x) > .076 && abs(p.z + .002) < .010 && p.y < .90 ? listra : esc), cos: 1.03, barra: .105, folga: .0025, rep: [16, 30] }); return { braco: .90, perna: .13, tenis: { cor: c, bico: '#ffffff', sola: '#ffffff', sola2: '#c2185b', detalhe: '#c2185b', cadarco: '#ffffff', faixa: '#c2185b' } };
   },
 };
+ROUPA_ELA.jaquetao = (M, m, c) => { // a jaqueta dele nela: larga, comprida, manga dobrada, por cima do jeans rasgado
+  const T = matTecido(), G = matGeral(), esc = escurece(c, .70), pt = pesoTronco('ela'); pescoco(M, m, 'ela', 1.24); camiseta(M, 'ela', '#fbf7f0', { y0: .955 });
+  M.por(superficie(26, 14, (u, v) => { const y = mistura(.815, 1.332, v), ab = mistura(.46, .26, v), a = mistura(ab, 2 * PI - ab, u), [rx, rz, cz] = raio('ela', max(y, .87)), g = .026 + .012 * rampa(1.10, .85, y) - .012 * rampa(1.28, 1.332, y), p = [sin(a) * (rx + g), y, cz + cos(a) * (rz + g)]; busto(p); dobras(p, a, y, .84, 1.10, .0052); return p; }, { rep: [18, 17] }), T, p => (p.y < .845 ? esc : escurece(c, mistura(.86, 1.06, rampa(.9, 1.3, p.y)))), { peso: pt });
+  for (const s of LADOS) { manga(M, m, s, true, { y0: m.punho + .046, folga: .017, boca: .014, cor: c, barra: escurece(c, 1.25), altBarra: .030 }); M.por(tubo(Array.from({ length: 8 }, (_, i) => { const y = mistura(.825, 1.31, i / 7), a = mistura(.46, .26, i / 7), [rx, rz, cz] = raio('ela', max(y, .87)), p = [s * sin(a) * (rx + .028), y, cz + cos(a) * (rz + .030)]; busto(p); return V(...p); }), [.0048, .0040], 14, 5), G, '#cfd5dc', { acab: 'cromo', peso: pt }); }
+  jeans(M, m, 'ela', '#2c3f63'); return { braco: .98, perna: .11, tenis: TENIS_ELA };
+};
 const jeansTom = cor => p => mescla(cor, '#ffffff', .035 * gauss(p.y - .60, .10) * rampa(.02, .06, p.z) + .05 * sin(p.y * 70 + p.x * 40) * gauss(p.y - .80, .06)).multiplyScalar(mistura(.82, 1, rampa(.05, .30, p.y)));
 function jeans(M, m, tipo, cor) {
   const ela = tipo === 'ela', topo = ela ? 1.005 : 1.00; calca(M, m, tipo, { cor: jeansTom(cor), cos: topo, barra: .082, folga: ela ? .004 : .008, joelho: ela ? .004 : .008, boca: ela ? .006 : .010, corBarra: escurece(cor, .7) });
@@ -185,6 +191,14 @@ const ROUPA_ELE = {
     for (const y of [1.128, 1.050]) M.por(esfera(.0085, .010, y, frenteEle(y, .0185), 10, 6, [1, 1, .45]), G, '#14141a', { acab: 'couro', peso: pesoTronco('ele') }); M.por(caixinha(.030, .012, .003, .092, 1.262, frenteEle(1.262, .0265 + musculo(.092, 1.262, true)) - .012, .36), T, camisa, { peso: 'coluna' });
     calca(M, m, 'ele', { cor: escurece(c, .95), cos: .985, folga: .008, joelho: .009, boca: .010 }); return { braco: .87, tenis: { cor: '#2b1a12', bico: '#332016', sola: '#1c120c', sola2: '#120b08', detalhe: '#2b1a12', cadarco: '#1a100b' } };
   },
+  jaqueta(M, m, c) { // jaqueta azul aberta por cima da camiseta branca, jeans, e os óculos escuros na testa
+    const T = matTecido(), G = matGeral(), esc = escurece(c, .72), pt = pesoTronco('ele'); pescoco(M, m, 'ele', 1.36); camiseta(M, 'ele', '#f7f4ee', { y0: .93, solta: .004 });
+    M.por(superficie(26, 13, (u, v) => { const y = mistura(.905, 1.414, v), ab = mistura(.40, .20, v), a = mistura(ab, 2 * PI - ab, u), [rx, rz, cz] = raio('ele', y), g = .019 + .007 * gauss(y - 1.0, .06) - .008 * rampa(1.37, 1.414, y), p = [sin(a) * (rx + g), y, cz + cos(a) * (rz + g)]; peito(p); dobras(p, a, y, .93, 1.16, .0040); return p; }, { rep: [21, 17] }), T, (p, n) => (p.y < .935 ? esc : escurece(c, mistura(.86, 1.06, rampa(.95, 1.35, p.y)) * relevoCor(p))), { peso: pt });
+    for (const s of LADOS) { M.por(tubo(Array.from({ length: 9 }, (_, i) => { const y = mistura(.915, 1.395, i / 8), a = mistura(.40, .20, i / 8), [rx, rz, cz] = raio('ele', y); return V(s * sin(a) * (rx + .021), y, cz + cos(a) * (rz + .022) + (y > 1.12 ? .012 : 0)); }), [.0052, .0042], 16, 5), G, '#cfd5dc', { acab: 'cromo', peso: pt }); manga(M, m, s, false, { y0: m.punho + .010, folga: .0125, boca: .0070, cor: c, barra: esc, altBarra: .028 }); }
+    gola(M, c, { abre: .34, bico: .020, folga: .004, aba: .0860 }); jeans(M, m, 'ele', '#33507a');
+    { const y = m.cab.y + .078, z = .094; for (const s of LADOS) { M.por(esfera(1, 0, 0, 0, 14, 8, [.034, .023, .010]).rotateX(-.62).translate(s * .036, y, z), G, '#101018', { acab: 'brilho', peso: 'cabeca' }); M.por(tubo([[s * .066, y, z - .008], [s * .092, y - .014, z - .055], [s * .098, y - .036, z - .115]], .0028, 8, 5), G, '#15151c', { acab: 'brilho', peso: 'cabeca' }); } M.por(tubo([[-.010, y + .004, z + .006], [.010, y + .004, z + .006]], .0030, 3, 5), G, '#c9a24a', { acab: 'ouro', peso: 'cabeca' }); }
+    return { braco: .87, tenis: TENIS_ELE };
+  },
   bermuda(M, m, c) { pescoco(M, m, 'ele', 1.36); camiseta(M, 'ele', c, { y0: .895 }); for (const s of LADOS) manga(M, m, s, false, { y0: 1.155, folga: .007, boca: .014, cor: c }); calca(M, m, 'ele', { cor: p => escurece('#5b6b4a', mistura(.90, 1.04, rampa(.5, .8, p.y))), cos: .985, barra: .520, folga: .011, joelho: .020, boca: .020, passos: 13, corBarra: escurece('#5b6b4a', .8) }); return { braco: 1.19, perna: .58, tenis: TENIS_ELE }; },
   linho(M, m, c) { // camisa de linho aberta por cima da camiseta
     const cam = new THREE.Color(c).getHSL({}).l > .8 ? '#26282e' : '#f7f4ee', T = matTecido(); pescoco(M, m, 'ele', 1.36); camiseta(M, 'ele', cam, { y0: .925, solta: .006 });
@@ -212,7 +226,7 @@ export function vesteEla(M, m, v) {
   for (const s of LADOS) { braco(M, m, s, true, r.braco ?? undefined); mao(M, m, s, true); perna(M, m, s, 'ela', r.perna); tenis(M, m, s, r.tenis, .92); }
   const alto = v.roupa === 'esporte' ? .012 : 0; for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI, y = 1.336 + alto * 2 - .024 * (.5 + .5 * cos(a)) ** 1.5, [rx, rz, cz] = raio('ela', y); M.por(esfera(.0064, sin(a) * (rx + .003 + alto), y + .004, cz + cos(a) * (rz + .003 + alto), 6, 3), G, '#fbf3ea', { acab: 'brilho', peso: 'coluna' }); }
 }
-export const PADRAO_ROUPA = { vestido: '#fbf7f0', festa: '#7a1433', jeans: '#fbf7f0', macacao: '#4a6d99', esporte: '#e9a3b4', camisa: '#fbfaf6', polo: '#1f3158', terno: '#1d2a4a', bermuda: '#e8e4da', linho: '#a9c3cf', quimono: '#fffdf6' };
+export const PADRAO_ROUPA = { vestido: '#fbf7f0', jaqueta: '#1f4a9c', jaquetao: '#1f4a9c', festa: '#7a1433', jeans: '#fbf7f0', macacao: '#4a6d99', esporte: '#e9a3b4', camisa: '#fbfaf6', polo: '#1f3158', terno: '#1d2a4a', bermuda: '#e8e4da', linho: '#a9c3cf', quimono: '#fffdf6' };
 export function vesteEle(M, m, v) {
   const c = v.corRoupa || PADRAO_ROUPA[v.roupa] || '#1f3158', r = ROUPA_ELE[v.roupa](M, m, c); for (const s of LADOS) { braco(M, m, s, false, r.braco); mao(M, m, s, false); if (r.perna) perna(M, m, s, 'ele', r.perna); if (r.tenis) tenis(M, m, s, r.tenis, 1.10); else descalco(M, m, s); }
   relogio(M, m, v.roupa === 'terno' ? .006 : v.roupa === 'quimono' ? 0 : 0);

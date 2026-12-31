@@ -1,4 +1,5 @@
 // Tempestade contínua (0 a 1), chuva de vento e raio. Nada aqui troca de material nem de textura: só números mudam.
+import { nitido } from './nitido.js';
 import * as THREE from 'three';
 import { U, sorteio, espelha, CLIMA, LUZF, DIRF } from './util.js';
 
@@ -69,7 +70,7 @@ export function criarTempo(cena, solta, maximo) {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uL, uC, uD },
       vertexShader: 'attribute vec3 ate;attribute vec4 ex;uniform vec2 uL;uniform float uD;varying float x,w,t;void main(){vec3 a=(modelMatrix*vec4(position,1.)).xyz,b=(modelMatrix*vec4(ate,1.)).xyz,p=mix(a,b,ex.x);vec3 d=normalize(b-a),l=normalize(cross(d,cameraPosition-p)+1e-5);float z=length(cameraPosition-p);x=ex.y;w=ex.z;t=ex.w;p+=l*ex.y*(.26+z*.0105)*(.30+.70*ex.z)*(1.+uD*2.1)+d*(ex.x*2.-1.)*(.02+z*.0006);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(1.-ex.w>uL.y)gl_Position=vec4(2.,2.,2.,1.);}',
       fragmentShader: 'varying float x,w,t;uniform vec2 uL;uniform vec3 uC;uniform float uD;void main(){float a=abs(x),b=1.-a;vec3 c=(vec3(2.2,2.7,3.6)+uC)*exp(-a*a*230.)+uC*1.5*exp(-a*a*30.)+uC*.42*b*b*b;if(uD>.5)c=vec3(3.2,.55,.50)*exp(-a*a*60.)*step(.3,w)+uC*.85*exp(-a*a*9.)+uC*.30*b*b;gl_FragColor=vec4(c*uL.x*(.18+.82*w),1.);}',
-    }))); m.frustumCulled = false; m.renderOrder = 6.4; m.visible = false; cena.add(m); return { m, uL, uC, uD, t: 9, x: 0, z: 0 };
+    }))); m.frustumCulled = false; m.renderOrder = 6.4; m.visible = false; cena.add(m); nitido(m, { corte: .5, forca: .6 }); return { m, uL, uC, uD, t: 9, x: 0, z: 0 };
   });
   let vez = 0; const p3 = new THREE.Vector3();
   return {

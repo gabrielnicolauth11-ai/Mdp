@@ -68,7 +68,7 @@ export const COLISORES_AGUA = [
   [-180.2, -157.5, -255, -243],                                               // flutuante (com a canoa)
   [183, 197, -289.2, -284.8],                                                 // placa do Encontro das Águas
   // barcos ancorados [x, z, giro, escala]: caixa do casco girado, com folga para o balanço
-  ...[[-100, -228, 1.2, 1.15], [20, -184, -1.9, 1], [-230, -250, 1.7, 1.3], [95, -322, 1.5, 1.35], [-150, -172, 1.45, .55], [70, -178, -1.7, .5]].map(([x, z, r, e]) => {
+  ...[[-100, -228, 1.2, 1.15], [20, -184, -1.9, 1], [95, -322, 1.5, 1.35], [-150, -172, 1.45, .55], [70, -178, -1.7, .5]].map(([x, z, r, e]) => {
     const s = Math.abs(Math.sin(r)), c = Math.abs(Math.cos(r)), w = (10 * s + 2.7 * c) * e + 1.2, d = (10 * c + 2.7 * s) * e + .6; return [x - w, x + w, z - d, z + d]; }),
   // ponte: pares de colunas a cada 48 m e a base da torre, ao longo da reta (210,-116) -> (-185,-600)
   ...[48.06, 96.11, 144.17, 240.28].flatMap(s => [-4.5, 4.5].map(l => { const x = 210 - .6323 * s - .7748 * l, z = -116 - .7748 * s + .6323 * l; return [x - 1.4, x + 1.4, z - 1.4, z + 1.4]; })),

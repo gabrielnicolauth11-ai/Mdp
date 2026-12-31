@@ -1,6 +1,7 @@
 // Missão 3, a parte de ação: andar escondida lendo a mente dos guardas, tiroteio com capanga que pensa, o rastro do Paiva e a surra da Verena.
 // Os tiros são dardos de choque da CLARÃO: riscos de luz. O Victor quer a Marina inteira.
 import { materialEscudo, materialRajada } from './grafico/vento.js';
+import { nitido } from './grafico/nitido.js';
 import { cai as caiCorpo, ladoLivre } from './tombo.js';
 import * as THREE from 'three';
 const { sin, cos, min, max, hypot, atan2, PI, abs, random } = Math, lim = (v, a, b) => max(a, min(b, v)), dist = (a, b) => hypot(a.x - b.x, a.z - b.z), dif = (a, b) => atan2(sin(a - b), cos(a - b)), V3 = THREE.Vector3;
@@ -20,6 +21,7 @@ export function criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide
   const mE = materialEscudo(), uE = mE.u, escudo = malha(mE.geo, mE.mat, 6);
   // rajada: arco que abre no chão e no ar
   const mR = materialRajada(), uR = mR.u, rajada = malha(mR.geo, mR.mat, 6);
+  nitido(escudo, { corte: .22, forca: .55 }); nitido(rajada, { corte: .20, forca: .65 });
   // coluna de luz no lugar certo: aparece até atrás de parede
   const farolM = malha(new THREE.CylinderGeometry(.42, .42, 3.2, 20, 1, true).translate(0, 1.6, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float y;uniform float t;void main(){float a=(1.-y)*(1.-y)*.55+.25*smoothstep(.06,.0,abs(fract(y*1.5-t*.5)-.5)-.02)*(1.-y);gl_FragColor=vec4(vec3(.05,.75,1.6)*a,1.);}' }), 8), farolA = malha(new THREE.RingGeometry(.62, .82, 32).rotateX(-PI / 2), semLuz({ color: '#19c8ff', opacity: .95, depthTest: false }), 8);
   const poeFarol = (a, T) => { farolM.visible = farolA.visible = !!a; if (!a) return; farolM.position.set(a.x, 0, a.z); farolA.position.set(a.x, .1, a.z); farolM.material.uniforms.t.value = T; farolA.scale.setScalar(1.1 + sin(T * 4) * .14); };

@@ -3,14 +3,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { materialFunil, materialOlho } from './grafico/vento.js';
+import { nitido } from './grafico/nitido.js';
 const PI = Math.PI, { min, max, ceil, abs, hypot, sin, cos } = Math;
 export const MALL = { x: 620, z: 1000 }, GARAGEM = { x: 900, z: 1000 }, TERRACO = { x: 620, z: 1300 };
 /** Balcões, mesas e floreiras da praça que servem de proteção: [x, z, largura, profundidade], no lugar. */
 export const COBRE = [[11, -5, 2.6, 1], [11, 5, 2.6, 1], [16.5, 0, 1, 3], [21, -6.5, 3, 1], [21, 6.5, 3, 1], [25.5, -1.8, 1, 2.8], [25.5, 4.4, 1, 2.4], [30, -7, 2.4, 1], [30.2, 2, 2.4, 1], [16.5, 9.4, 2.4, 1], [16.5, -9.2, 2.4, 1]];
-const tela = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+export const tela = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 let sem = 23; const rnd = () => (sem = (sem * 16807) % 2147483647) / 2147483647;
 
-function obra(cena, base, nome) {
+export function obra(cena, base, nome) {
   const { x: X, z: Z } = base, grupo = new THREE.Group(); grupo.name = nome; grupo.position.set(X, 0, Z); grupo.visible = false; grupo.userData.inteiro = true; cena.add(grupo);
   const COL = [], baldes = { fosco: [], liso: [], luz: [] }, lamp = [], uLuz = { value: 1 }, Q = new THREE.Matrix4(), E = new THREE.Euler(), K = new THREE.Quaternion(), UM = new THREE.Vector3(1, 1, 1), C = new THREE.Color();
   const poe = (b, g, cor, x, y, z, rx = 0, ry = 0, rz = 0, k = 1) => { g = g.index ? g.toNonIndexed() : g; for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); g.applyMatrix4(Q.compose(new THREE.Vector3(x, y, z), K.setFromEuler(E.set(rx, ry, rz)), UM)); C.set(cor); const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set([C.r * k, C.g * k, C.b * k], i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); baldes[b].push(g); };
@@ -36,7 +38,7 @@ function obra(cena, base, nome) {
   };
   return o;
 }
-const limites = (b, x0, x1, z0, z1) => ({ x0: b.x + x0, x1: b.x + x1, z0: b.z + z0, z1: b.z + z1 });
+export const limites = (b, x0, x1, z0, z1) => ({ x0: b.x + x0, x1: b.x + x1, z0: b.z + z0, z1: b.z + z1 });
 
 export function criarShopping(cena) {
   // ---------- 1. corredor, escritório e praça de alimentação ----------
@@ -88,11 +90,31 @@ export function criarShopping(cena) {
   mall.abrePorta = v => { porta.position.x = v ? -4.1 : -1.4; porta.position.z = v ? -6.8 : -6.6; colP.fora = !!v; const i = m.COL.indexOf(colP); if (v && i >= 0) m.COL.splice(i, 1); else if (!v && i < 0) m.COL.push(colP); };
   // vidro da claraboia: some quando quebra
   // o telhado de vidro: 15 placas com a armação junto. Inteiro, é uma claraboia; quando ela puxa, cada placa sobe girando pro céu
-  const NX = 5, NZ = 3, PX = 19.4 / NX, PZ = 15.4 / NZ, gArm = (() => { const Q = [], N = [], K = []; const cxa = (x, z, w, d) => { const g = new THREE.BoxGeometry(w, .30, d).toNonIndexed(); g.translate(x, 0, z); Q.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); }; for (const e of [-1, 1]) { cxa(e * (PX / 2 - .06), 0, .12, PZ); cxa(0, e * (PZ / 2 - .06), PX, .12); } cxa(0, 0, .09, PZ); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g; })();
-  const arm = new THREE.InstancedMesh(gArm, new THREE.MeshStandardMaterial({ color: '#8f7ad6', roughness: .45, metalness: .25, emissive: '#3a2a86', emissiveIntensity: .55 }), NX * NZ), vidro = new THREE.InstancedMesh(new THREE.PlaneGeometry(PX, PZ).rotateX(PI / 2), new THREE.MeshStandardMaterial({ color: '#6a7ae0', emissive: '#2a3a9a', emissiveIntensity: .5, transparent: true, opacity: .26, roughness: .08, envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide }), NX * NZ), OT = new THREE.Object3D(); OT.rotation.order = 'YXZ'; for (const q of [arm, vidro]) { q.frustumCulled = false; m.grupo.add(q); } vidro.renderOrder = 3;
+  const NX = 5, NZ = 3, PX = 19.4 / NX, PZ = 15.4 / NZ, gArm = (() => { // moldura de aço em perfil I, com treliça e parafuso: aguenta ser vista de perto, girando
+    const l = [], cxa = (x, y, z, w, h, d, ry = 0, rx = 0) => { let g = new RoundedBoxGeometry(w, h, d, 2, Math.min(.018, w / 2.2, h / 2.2, d / 2.2)); g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.rotateX(rx).rotateY(ry).translate(x, y, z); l.push(g); }, perfil = (x, z, c, eixo) => { const k = eixo === 'x'; for (const y of [-.13, .13]) cxa(x, y, z, k ? c : .13, .035, k ? .13 : c); cxa(x, 0, z, k ? c : .035, .25, k ? .035 : c); };
+    for (const e of [-1, 1]) { perfil(e * (PX / 2 - .08), 0, PZ, 'z'); perfil(0, e * (PZ / 2 - .08), PX, 'x'); } perfil(0, 0, PZ - .2, 'z'); for (const z of [-PZ / 6, PZ / 6]) cxa(0, .06, z, PX - .2, .07, .05);
+    for (const s of [-1, 1]) for (const e of [-1, 1]) { const L = Math.hypot(PX / 2 - .2, PZ / 2 - .2); cxa(s * PX / 4, -.10, e * PZ / 4, L, .035, .035, -s * e * Math.atan2(PZ / 2, PX / 2)); }
+    for (const x of [-1, 1]) for (const z of [-1, 0, 1]) { let g = new THREE.CylinderGeometry(.05, .05, .05, 8).toNonIndexed(); g.deleteAttribute('uv'); g.translate(x * (PX / 2 - .08), .17, z * (PZ / 2 - .16)); l.push(g); } return mergeGeometries(l); })();
+  const arm = new THREE.InstancedMesh(gArm, new THREE.MeshStandardMaterial({ color: '#aaa3cf', roughness: .34, metalness: .72, emissive: '#1e1650', emissiveIntensity: .5, envMapIntensity: 1.5 }), NX * NZ);
+  // vidro de 6 placas por moldura, com espessura: a quina brilha
+  const gVid = (() => { const l = []; for (const x of [-1, 1]) for (const z of [-1, 0, 1]) { const g = new THREE.BoxGeometry(PX / 2 - .16, .03, PZ / 3 - .10).toNonIndexed(); g.deleteAttribute('uv'); g.translate(x * PX / 4, .02, z * PZ / 3); l.push(g); } return mergeGeometries(l); })();
+  const vidro = new THREE.InstancedMesh(gVid, new THREE.MeshStandardMaterial({ color: '#93a5ff', emissive: '#223089', emissiveIntensity: .35, transparent: true, opacity: .30, roughness: .04, metalness: .1, envMapIntensity: 3.2, depthWrite: false, side: THREE.DoubleSide }), NX * NZ);
+  // cacos de vidro: sobem rodando e piscam quando pegam a luz
+  const NC = 150, gCac = new THREE.BufferGeometry(); gCac.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, -.35, .55, 0, -.12, -.08, 0, .55, -.5, 0, -.35, -.08, 0, .55, -.62, 0, .22], 3)); gCac.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  const cacos = new THREE.InstancedMesh(gCac, new THREE.MeshStandardMaterial({ color: '#e6ecff', emissive: '#5a6cff', emissiveIntensity: .35, roughness: .03, metalness: .55, envMapIntensity: 3.5, side: THREE.DoubleSide }), NC), OT = new THREE.Object3D(); OT.rotation.order = 'YXZ'; for (const q of [arm, vidro, cacos]) { q.frustumCulled = false; m.grupo.add(q); } vidro.renderOrder = 3; cacos.visible = false;
+  // o funil de vento que puxa, e o céu girando em cima do buraco
+  const mF = materialFunil(), funil = new THREE.Mesh(mF.geo, mF.mat); funil.position.set(19.5, 1.2, 0); funil.frustumCulled = false; funil.renderOrder = 6; funil.visible = false; m.grupo.add(funil); nitido(funil, { corte: .12, forca: .7 });
+  const mO = materialOlho(), olho = new THREE.Mesh(mO.geo, mO.mat); olho.position.set(19.5, HP + 24, 0); olho.scale.setScalar(64); olho.frustumCulled = false; olho.renderOrder = .2; olho.visible = false; m.grupo.add(olho);
+  const sorte = (i, k) => { const v = Math.sin(i * 12.9 + k * 78.2) * 43758.5; return v - Math.floor(v) - .5; };
   /** s: segundos desde o puxão. Até .9 ele só range e treme; depois arranca, da ponta perto dela pra longe. */
-  mall.telhado = s => { for (let a = 0; a < NX; a++) for (let b = 0; b < NZ; b++) { const i = a * NZ + b, r = k => { const v = Math.sin(i * 12.9 + k * 78.2) * 43758.5; return v - Math.floor(v) - .5; }, sai = .9 + a * .17 + (r(1) + .5) * .22, u = Math.max(0, s - sai), tr = s <= 0 ? 0 : Math.min(1, s / .9) * (u > 0 ? 0 : 1); OT.position.set(19.5 + (a - (NX - 1) / 2) * PX + (u * u * (3.2 + r(2) * 5)) + r(5) * tr * .10 * Math.sin(s * 61 + i), HP + .05 + u * 2.2 + u * u * 8.5 * (1 + r(3) * .5) + Math.abs(Math.sin(s * 47 + i * 2.1)) * .16 * tr, (b - (NZ - 1) / 2) * PZ + u * u * (r(4) * 9 - 1.5)); OT.rotation.set((r(6) * 5 + 1.2) * u, r(7) * 3 * u, (r(8) * 5 - 1.4) * u + Math.sin(s * 53 + i) * .035 * tr); OT.updateMatrix(); arm.setMatrixAt(i, OT.matrix); vidro.setMatrixAt(i, OT.matrix); } arm.instanceMatrix.needsUpdate = vidro.instanceMatrix.needsUpdate = true; };
-  mall.claraboia = inteira => { arm.visible = vidro.visible = !!inteira; if (inteira) mall.telhado(0); m.grupo.userData.chuva = !inteira; }; mall.claraboia(true);
+  mall.telhado = s => {
+    for (let a = 0; a < NX; a++) for (let b = 0; b < NZ; b++) { const i = a * NZ + b, r = k => sorte(i, k), sai = .9 + a * .17 + (r(1) + .5) * .22, u = Math.max(0, s - sai), tr = s <= 0 ? 0 : Math.min(1, s / .9) * (u > 0 ? 0 : 1), px = (a - (NX - 1) / 2) * PX, pz = (b - (NZ - 1) / 2) * PZ, gi = u * u * .55 + u * .25, c = Math.cos(gi), n = Math.sin(gi), ab = 1 + u * .10;
+      OT.position.set(19.5 + (px * c - pz * n) * ab + r(5) * tr * .10 * Math.sin(s * 61 + i), HP + .05 + u * 1.6 + u * u * 6.4 * (1 + r(3) * .55) + Math.abs(Math.sin(s * 47 + i * 2.1)) * .16 * tr, (px * n + pz * c) * ab); OT.rotation.set((r(6) * 3.4 + .8) * u, r(7) * 2 * u - gi, (r(8) * 3.4 - .9) * u + Math.sin(s * 53 + i) * .035 * tr); OT.scale.setScalar(1); OT.updateMatrix(); arm.setMatrixAt(i, OT.matrix); vidro.setMatrixAt(i, OT.matrix); }
+    const v = Math.max(0, s - .92); cacos.visible = arm.visible && v > 0; if (cacos.visible) { for (let i = 0; i < NC; i++) { const r = k => sorte(i + 40, k), u = Math.max(0, v - (r(1) + .5) * .5), cai = i % 3 === 0, R = 1 + (r(2) + .5) * 8, an = r(3) * 6.283 + u * (2.4 + r(4) * 2); OT.position.set(19.5 + Math.cos(an) * R, cai ? HP - u * u * 4.4 + u * 1.2 : HP + u * 3.4 + u * u * (5 + r(5) * 5), Math.sin(an) * R * .8); OT.rotation.set(u * (7 + r(6) * 12) + i, u * (r(7) * 9) + i, u * (6 + r(8) * 10)); OT.scale.setScalar(u > 0 && OT.position.y > .05 ? .10 + (r(9) + .5) * .30 : .0001); OT.updateMatrix(); cacos.setMatrixAt(i, OT.matrix); } cacos.instanceMatrix.needsUpdate = true; }
+    funil.visible = s > .25 && arm.visible; mF.u.t.value = s; mF.u.k.value = Math.min(1, Math.max(0, s - .25) / .8); mF.u.v.value = Math.min(1.25, .30 + Math.max(0, s - .3) * .55); olho.visible = s > 0; mO.u.raio.value = Math.max(0, 1 - Math.abs(s - 2.15) * 5) + .5 * Math.max(0, 1 - Math.abs(s - 1.0) * 6);
+    arm.instanceMatrix.needsUpdate = vidro.instanceMatrix.needsUpdate = true;
+  };
+  mall.claraboia = inteira => { arm.visible = vidro.visible = !!inteira; mall.telhado(0); cacos.visible = funil.visible = false; olho.visible = true; mO.u.raio.value = 0; m.grupo.userData.chuva = !inteira; }; mall.claraboia(true);
   // grade que desce e fecha a praça na hora da briga
   const gGr = []; for (let i = 0; i < 27; i++) gGr.push(new THREE.CylinderGeometry(.035, .035, 5, 6).translate(0, 2.5, -6.5 + i * .5)); for (let i = 0; i < 9; i++) gGr.push(new THREE.BoxGeometry(.05, .05, 13.2).translate(0, .3 + i * .58, 0)); const grade = new THREE.Mesh(mergeGeometries(gGr.map(q => { q = q.index ? q.toNonIndexed() : q; q.deleteAttribute('uv'); return q; })), new THREE.MeshStandardMaterial({ color: '#8f97a8', roughness: .35, metalness: .6, emissive: '#1a1440' })); grade.position.x = 5; grade.visible = false; m.grupo.add(grade); const colG = bate(5, 0, .3, 13.4); m.COL.splice(m.COL.indexOf(colG), 1);
   mall.fecha = v => { grade.visible = !!v; const i = m.COL.indexOf(colG); if (v && i < 0) m.COL.push(colG); else if (!v && i >= 0) m.COL.splice(i, 1); };
@@ -115,6 +137,6 @@ export function criarShopping(cena) {
     for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 + rnd() * .1, r = 42 + rnd() * 60, h = 18 + rnd() * 46, w = 9 + rnd() * 9, x = cos(a) * r, z = sin(a) * r, c = ['#1c1440', '#241a4e', '#191238'][i % 3]; t.poe('fosco', new THREE.BoxGeometry(w, h, w), c, x, h / 2 - 30, z, 0, -a); for (let k = 0; k < 12; k++) if (rnd() < .6) { const y = -26 + rnd() * (h - 6), u = (rnd() - .5) * (w - 2); t.poe('luz', new THREE.BoxGeometry(.12, 1.1, 1.0), rnd() < .6 ? '#ffb870' : '#7ab8ff', x - cos(a) * (w / 2 + .05) - sin(a) * u, y, z - sin(a) * (w / 2 + .05) + cos(a) * u, 0, -a, 0, .35); } } t.poe('fosco', new THREE.PlaneGeometry(400, 400).rotateX(-PI / 2), '#0a0620', 0, -30, 0); piso(t, 30.6, 22.6, 0, 0, '#5c5678', '#6a648a'); t.fecha([.05, .05, .15]); t.malhas.liso.material.roughness = .16; }
   const terraco = Object.assign(t, { base: TERRACO, lim: limites(TERRACO, -14.6, 14.6, -10.6, 10.6), raio: 40, dist: 4.2, anda: [4.8, 7.6], luzes: [[8, 2.6, -8], [0, 5.5, 0]], aberto: true }); terraco.dentro = t.dentro(terraco.lim); t.grupo.userData.chuva = true;
   // casca escura por fora: se a câmera recuar pela parede, atrás não tem buraco
-  for (const [q, w, h, d, c] of [[m, 86, 14, 44, '#130a30'], [g, 60, 8, 46, '#0b0820']]) { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide, fog: false })); k.position.y = h / 2 - .4; k.matrixAutoUpdate = false; k.updateMatrix(); q.grupo.add(k); }
+  for (const [q, w, h, d, c] of [[m, 86, 14, 44, '#130a30'], [g, 60, 8, 46, '#0b0820']]) { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: c, side: THREE.BackSide, fog: false })); if (q === m) { const i = [...k.geometry.index.array]; i.splice(12, 6); k.geometry.setIndex(i); k.geometry.clearGroups(); } /* sem tampa: em cima é o céu da tempestade */ k.position.y = h / 2 - .4; k.matrixAutoUpdate = false; k.updateMatrix(); q.grupo.add(k); }
   return { mall, garagem, terraco };
 }

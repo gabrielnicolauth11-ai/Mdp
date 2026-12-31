@@ -19,7 +19,7 @@ export const MISSOES = [{
     await j.fade(() => {}); j.ouro(0); j.emCasa(); j.neve(1); j.adianta(['manha', 'vilao', 'cacada', 'heroi', 'resgate', 'furia', 'final']);
     // ele tá dormindo na cama, e ela em pé do lado
     j.poe('ele', { x: 624.67, z: 617.4, h: 0 }); j.poe('ela', { x: 623.35, z: 616.75, h: PI / 2 }); j.poe('bolt', { x: 615.4, z: 616.2, h: .4 }); j.dorme(1);
-    const CAMA = { em: v => v.set(624.6, .92, 616.1), base: () => PI, h: -.45, h1: -.25, v: .50, d: 2.7, d1: 2.2, fov: 46, dura: 7, ele: null, ela: 'serio' };
+    const CAMA = { em: v => v.set(624.66, .90, 615.95), base: () => PI, h: .52, h1: .34, v: .74, d: 2.6, d1: 2.2, fov: 46, dura: 7, ele: null, ela: 'serio' };
     j.plano('ponto', CAMA); await j.esperar(2.2); await j.falar('ele', 'Zzz... passa a bola... pitomba...');
     j.plano('ela', { dura: 6, ela: 'serio' });
     await j.falar('ela', 'Gabriel. Acorda. Tu tem que ver isso.');
@@ -37,9 +37,9 @@ export const MISSOES = [{
     j.plano('rasgo'); j.efeito('estalo');
     await j.falar('ela', 'E olha lá no alto. O rasgo no céu continua aberto.');
     j.olha('ela', 'ele'); j.olha('ele', 'ela'); j.plano('cacoEle', { eles: 'caco' }); j.brilha(true);
-    await j.falar('ele', 'E isso aqui não apagou a noite inteira. Dormi com um abajur na mão.');
+    await j.falar('ele', 'E esse fragmento não apagou a noite inteira. Dormi com um abajur na mão.');
     j.plano('casal', { eles: 'caco', d: 2.4, d1: 2.1 });
-    await j.falar('ela', 'O meu também não. Vamos repassar. O que a gente viu ontem?');
+    await j.falar('ela', 'O meu fragmento também não. Vamos repassar. O que a gente viu ontem?');
     await j.falar('ele', 'Um canal cheio de caixote da CLARÃO. Dentro dos caixotes, arma. E uma luz verde que rachou o céu.');
     await j.falar('ela', 'E eles viram a nossa cara.');
     j.plano('ele', { ele: null });
@@ -97,15 +97,19 @@ export const MISSOES = [{
     await j.falar('Mãe do Gabriel', 'Já vai, meu filho! Calma que eu tô de chinelo!');
     await j.falar('ele', 'MINHA MÃE? O que a minha mãe tá fazendo aqui?');
     await j.falar('ela', 'Eu chamei, ué. Ela tava sem luz.');
-    j.solta(); j.vira('ela'); j.poe('ela', { x: 616.2, z: 620.6, h: 0 }); j.poe('ele', { x: 616.8, z: 619.4, h: 0 }); j.npc('Mãe do Gabriel', { x: 614.6, z: 624.1, h: 0, fixo: 1 }); j.npc('Paiva', { x: 614.6, z: 625.7, h: PI, fixo: 1 }); j.porta(-1.5);
-    j.objetivo('Tem polícia batendo. Chega perto da porta sem aparecer');
+    j.solta(); j.vira('ela'); j.poe('ela', { x: 617.0, z: 620.6, h: 0 }); j.poe('ele', { x: 617.4, z: 619.4, h: 0 }); j.npc('Mãe do Gabriel', { x: 614.6, z: 624.1, h: 0, fixo: 1 }); j.npc('Paiva', { x: 614.6, z: 625.7, h: PI, fixo: 1 }); j.porta(0);
+    j.objetivo('Tem polícia batendo. Se esconde atrás da parede da entrada pra escutar');
     await j.irAte('escutaCasa', { raio: 1 });
-    j.poe('ela', { x: 615.75, z: 624.2, h: -.9 }); j.poe('ele', { x: 616.5, z: 623.2, h: -.6 });
-    j.plano('npc', { nome: 'Mãe do Gabriel', h: PI + .9, h1: PI + .7, d: 1.9, d1: 1.7 });
+    // os dois de costas pra parede do hall. A câmera mostra os dois lados dela: aqui eles, lá a mãe abrindo a porta
+    j.poe('ela', { x: 615.74, z: 624.2, h: PI / 2 }); j.poe('ele', { x: 615.74, z: 623.5, h: PI / 2 });
+    const DOISLADOS = { em: v => v.set(615.5, 1.32, 623.7), base: () => 0, h: .10, h1: .02, v: .16, d: 6.6, d1: 5.8, fov: 44, dura: 7, longe: 1, eles: null };
+    j.plano('ponto', DOISLADOS); j.efeito('porta'); j.porta(-1.5); await j.esperar(.9);
+    await j.falar('ela', 'Shhh! Cola na parede. Da porta ele não enxerga a gente aqui.');
+    j.plano('npc', { nome: 'Mãe do Gabriel', h: PI - 1.15, h1: PI - 1.0, d: 1.9, d1: 1.7, longe: 1 });
     await j.falar('Mãe do Gabriel', 'Bom dia! O senhor aceita um café? Tá um gelo, né? Entra não que eu passei pano.');
     j.plano('npc', { nome: 'Paiva', h: PI - .34, h1: PI - .24, d: 1.25, d1: 1.15, fov: 40, longe: 1 });
     await j.falar('Paiva', 'Senhora, eu sou o investigador Paiva. Eu procuro o Gabriel.');
-    j.plano('npc', { nome: 'Mãe do Gabriel', h: PI + .8, h1: PI + .6, d: 1.8, d1: 1.6 });
+    j.plano('npc', { nome: 'Mãe do Gabriel', h: PI - 1.1, h1: PI - .95, d: 1.8, d1: 1.6, longe: 1 });
     await j.falar('Mãe do Gabriel', 'Gabriel? Qual Gabriel? Só nessa rua eu conheço uns oito.');
     j.plano('ela', { ela: 'serio', d: 1.4, d1: 1.2 }); j.efeito('brilho');
     await j.falar('ela', 'Para... que barulho é esse? Parece que tem alguém falando dentro da minha cabeça.');
@@ -123,11 +127,12 @@ export const MISSOES = [{
     await j.falar('ele', 'Puta que pariu. E a minha cabeça, tu ouve?');
     await j.falar('ela', 'Nada. Tá vazio aí dentro.');
     await j.falar('ele', 'Engraçadinha.');
-    j.plano('npc', { nome: 'Mãe do Gabriel', h: PI + .8, h1: PI + .6, d: 1.8, d1: 1.6 });
+    j.plano('npc', { nome: 'Mãe do Gabriel', h: PI - 1.1, h1: PI - .95, d: 1.8, d1: 1.6, longe: 1 });
     await j.falar('Mãe do Gabriel', 'Victor? O Victorzinho? Esse menino almoçava lá em casa todo dia!');
     await j.falar('Mãe do Gabriel', 'Roubava no jogo que só ele! Aí apareceu com dinheiro, ninguém sabia de onde, e foi sumindo.');
     j.plano('ela', { ela: 'serio', d: 1.4, d1: 1.15 });
     await j.falar('ela', contou ? 'Almoçava na TUA casa? Isso tu não me contou.' : '"Ninguém", né? A tua MÃE dava almoço pra ele!');
+    j.plano('ponto', { ...DOISLADOS, d: 5.8, d1: 5.4 }); await j.falar('Mãe do Gabriel', 'O senhor espera aí fora que eu vou passar um cafezinho.'); j.porta(0); j.efeito('bateporta'); await j.esperar(.5); j.some('Paiva');
     j.plano('ele');
     await j.falar('ele', 'Depois, amor. DEPOIS! Escuta: eu saio pelos fundos e puxo todo mundo. Tu sai com a minha mãe quando a rua esvaziar.');
     j.plano('casal', { d: 2.2, d1: 1.9 });
@@ -285,7 +290,7 @@ export const MISSOES = [{
     j.plano('casal', { ela: null, ele: null });
     await j.falar('ela', 'Cala a boca e me abraça, Gabriel.');
     j.efeito('sintonia'); j.plano('casal', { eles: 'serio', d: 2.4, d1: 2.1 });
-    await j.falar('Victor (no rádio da polícia)', 'Fica tranquila, Marina. Essa era só a máquina pequena. A grande bebe do Brasil inteiro.');
+    await j.falar('Victor (no rádio da polícia)', 'Fica tranquila, Marina. Essa era só a máquina pequena. A grande rouba o clima do Brasil inteiro.');
     await j.falar('Victor (no rádio da polícia)', 'E pode ficar com o fragmento. Agora eu quero é TU. E da próxima vez eu chego perto.');
     await j.falar('Verena (no rádio da polícia)', 'Ele tinha prometido a máquina pra MIM, garota. A gente ainda vai se ver.');
     await j.falar('ela', 'Ah, essa daí eu vou achar.');
@@ -299,15 +304,15 @@ export const MISSOES = [{
     await j.falar('ela', 'E três viaturas.');
     await j.falar('ele', 'A mulher da minha vida joga RAIO, porra!');
     j.plano('ele', { ele: 'serio', d: 1.8, d1: 1.5 }); j.aura('ele', .22, .8);
-    await j.falar('ele', 'Longe do Victor o meu voltou. E voltou mais forte, caralho.'); j.aura(null, 0);
+    await j.falar('ele', 'Longe do Victor o meu poder voltou. E voltou mais forte, caralho.'); j.aura(null, 0);
     j.plano('ela', { ela: 'serio', d: 1.6, d1: 1.3 });
     await j.falar('ela', 'Então aprende a frear, idiota.');
-    j.plano('ele', { ele: 'serio', d: 1.6, d1: 1.35 }); await j.falar('ele', 'Ele nem quis o meu, Marina. Pegou, olhou e jogou fora. Disse que é fraco.');
+    j.plano('ele', { ele: 'serio', d: 1.6, d1: 1.35 }); await j.falar('ele', 'Ele nem quis o meu poder, Marina. Pegou, olhou e jogou fora. Disse que é fraco.');
     j.plano('ela', { ela: 'serio', d: 1.6, d1: 1.35 }); await j.falar('ela', 'Ótimo. Deixa ele achar.'); await j.falar('ela', 'Ninguém se defende de quem acha que é fraco.');
     j.plano('largoPe', { dura: 6 }); j.efeito('estalo'); j.treme(.4);
-    await j.falar('ela', 'Olha o tamanho que ele deixou aquilo. Se ele ligar a grande, não sobra céu.');
+    await j.falar('ela', 'Olha o tamanho do rasgo no céu. Se ele ligar a máquina grande, não sobra céu.');
     j.plano('ele', { ele: 'caco' }); j.brilha(true);
-    await j.falar('ele', 'Então a gente quebra a grande também. Os fragmentos são nossos. Ele que se foda.');
+    await j.falar('ele', 'Então a gente quebra a máquina grande também. Os fragmentos são nossos. Ele que se foda.');
     j.brilha(false); j.plano('ela', { ela: 'serio', d: 1.6, d1: 1.3 });
     await j.falar('ela', contou ? 'ESSE cara era teu melhor amigo, Gabriel?' : '"Ninguém", né? Quem é o Victor, Gabriel?');
     j.plano('ele', { ele: 'serio', dura: 6 });
