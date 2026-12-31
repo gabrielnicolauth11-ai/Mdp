@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.33';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.34';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
@@ -251,7 +251,7 @@ function anda(dt) {
   if (p.tonto > 0 || estado.preso) m = 0; const max = meia ? 2.5 : usa ? estado.vmax || 28 : p.vel > 9 ? 8.4 : naCasa && !casa.fora ? casa.anda ? estado.lento ? 2.6 : casa.anda[estado.sorrateiro ? 0 : 1] : correndo ? 5 : 2.7 : !P && !correndo ? 3.4 : 8.4; p.vel += (m * max - p.vel) * suave(dt, meia ? 12 : usa ? 5 : p.vel > 9 ? 4 : 9);
   if (m > .1) { const s = Math.sin(estado.camH), c = Math.cos(estado.camH), dx = s * e.y - c * e.x, dz = c * e.y + s * e.x; const g = angDif(Math.atan2(dx, dz), p.h) * suave(dt, 12), teto = meia ? 14 * dt : p.vel > 9 ? 3.3 * dt : 9; p.h += lim(g, -teto, teto); }
   p.x += Math.sin(p.h) * p.vel * dt; p.z += Math.cos(p.h) * p.vel * dt; const x0 = p.x, z0 = p.z; colide(p, .4); if (p.vel > 13 && !(p.livre > 0) && (Math.hypot(p.x - x0, p.z - z0) > p.vel * dt * .55 || transito.some(o => dist(o, p) < 1.9))) { p.livre = 1; p.vel = -4; som.efeito('batida'); tremor = .6; navigator.vibrate?.(90); grafico.particula('faisca', new V3(p.x, 1.1, p.z), 14); } if (p.vel > 3 && Math.hypot(p.x - x0, p.z - z0) > p.vel * dt * .55) p.vel = 3; /* encostado: não acumula corrida contra a parede, pra poder sair na hora */ chaoAndado += p.vel * dt; if (chaoAndado > (p.vel > 14 ? 4.1 : p.vel > 4.2 ? 1.25 + (p.vel - 4.6) * .14 : .82)) { chaoAndado = 0; som.efeito(estado.temNeve && !naCasa ? 'passoNeve' : 'passo'); }
-  if (!(p.y > .8) && !estado.semCarro) foraDoCarro(p); p.noAr = salta(p, dt, 5, !parado);
+  if (!(p.y > .8) && !estado.semCarro) foraDoCarro(p); p.noAr = salta(p, dt, estado.usa ? 6.6 : 5.4, !parado); /* 0,86 m; com o Poder, 1,28 m */
 }
 function segue(o, alvo, longe, max, dt) {
   const d = dist(o, alvo); if (d > 45) { o.x = alvo.x - Math.sin(alvo.h) * 3; o.z = alvo.z - Math.cos(alvo.h) * 3; }
