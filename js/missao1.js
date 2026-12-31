@@ -5,7 +5,8 @@ const CORRIDA = [[40, -206], [104, -214], [136, -221], [160, -240], [190, -245],
 const FUGA = [[-276, -300], [-291, -284], [-286, -258], [-236, -226], [-176, -208], [-108, -206], [-78, -210], [-48, -238], [2, -267], [52, -278], [84, -297], [130, -305]].map(([x, z]) => ({ x, z, r: 13 }));
 
 export const MISSOES = [{
-  id: 'atalho', titulo: 'O atalho', resumo: 'O Gabriel marcou um jantar surpresa do outro lado do rio. Só esqueceu de um detalhe: como chegar.', hora: 'tarde', inicio: 'pier', quem: 'ela',
+  id: 'atalho', titulo: 'O atalho', resumo: 'O Gabriel marcou um jantar surpresa do outro lado do rio. Só esqueceu de um detalhe: como chegar.',
+  abertura: { texto: 'Vocês tão num jet ski no meio do Rio Negro, em Manaus. O Gabriel marcou um jantar surpresa num restaurante flutuante, do outro lado. A lancha era cara, então vocês tão indo por conta própria.', passos: [['Quem é tu', 'A Marina. Ela pilota, e o Gabriel vai na garupa.'], ['O que fazer', 'Atravessar o rio e chegar no jantar antes das 6.'], ['Como', 'Segura Acelera e vira com as setas. A seta azul lá em cima mostra o caminho.']] }, hora: 'tarde', inicio: 'pier', quem: 'ela',
   async rodar(j) {
     // ---------- por que a gente tá no meio do rio ----------
     j.clima({ racha: 0, tempestade: 0, apagao: 0 }); j.noRio(LARGADA); j.musica('tarde'); j.adianta(['tarde', 'corrida', 'suspense', 'tensa', 'ceu', 'resgate', 'final']);
@@ -21,7 +22,7 @@ export const MISSOES = [{
     await j.falar('ela', 'Tá bom, Gabriel. E que horas são?');
     await j.falar('ele', 'Quinze pras seis.');
     await j.falar('ela', 'QUINZE PRAS SEIS? Segura firme.');
-    j.solta(); j.objetivo('Atravessa o rio: o jantar é às 6. Segue as setas azuis');
+    j.solta(); j.objetivo('Atravessa o rio até o flutuante, onde é o jantar das 6. Segue as setas azuis');
     await j.irAte({ x: 4, z: -201 }, { raio: 9 });
 
     // ---------- o Boto ----------
@@ -43,7 +44,7 @@ export const MISSOES = [{
     await j.falar('Boto', 'E se eu ganhar, tu janta comigo.');
     j.plano('casal', { d: 2.8, d1: 2.4, ele: 'grito' });
     await j.falar('ele', 'Vai jantar é a minha poeira, arrombado! Acelera, Marina!');
-    j.solta(); j.objetivo('Ganha do Boto. Curva fechada: segura Curva e a seta'); j.musica('corrida');
+    j.solta(); j.objetivo('Ganha a corrida do Boto até a última boia. Na curva, segura Curva e a seta'); j.musica('corrida');
     await j.cartao({ quem: 'ela', titulo: 'Corrida até a última boia', texto: 'Tu pilota o jet. O Boto conhece esse rio melhor que tu, então ganha na curva.', passos: [['1. Acelera', 'Deixa o dedo no Acelera e vira com as setas.'], ['2. Curva', 'Segura Curva junto com a seta: o jet escorrega e sai com impulso.'], ['3. Passa nas boias', 'O feixe azul mostra a próxima. Rampa e onda te jogam pra frente.']], botao: 'Valendo!' });
     await j.corrida({ rota: CORRIDA, inicio: { x: 4, z: -201, h: Math.PI / 2 }, falas: [
       ['Boto', 'Pilota olhando pra mim, princesa?'], ['ele', 'Olha pra frente, seu merda, senão tu bate!'], ['ele', 'Amor, aqui a água muda de cor. Ela puxa pro lado!'], ['ela', 'Eu vi, Gabriel. Tô pilotando.'], ['Boto', 'Eu nasci nesse rio, meu bem!'], ['ele', 'E vai chorar nele hoje!'],
@@ -62,7 +63,7 @@ export const MISSOES = [{
     j.plano('ela'); await j.falar('ela', 'E tem outro jeito?');
     j.plano('ele', { d: 1.9 }); await j.falar('ele', 'Tem um canal ali na frente. Pelo mapa, sai direto no flutuante.');
     j.solta(); j.teto(0); j.falar('ela', 'Tu já passou por ele?');
-    j.objetivo('Faltam 5 minutos: corta caminho pelo canal');
+    j.objetivo('Faltam 5 minutos pro jantar. Corta caminho pelo canal, onde a seta azul aponta');
     await j.irAte(BOCA, { raio: 11 });
     // entram sem saber de nada. O aviso chega tarde, e ninguém escuta direito
     j.musica('suspense'); j.clima({ tempestade: .25, em: 9 });
@@ -71,7 +72,7 @@ export const MISSOES = [{
       await j.falar('ela', 'O que foi que ele gritou?');
       await j.falar('ele', 'Sei lá, não deu pra ouvir. Deve ser outra cantada, aquele safado.');
     })().catch(() => {});
-    j.objetivo('Atravessa o canal devagar');
+    j.objetivo('Atravessa o canal até o outro lado, devagar pra não bater');
     await j.irAte(MEIO, { raio: 8 });
 
     // ---------- o que tem nos caixotes ----------
@@ -92,7 +93,7 @@ export const MISSOES = [{
     await j.falar('ela', 'A gente não viu nada. Dá ré. Devagarinho.');
     j.solta(); j.clima({ tempestade: .8, em: 8 }); j.musica('tensa');
     j.falar('Vigia', 'EI! Tem gente no canal! Eles viram a carga! NÃO DEIXA SAIR!');
-    j.objetivo('Eles sabem que vocês viram as armas. FOGE!');
+    j.objetivo('Vocês viram as armas escondidas e os guardas sabem. FOGE com o jet!');
     await j.cartao({ quem: 'ela', titulo: 'Foge da lancha!', texto: 'Vocês viram as armas da CLARÃO. A lancha deles vai vir atrás e não vai parar.', passos: [['1. Não encosta', 'O casco do jet aguenta poucas batidas. Olha as bolinhas na tela.'], ['2. Olha a distância', 'Se a lancha colar, sai de perto antes dela te bater.'], ['3. Segue o feixe', 'Ele mostra a saída, e desvia dos troncos.']], botao: 'Vai!' });
     await j.fuga({ rota: FUGA, inicio: { ...MEIO, h: -Math.PI / 2 }, falas: [
       ['ele', 'A gente não viu nada, moço! Nem arma, nem caixote, nem...'], ['ela', 'CALA A BOCA, GABRIEL!'], ['Vigia', 'Ninguém sai daqui pra contar!'], ['ele', 'Tronco! TRONCO, PORRA!'], ['ela', '"Sai direto no flutuante", né? BELO ATALHO!'], ['Vigia', 'Fecha a saída! O chefe quer os dois!'], ['ele', 'Vai se foder, lancha!'],

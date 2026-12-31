@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.27';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.28';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
@@ -388,7 +388,7 @@ function chamaCarro() { // traz o carro para perto, num lugar livre
 const NOMES = { ela: 'Marina, a Pitomba', ele: 'Gabriel', bolt: 'Bolt, o cachorro' };
 let fala = null;
 /** Legenda 10% mais lenta que o ritmo escrito nas cenas: dá tempo de ler tudo sem correr. */
-const CALMA = 1.1;
+const CALMA = 1.25;
 /** Ordem dos rostos em img/caras.webp (4 por linha). Quem não está aqui fica com a letra. */
 const CARAS = ['ela', 'ele', 'bolt', 'Boto', 'Victor', 'Paiva', 'Policial', 'Vigia', 'Mãe do Gabriel', 'Dona do brigadeiro', 'Leandro', 'Lucas', 'Guilherme', 'Sílvia', 'Moço do tucumã', 'Raivoso', 'Verena', 'Capanga'];
 function poeCara(quem) { const n = String(quem).replace(/ \(.*/, ''), i = CARAS.indexOf(n === 'Gabriel' ? 'ele' : n), e = $('fala'); if (i < 0) return void delete e.dataset.cara; e.dataset.cara = ''; e.style.setProperty('--cara', `${i % 4 / 3 * 100}% ${(i >> 2) / 4 * 100}%`); }
@@ -402,7 +402,7 @@ const j = {
   falar(quem, texto) { const q = j._falar(quem, texto); q.catch(() => {}); return q; },
   async _falar(quem, texto) { filaPapo = []; if (/rádio/.test(quem)) som.efeito('radio'); mexeBoca(quem, (1.3 + texto.length * .05) * CALMA); abreFala(quem, texto, 1.3 + texto.length * .05); if (!NOMES[quem] && !rio.falou(quem, 1.3 + texto.length * .05) && !naAgua() && !estado.semCarro && !perseguidores.length && Math.abs(jogador().vel) < 5) chamaFigurante(quem).m.falando = 1.3 + texto.length * .05; const f = fala; await espera(() => fala !== f || estado.t >= f.fim); if (fala === f) fechaFala(); },
   /** Texto do objetivo no topo. */
-  objetivo(texto) { const o = $('objetivo'); clearTimeout(leuObj); o.classList.remove('leu'); o.textContent = texto; o.hidden = !texto; if (texto) { som.efeito('toque'); leuObj = setTimeout(() => o.classList.add('leu'), 4500); } }, // aparece, dá tempo de ler e sai da frente. Na pausa ele tá lá
+  objetivo(texto) { const o = $('objetivo'); clearTimeout(leuObj); o.classList.remove('leu'); o.textContent = texto; o.hidden = !texto; if (texto) { som.efeito('toque'); leuObj = setTimeout(() => o.classList.add('leu'), 6000 + texto.length * 80); } }, // aparece, dá tempo de ler e sai da frente. Na pausa ele tá lá
   /** Vai até um lugar ('cinema' ou {x,z}). op: {tempo: segundos (falha se acabar), raio=7, aPe, deCarro} */
   async irAte(lugar, op = {}) {
     const p = ponto(lugar), m = criaMarcador(p.x, p.z, op.raio || 7);
@@ -721,8 +721,10 @@ async function iniciarMissao(i, feitas0 = [], lugar = null) {
   if (m.id === 'procurados' && !ensaiou) { $('carregando').hidden = false; estado.rodando = false; await new Promise(ok => setTimeout(ok, 120)); try { ensaiaCidade(); } catch (e) { console.error(e); } ensaiou = true; $('carregando').hidden = true; if (minha !== rodada) return; jogar(); }
   if (i === 0 && !ensaiou1) { $('carregando').hidden = false; estado.rodando = false; await new Promise(ok => setTimeout(ok, 120)); try { ensaiaRio(); } catch (e) { console.error(e); } ensaiou1 = true; $('carregando').hidden = true; if (minha !== rodada) return; jogar(); }
   if (m.id === 'conta' && !ensaiou3) { $('carregando').hidden = false; estado.rodando = false; await new Promise(ok => setTimeout(ok, 120)); try { ensaiaShopping(); } catch (e) { console.error(e); } ensaiou3 = true; $('carregando').hidden = true; if (minha !== rodada) return; jogar(); }
-  aviso(m.titulo, fita ? 'Continuando de onde tu parou' : m.resumo, 3.2);
+  if (fita || !m.abertura) aviso(m.titulo, fita ? 'Continuando de onde tu parou' : m.resumo, 4);
   try {
+    // começou do zero: antes de tudo, onde vocês tão e o que tão fazendo. O jogo espera ela terminar de ler
+    if (!fita && m.abertura) { await new Promise(ok => setTimeout(ok, 80)); if (minha !== rodada) return; await j.cartao({ quem: m.quem, titulo: m.titulo, ...m.abertura, botao: 'Bora' }); if (minha !== rodada) return; }
     await m.rodar(j); if (minha !== rodada) return;
     limpaMissao(); if (bico) estado.bicos++; else { estado.feitas = Math.max(estado.feitas, i + 1); estado.puladas = estado.puladas.filter(p => p !== i); } trocaQuem(quemLivre); etapas = [];
     proxPapo = estado.t + 12; if (i === 1) j.neve(1); som.efeito('vitoria'); j.particula('confete', 60); estado.livre = true; estado.missao = -1; salva(true);
@@ -789,7 +791,7 @@ function ofereceProxima() { if (proxima) tiraMarca(proxima); proxima = null; ofe
 
 // ---------- telas ----------
 let fimAviso = 0;
-function aviso(t, s, seg) { $('avisot').textContent = t; $('avisos').textContent = s || ''; $('aviso').hidden = false; fimAviso = estado.t + seg; }
+function aviso(t, s, seg) { if (s) seg = Math.max(seg, 1.4 + (t.length + s.length) * .06); /* ninguém lê uma frase em um segundo */ $('avisot').textContent = t; $('avisos').textContent = s || ''; $('aviso').hidden = false; fimAviso = estado.t + seg; }
 function painel(titulo, texto, botoes, extra) { estado.rodando = false; controles.mostrar(false); $('hud').hidden = true; $('painel').classList.remove('capa'); $('ptitulo').textContent = titulo; $('ptexto').textContent = texto; $('plista').replaceChildren(...(extra || [])); $('pbotoes').replaceChildren(...botoes.map(([n, f], i) => { const b = document.createElement('button'); b.textContent = n; if (i) b.className = 'b'; b.onclick = () => { som.iniciar(); som.efeito('toque'); f() !== 'fica' && jogar(); }; return b; })); $('painel').hidden = false; som.motor(0, false); }
 function jogar() { noMenu = false; comecou = true; camarim.fecha(true); $('painel').classList.remove('capa'); $('painel').hidden = true; $('hud').hidden = false; controles.mostrar(true); estado.rodando = true; som.mudo(mudo); }
 let noMenu = true, mudo = false; try { mudo = localStorage.getItem('mdp2-mudo') === 'sim'; } catch { /* sem armazenamento */ }
