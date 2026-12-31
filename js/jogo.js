@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.34';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.35';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
@@ -834,8 +834,7 @@ let proxima = null, ofertas = []; const FIM1 = MISSOES.findIndex(m => m.id === '
 // A carta é o prêmio da missão 8: quem pulou só lê depois de jogar essa missão.
 const BICOS = [], CARTA = '', temCarta = () => false;
 /** Pula o que falta das missões antigas e já começa a primeira nova. As puladas continuam na lista. */
-function pulaAntigas() { for (let i = estado.feitas; i <= FIM1; i++) estado.puladas.push(i); estado.feitas = FIM1 + 1; salvo = null; iniciarMissao(FIM1 + 1); }
-const botaoPula = () => estado.feitas <= FIM1 ? [['Pular pras missões novas', pulaAntigas]] : [];
+const botaoPula = () => estado.feitas < MISSOES.length ? [['Já fiz essas: liberar todas', () => { certeza(() => missoes(menu), () => { estado.feitas = MISSOES.length; estado.puladas = []; const era = salvos.abre(salvos.atual); salvos.guarda({ ...retrato(), ...(era || {}), feitas: MISSOES.length, puladas: [], missao: -1, etapas: [], visual, tempo: jogado, quem: quemLivre, bicos: estado.bicos, hora: grafico.hora }); salvo = null; missoes(menu); return 'fica'; }, 'Todas as missões ficam marcadas como feitas, e tu entra em qualquer uma.', 'Liberar todas', 'Liberar as missões?'); return 'fica'; }]] : [];
 function ofereceBicos() { ofertas.forEach(tiraMarca); const l = Object.entries(LUGARES).filter(([k, p]) => p.z > -130 && k !== MISSOES[estado.feitas]?.inicio).sort(() => Math.random() - .5), b = [...BICOS].sort(() => Math.random() - .5); ofertas = b.slice(0, 3).map((q, i) => Object.assign(criaMarcador(l[i][1].x, l[i][1].z, 3.6, '#1f7fd0', .42), { bico: q })); }
 function ofereceProxima() { if (proxima) tiraMarca(proxima); proxima = null; ofereceBicos(); if (estado.feitas >= MISSOES.length) return; const m = MISSOES[estado.feitas], p = ponto(m.inicio); proxima = criaMarcador(p.x, p.z, 6, '#ff5f86'); $('objetivo').textContent = `Próxima missão: ${m.titulo}. Vai até: ${LUGARES[m.inicio].nome}`; $('objetivo').hidden = false; }
 
@@ -851,14 +850,15 @@ let nivel = 'normal'; try { nivel = localStorage.getItem('mdp2-nivel') === 'brab
 const botaoNivel = volta => ['Dificuldade: ' + (nivel === 'brabo' ? 'Brabo' : 'Normal'), () => { nivel = nivel === 'brabo' ? 'normal' : 'brabo'; try { localStorage.setItem('mdp2-nivel', nivel); } catch { /* sem armazenamento */ } volta(); return 'fica'; }];
 function menu() {
   if (window.__app?.nova) return void window.__app.troca(); // chegou versão nova enquanto jogava: entra agora, que tá tudo salvo
-  salvo = salvos.abre(salvos.atual); const meio = salvo && salvo.missao >= 0 && salvo.etapas.length, qual = meio ? salvo.missao : Math.min(salvo?.feitas || 0, MISSOES.length - 1);
+  salvo = salvos.abre(salvos.atual); const meio = salvo && salvo.missao >= 0 && salvo.etapas.length, qual = meio ? salvo.missao : Math.min(salvo?.feitas || 0, MISSOES.length - 1), zerou = !meio && (salvo?.feitas || 0) >= MISSOES.length;
   painel(TITULO, '', [
-    [meio ? 'Continuar' : 'Começar', () => { comecou = true; iniciarMissao(qual, meio ? salvo.etapas : [], meio ? salvo : null); salvo = null; }], ...(meio ? [['Do começo', () => certeza(menu, () => { salvo = null; comecou = true; iniciarMissao(qual); })]] : []), ['Missões', () => { missoes(menu); return 'fica'; }],
+    [meio ? 'Continuar' : zerou ? 'Jogar a missão ' + MISSOES.length + ' de novo' : 'Começar', () => { comecou = true; iniciarMissao(qual, meio ? salvo.etapas : [], meio ? salvo : null); salvo = null; }], ...(meio ? [['Do começo', () => certeza(menu, () => { salvo = null; comecou = true; iniciarMissao(qual); })]] : []), ['Missões', () => { missoes(menu); return 'fica'; }],
     botaoNivel(menu), abre('Gráfico: ' + NOMEGRAF[desempenho.modo], telaGrafico, menu), ['Direção: ' + (controles.facil ? 'setas' : 'arrastar'), () => { controles.direcao(!controles.facil); menu(); return 'fica'; }], abre('Som', telaSom, menu), ...botaoVira(menu)]);
-  $('ptexto').replaceChildren(dom('span', 'qual', `Missão ${qual + 1} de ${MISSOES.length}`), dom('span', 'nome', MISSOES[qual].titulo), dom('span', '', meio ? 'Tu parou no meio. É só continuar.' : MISSOES[qual].resumo));
+  $('ptexto').replaceChildren(dom('span', 'qual', zerou ? `${MISSOES.length} de ${MISSOES.length} missões feitas` : `Missão ${qual + 1} de ${MISSOES.length}${salvo?.feitas ? `. Tu já fez ${salvo.feitas >= MISSOES.length ? 'todas' : salvo.feitas}` : ''}`), dom('span', 'nome', zerou ? 'Tu já fez tudo!' : MISSOES[qual].titulo), dom('span', '', zerou ? 'Tá tudo salvo. A missão 5 ainda tá sendo feita. Em Missões tu repete qualquer uma.' : meio ? (qual < salvo.feitas ? 'Tu tava repetindo essa e parou no meio. As outras tão em Missões.' : 'Tu parou no meio. É só continuar.') : MISSOES[qual].resumo));
   for (const b of $('pbotoes').children) { const [a, v] = b.textContent.split(': '); if (v) b.replaceChildren(dom('small', '', a), v[0].toUpperCase() + v.slice(1)); } // "Som" vira uma linha; "Gráfico: máximo", duas
   $('painel').classList.add('capa'); versaoNaCapa(); window.__app?.procura?.();
 }
+salvos.recupera().then(achou => { if (!achou || comecou) return; const q = salvos.abre(salvos.atual); if (!q) return; estado.feitas = q.feitas; estado.puladas = q.puladas; if (noMenu && $('painel').classList.contains('capa')) menu(); });
 const versaoNaCapa = () => { $('pversao').textContent = `MDP ${VERSAO}${window.__app?.baixando ? '. Baixando a versão nova...' : ''}`; }; addEventListener('app-mudou', versaoNaCapa);
 let deitada = null; for (const q of ['resize', 'tela-mudou']) addEventListener(q, () => { const d = innerWidth > innerHeight; if (deitada !== null && d !== deitada && $('painel').classList.contains('capa')) menu(); deitada = d; }); // virou o celular na capa: monta de novo
 const minutos = s => s < 60 ? 'Menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.round(s % 3600 / 60) + ' min';
@@ -891,7 +891,7 @@ function telaSom(volta) {
 }
 /** Pergunta antes de jogar progresso fora. O botão grande é sempre o que não perde nada. */
 function certeza(volta, faz, texto = 'Tu perde a parte onde parou e volta pro início da missão.', sim = 'Recomeçar', titulo = 'Recomeçar do zero?') { painel(titulo, texto, [['Não, voltar', () => { volta(); return 'fica'; }], [sim, () => faz()]]); return 'fica'; }
-function missoes(volta) { painel('Missões', `${estado.feitas - estado.puladas.length} de ${MISSOES.length} feitas`, [...botaoPula(), ...botaoMdp1(), ['Voltar', () => { volta(); return 'fica'; }]], listaMissoes()); }
+function missoes(volta) { painel('Missões', `${estado.feitas - estado.puladas.length} de ${MISSOES.length} feitas`, [...botaoPula(), abre('Jogos salvos', telaSalvos, () => missoes(volta)), ...botaoMdp1(), ['Voltar', () => { volta(); return 'fica'; }]], listaMissoes()); }
 function pausa() { if (!estado.rodando) return; salva(); painel('Pausa', 'MDP ' + VERSAO + (estado.missao >= 0 ? `. Missão ${estado.missao + 1}: ${MISSOES[estado.missao].titulo}${$('objetivo').textContent ? '\n\nAgora: ' + $('objetivo').textContent : ''}` : ''), [['Continuar', () => 0], ['Direção: ' + (controles.facil ? 'setas' : 'arrastar o dedo'), () => { controles.direcao(!controles.facil); voltaPausa(); return 'fica'; }], ...botaoVira(voltaPausa), abre('Gráfico: ' + NOMEGRAF[desempenho.modo], telaGrafico, voltaPausa), abre('Som', telaSom, voltaPausa), ['Sair da missão', () => { painel('Sair mesmo?', 'O jogo guarda até a última parte que tu passou.', [['Continuar jogando', () => 0], ['Sair', () => { rodada++; falhar('troca'); limpaMissao(); estado.livre = true; estado.missao = -1; noMenu = true; menu(); return 'fica'; }]]); return 'fica'; }]]); }
 // Só no app instalado: lá o jogo mora numa moldura que gira. No Claude, basta virar o celular com a rotação destravada.
 const botaoMdp1 = () => window.__app?.mdp1 ? [['Jogar o MDP 1', () => { window.__app.mdp1(); return 'fica'; }]] : [];

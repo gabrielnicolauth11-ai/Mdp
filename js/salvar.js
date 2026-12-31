@@ -5,6 +5,10 @@ const grava = (k, v) => { try { v === null ? localStorage.removeItem(k) : localS
 const num = (v, a, b, p = 0) => Number.isFinite(+v) ? Math.max(a, Math.min(b, +v)) : p;
 const HORAS = ['dia', 'tarde', 'noite', 'madrugada'];
 
+// Segunda cópia, em outro lugar da memória do celular
+const banco = fn => new Promise(ok => { try { const r = indexedDB.open('mdp2-copia', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onerror = () => ok(null); r.onsuccess = () => { try { const q = fn(r.result.transaction('s', 'readwrite').objectStore('s')); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); } catch { ok(null); } }; } catch { ok(null); } });
+const copia = (n, t) => banco(b => t === null ? b.delete(n) : b.put(t, n)), lecopia = n => banco(b => b.get(n));
+
 /** Aceita só o que o jogo entende: um salvo velho ou um código mexido nunca derruba o jogo. */
 function limpa(s, nMissoes) {
   if (!s || typeof s !== 'object') return null;
@@ -22,8 +26,11 @@ export function criarSalvos(nMissoes) {
     vagas: [1, 2, 3], abre,
     get atual() { return atual; }, get funciona() { return ok; },
     usa(n) { atual = n; grava('mdp2-atual', n); },
-    guarda(s) { ok = grava(CHAVE(atual), JSON.stringify(limpa({ ...s, quando: Date.now() }, nMissoes))); return ok; },
-    apaga(n) { grava(CHAVE(n), null); if (n === 1) { grava('mdp2x-feitas', null); grava('mdp2x-visual', null); } },
+    // missão feita nunca volta a ser não feita: vale sempre o maior número entre o que já estava guardado e o de agora
+    guarda(s) { const era = abre(atual), novo = limpa({ ...s, feitas: Math.max(s.feitas || 0, era?.feitas || 0), quando: Date.now() }, nMissoes), t = JSON.stringify(novo); ok = grava(CHAVE(atual), t); copia(atual, t); return ok; },
+    /** Se a memória principal veio vazia, traz de volta a cópia. Devolve true se recuperou alguma vaga. */
+    async recupera() { let achou = false; for (const n of [1, 2, 3]) if (!abre(n)) { const t = await lecopia(n); try { const s = t && limpa(JSON.parse(t), nMissoes); if (s) { grava(CHAVE(n), JSON.stringify(s)); achou = true; } } catch { /* cópia estragada */ } } else copia(n, le(CHAVE(n))); return achou; },
+    apaga(n) { grava(CHAVE(n), null); copia(n, null); if (n === 1) { grava('mdp2x-feitas', null); grava('mdp2x-visual', null); } },
     codigo(n) { const s = abre(n); return s ? 'MDP2-' + btoa(unescape(encodeURIComponent(JSON.stringify(s)))) : ''; },
     recebe(n, texto) { try { const m = String(texto).replace(/\s+/g, '').match(/^MDP2-([A-Za-z0-9+/=]+)$/); const s = m && limpa(JSON.parse(decodeURIComponent(escape(atob(m[1])))), nMissoes); if (!s) return false; return grava(CHAVE(n), JSON.stringify(s)); } catch { return false; } },
   };
