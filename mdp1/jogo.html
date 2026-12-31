@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<!-- título e subtítulo: ver TITULO e SUBTITULO no topo de js/jogo.js -->
+<title>MDP 1</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>@font-face{font-family:"Titan One";src:url(fontes/titan.woff2) format("woff2");font-display:swap}@font-face{font-family:Figtree;src:url(fontes/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}</style>
+<style>
+:root{color-scheme:light;--ink:#2b0f1e;--papel:#fff6ec;--vinho:#cf0f6b;--sol:#ff5a00;--rosa:#ff2e93;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#ff5a00;color:var(--ink);font:600 16px/1.4 Figtree,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+[hidden]{display:none!important}
+button{font:800 17px/1.1 Figtree,system-ui,sans-serif;min-height:48px;padding:10px 20px;border:0;border-radius:12px;background:var(--vinho);color:#fff;cursor:pointer;touch-action:manipulation}
+#pbotoes button:not(.b),#mini button,#opcoes button{background:var(--sol);color:var(--ink);box-shadow:0 4px 0 var(--rosa)}button.b{background:#ffe0d3;color:var(--ink)}button:active{transform:scale(.97)}button:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+#tela{position:fixed;inset:0;width:100%;height:100%;display:block}
+#carregando{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;color:#fff6ec;background:linear-gradient(#1d0730,#8a0f63 45%,#ff2e93 74%,#ff5a00);z-index:9}#carregando .letreiro{width:min(84vw,430px)}
+#controles{position:fixed;inset:0}
+#controles.cena .painel-d,#controles.cena .ensina{display:none}
+.letreiro svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 5px 10px #12061680)}.letreiro .sub{font:400 21px 'Titan One',Impact,sans-serif;fill:#e0157a;text-anchor:middle}
+#painel .letreiro{display:none;position:fixed;left:50%;top:calc(7vh + var(--t));width:min(84vw,430px);transform:translateX(-50%);pointer-events:none}#painel.capa .letreiro{display:block}.capa #ptitulo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#minimapa{position:absolute;top:calc(10px + var(--t));left:calc(10px + var(--l));width:104px;height:104px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 3px 12px #0006}
+#kmh{position:absolute;top:calc(120px + var(--t));left:calc(10px + var(--l));width:104px;text-align:center;color:#fff;font-weight:800;text-shadow:0 1px 4px #000a}
+#topo{position:absolute;top:calc(10px + var(--t));left:calc(126px + var(--l));right:calc(68px + var(--r));display:grid;gap:6px;justify-items:start}
+#objetivo{background:#2b0f1ed9;color:#fff;border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.3;max-width:420px}
+#crono{background:#2b0f1ed9;border-radius:10px;padding:6px 12px;font:400 30px/1 'Titan One',Impact,sans-serif;color:#fff;text-shadow:0 2px 6px #000b}#crono.fim{color:#ff6a00}
+#barra{background:#2b0f1ed9;border-radius:10px;padding:7px 12px 9px;width:100%;max-width:300px;color:#fff;font-size:14px;font-weight:800;text-shadow:0 1px 4px #000b}
+.tr{height:10px;border-radius:9px;background:#0006;overflow:hidden;margin-top:3px}.tr i{display:block;height:100%;width:0;background:var(--sol)}
+#fala{position:absolute;left:50%;bottom:calc(max(24vh,150px) + var(--b));transform:translateX(-50%);width:min(88vw,460px);background:var(--papel);border-radius:14px;padding:9px 14px 11px;box-shadow:0 4px 16px #0005}
+#quem{font-weight:800;font-size:14px;color:var(--vinho)}#fala[data-q=ele] #quem{color:#14608a}#fala[data-q=bolt] #quem{color:#7a4a12}
+#fala{padding-left:62px}#fala::before{content:'M';position:absolute;left:12px;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:var(--vinho) center/24px no-repeat;color:#fff;font:400 20px/38px 'Titan One',Impact,sans-serif;text-align:center}
+#fala[data-q=ele]::before{content:'G';background-color:#14608a}#fala[data-q=bolt]::before{content:'';background-color:#7a4a12;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cellipse cx='12' cy='16.5' rx='5.2' ry='4.3'/%3E%3Cellipse cx='4.8' cy='11' rx='2.1' ry='2.8'/%3E%3Cellipse cx='9.2' cy='6.6' rx='2.1' ry='3'/%3E%3Cellipse cx='14.8' cy='6.6' rx='2.1' ry='3'/%3E%3Cellipse cx='19.2' cy='11' rx='2.1' ry='2.8'/%3E%3C/svg%3E")}#fala[data-q=outro]::before{content:'?';background-color:#4a5a3a}
+.etq{position:absolute;left:0;top:0;padding:2px 9px;border-radius:9px;background:#2b0f1eb8;color:#fff;font-weight:800;font-size:13px;white-space:nowrap;border-bottom:3px solid var(--vinho);opacity:.8}.etq[data-q=ele]{border-color:#3aa0d8}.etq[data-q=bolt]{border-color:#e0a03a}.etq.fala{opacity:1;background:#2b0f1e}
+#aviso{position:absolute;left:16px;right:16px;top:30vh;text-align:center;color:#fff;text-shadow:0 2px 10px #000c}#avisot{font:400 38px/1.05 'Titan One',Impact,sans-serif;text-wrap:balance}
+#mini,#escolha{position:absolute;left:50%;bottom:calc(26px + var(--b));transform:translateX(-50%);width:min(92vw,420px);background:var(--papel);border-radius:18px;padding:16px;pointer-events:auto;text-align:center;display:grid;gap:12px}
+#minibotao{min-height:84px;font-size:24px}#mini .tr{height:16px;background:#ecd3c0}#opcoes{display:grid;gap:8px}#minititulo,#pergunta{font-weight:800;font-size:18px}
+#preto{position:fixed;inset:0;background:#140710;opacity:0;pointer-events:none;transition:opacity .5s}#preto.on{opacity:1}
+#painel{position:fixed;inset:0;display:grid;align-items:end;overflow:auto;touch-action:pan-y;padding:calc(16px + var(--t)) calc(16px + var(--r)) calc(20px + var(--b)) calc(16px + var(--l));background:linear-gradient(#0000 30%,#2b0f1ecc)}
+#caixa{width:min(100%,460px);margin:0 auto;background:var(--papel);border-radius:22px;padding:22px;display:grid;gap:14px}
+#ptitulo{font:400 38px/1.05 'Titan One',Impact,sans-serif;margin:0;color:var(--vinho);text-wrap:balance}#ptexto{margin:0;white-space:pre-line}
+#pbotoes{position:sticky;bottom:-2px;box-shadow:0 16px 0 var(--papel);z-index:2;background:var(--papel);padding-top:8px;display:flex;flex-wrap:wrap;gap:10px}#pbotoes button{flex:1 1 130px}
+#plista{display:grid;gap:8px}#plista:empty{display:none}.mis{display:grid;gap:3px;text-align:left;background:#ffe6dc;color:var(--ink)}.mis span{font:600 14px/1.3 Figtree,system-ui,sans-serif}.mis:disabled{opacity:.55}
+@media(max-width:400px){#fala{width:93vw;padding:8px 12px 9px 54px;font-size:15px;line-height:1.32}#fala::before{left:10px;width:34px;height:34px;line-height:34px;background-size:21px}}
+@media(orientation:landscape) and (max-height:520px){#fala{bottom:calc(14px + var(--b));width:min(44vw,440px)}#aviso{top:20vh}#mini,#escolha{left:auto;right:calc(14px + var(--r));bottom:calc(14px + var(--b));transform:none;width:min(44vw,360px);max-height:calc(100% - 28px);overflow:auto}#caixa{width:min(100%,620px)}#painel.capa{align-items:center}.capa #caixa{width:min(46vw,390px);margin:0 0 0 auto}#painel .letreiro{top:50%;left:calc(27vw + var(--l) - var(--r)/2);width:min(46vw,440px);transform:translate(-50%,-50%)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#radio{position:absolute;top:calc(142px + var(--t));left:calc(10px + var(--l));width:104px;min-height:44px;padding:5px 6px;pointer-events:auto;background:#2b0f1ed9;border-radius:10px;font-size:13px;line-height:1.15}
+#qps{position:absolute;left:0;right:0;bottom:calc(4px + var(--b)*.3);text-align:center;font:600 12px/1 ui-monospace,monospace;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+#treta{position:absolute;right:calc(12px + var(--r));top:calc(94px + var(--t));padding:6px 14px;border-radius:10px;color:#fff;font:400 20px/1 'Titan One',Impact,sans-serif;animation:sirene .8s steps(2) infinite}@keyframes sirene{0%{background:#c2183f}50%{background:#1f4fd8}}
+#pop{position:absolute;left:0;right:0;top:22vh;text-align:center;color:#ff6a00;font:400 34px/1 'Titan One',Impact,sans-serif;text-shadow:0 3px 0 #ff2e93,0 4px 14px #000a}#pop.on{animation:pop .35s}@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}}
+#salvo{position:absolute;right:calc(12px + var(--r));top:calc(64px + var(--t));padding:3px 10px;border-radius:9px;background:#2b0f1ed9;color:#fff;font-size:13px;font-weight:800;opacity:0}#salvo.on{animation:salvo 2s}@keyframes salvo{15%,75%{opacity:1}}
+.vaga{display:grid;gap:6px;background:#ffe6dc;border-radius:14px;padding:12px}.vaga.on{box-shadow:inset 0 0 0 3px var(--vinho)}.vaga span{font-size:14px;line-height:1.35}.acoesv{display:flex;flex-wrap:wrap;gap:8px}.acoesv button{flex:1 1 96px;min-height:44px;padding:8px 10px;font-size:15px}.acoesv .b{background:#fff6ec}.acoesv .on{background:var(--ink)!important;color:#fff}
+#codigo{width:100%;border:2px solid #d9b9a0;border-radius:10px;padding:8px;font:600 16px/1.3 Figtree,sans-serif;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}
+.volume{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:10px;min-height:44px}.volume b{font-size:15px}.volume input{width:100%;height:44px;accent-color:var(--vinho);touch-action:pan-x}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.js","three/addons/":"./lib/"}}</script>
+<script>window.__app=parent.__app</script>
+</head><body>
+<canvas id="tela" aria-label="Cidade em 3D à beira do rio"></canvas>
+<div id="controles"></div>
+<div id="hud" hidden>
+ <canvas id="minimapa"></canvas><div id="kmh"></div><button id="radio" hidden></button><div id="salvo" aria-live="polite"></div><div id="treta" hidden></div><div id="qps" hidden></div><div id="pop" hidden></div>
+ <div id="topo"><div id="objetivo" hidden></div><div id="crono" hidden></div><div id="barra" hidden><span id="barratxt"></span><div class="tr"><i id="barrafill"></i></div></div></div>
+ <div id="aviso" hidden><div id="avisot"></div><div id="avisos"></div></div>
+ <div id="fala" aria-live="polite" hidden><div id="quem"></div><div id="dito"></div></div>
+ <div id="mini" hidden><div id="minititulo"></div><div class="tr"><i id="minifill"></i></div><button id="minibotao"></button></div>
+ <div id="escolha" hidden><div id="pergunta"></div><div id="opcoes"></div></div>
+</div>
+<div id="preto"></div>
+<section id="painel" hidden><div class="letreiro" role="img" aria-label="MDP 1: Missão da Pitomba"><svg viewBox="0 0 420 206" aria-hidden="true">
+ <defs><linearGradient id="mceu" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="150"><stop offset="0" stop-color="#ffb066"/><stop offset=".3" stop-color="#ff7a1a"/><stop offset=".62" stop-color="#ff5200"/><stop offset="1" stop-color="#ff2e93"/></linearGradient></defs>
+ <circle cx="356" cy="76" r="60" fill="#ff9fcd"/>
+ <g fill="none" stroke="#fff0d2" stroke-width="1.8" opacity=".9"><path d="M350 8 20 150M350 20 78 150M350 32 136 150M350 44 194 150M350 56 252 150"/></g>
+ <g fill="none" stroke="url(#mceu)" stroke-width="31" stroke-linejoin="round" stroke-linecap="round"><path d="M28 138V44l42 50 42-50v94M154 138V44h20a47 47 0 0 1 0 94z"/><path d="M256 138V44h12a28 28 0 0 1 0 56h-12"/></g>
+ <path d="M338 32 366 2h18v150h-31V46l-15 8z" fill="#e0157a" stroke="#fff6ec" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M4 156c33-7 66 5 98 0s65-7 98 0 65 5 98 0 82-7 118 0l-5 36c-32-6-82 5-113 0s-65-6-98 0-66 5-98 0-62-6-93 0z" fill="#fff6ec"/>
+ <text class="sub" x="210" y="183" textLength="292">Missão da Pitomba</text></svg></div><div id="caixa"><h1 id="ptitulo"></h1><p id="ptexto"></p><div id="plista"></div><div id="pbotoes"></div></div></section>
+<div id="carregando"><div class="letreiro" role="img" aria-label="MDP 1: Missão da Pitomba"><svg viewBox="0 0 420 206" aria-hidden="true">
+ <defs><linearGradient id="cceu" gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="150"><stop offset="0" stop-color="#ffb066"/><stop offset=".3" stop-color="#ff7a1a"/><stop offset=".62" stop-color="#ff5200"/><stop offset="1" stop-color="#ff2e93"/></linearGradient></defs>
+ <circle cx="356" cy="76" r="60" fill="#ff9fcd"/>
+ <g fill="none" stroke="#fff0d2" stroke-width="1.8" opacity=".9"><path d="M350 8 20 150M350 20 78 150M350 32 136 150M350 44 194 150M350 56 252 150"/></g>
+ <g fill="none" stroke="url(#cceu)" stroke-width="31" stroke-linejoin="round" stroke-linecap="round"><path d="M28 138V44l42 50 42-50v94M154 138V44h20a47 47 0 0 1 0 94z"/><path d="M256 138V44h12a28 28 0 0 1 0 56h-12"/></g>
+ <path d="M338 32 366 2h18v150h-31V46l-15 8z" fill="#e0157a" stroke="#fff6ec" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M4 156c33-7 66 5 98 0s65-7 98 0 65 5 98 0 82-7 118 0l-5 36c-32-6-82 5-113 0s-65-6-98 0-66 5-98 0-62-6-93 0z" fill="#fff6ec"/>
+ <text class="sub" x="210" y="183" textLength="292">Missão da Pitomba</text></svg></div><span id="carrtxt">Chamando o Bolt...</span></div>
+<script>addEventListener('error',e=>{const c=document.getElementById('carrtxt');if(c&&!document.getElementById('carregando').hidden)c.textContent='Não carregou. Confere a internet e abre de novo.'},true)</script>
+<script type="module" src="js/jogo.js"></script>
+</body></html>
