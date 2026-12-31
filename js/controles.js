@@ -213,6 +213,9 @@ export function criarControles(raiz) {
   addEventListener('blur', zera);
   document.addEventListener('visibilitychange', () => { if (document.hidden) zera(); });
   raiz.addEventListener('contextmenu', e => e.preventDefault());
+  // O iPhone não pode arrastar a página: nem com o dedo nos botões, nem fora deles. Só rola o que é lista de verdade, e só se ela tiver o que rolar.
+  const naoPuxa = e => { if (e.cancelable) e.preventDefault(); }; raiz.addEventListener('touchstart', naoPuxa, { passive: false });
+  document.addEventListener('touchmove', e => { const l = e.target.closest?.('#painel,#cartao,#camarim,textarea,input[type=range]'); if (l && (l.matches('textarea,input') || l.id === 'camarim' || l.scrollHeight > l.clientHeight + 1)) return; naoPuxa(e); }, { passive: false }); document.addEventListener('gesturestart', naoPuxa, { passive: false });
 
   // ---------- dica de primeira vez ----------
   const comTeclado = matchMedia('(hover:hover) and (pointer:fine)').matches;

@@ -7,7 +7,7 @@
 <style>@font-face{font-family:"Titan One";src:url(fontes/titan.woff2) format("woff2");font-display:swap}@font-face{font-family:Figtree;src:url(fontes/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}</style>
 <style>
 :root{color-scheme:light;--ink:#14003d;--papel:#f6f1ff;--vinho:#7a00ff;--sol:#00a3ff;--rosa:#7a00ff;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
-*{box-sizing:border-box;min-width:0}html,body{height:100%}
+*{box-sizing:border-box;min-width:0}html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}html{touch-action:none}#painel,#cartao{overscroll-behavior:contain}
 body{margin:0;overflow:hidden;background:#14003d;color:var(--ink);font:600 16px/1.4 Figtree,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 [hidden]{display:none!important}
 button{font:800 17px/1.1 Figtree,system-ui,sans-serif;min-height:48px;padding:10px 20px;border:0;border-radius:12px;background:var(--vinho);color:#fff;cursor:pointer;touch-action:manipulation}
