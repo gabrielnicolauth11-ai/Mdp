@@ -12,11 +12,12 @@ export const HORAS = {
     noite: 0, janelas: 0, estrelas: 0, exposicao: .86, bloom: .16, raios: .1, agua: L('#2b1b0e'), aguaRaso: L('#8a5a26'), molhado: 0, feixe: .5,
     lift: [.004, .006, .012], gamma: [1, 1, 1.02], gain: [1.05, 1.02, .98], satur: 1.07, contraste: 1.09, vinheta: .28,
   },
-  tarde: { faixa: new THREE.Vector2(.07, .4),
-    zenite: L('#22407f'), meio: L('#e0686f'), horizonte: L('#ffa648'), brilho: .92, halo: L('#ff8a35'), haloF: 1.25, nuvemLuz: L('#ff8450'), nuvemSombra: L('#54376f'), nuvemF: 1.45, cobre: .47, torre: .8, via: 0,
-    disco: D(-.34, .11, -.93), discoCor: L('#ffc070'), discoF: 46, raio: .042, luz: D(-.58, .4, -.71), luzCor: L('#ff9a52'), luzF: 6.2, chao: L('#b98a66'), chaoF: 1.5, tom: [1.04, 1, .98], nevoa: L('#e98563'), nevoaF: .72, nevoaD: .0021, baixa: 0,
-    noite: .5, janelas: .5, estrelas: .12, exposicao: 1.08, bloom: .32, raios: .85, agua: L('#1a0a10'), aguaRaso: L('#6a3018'), molhado: .4, feixe: .55,
-    lift: [.010, .004, .018], gamma: [1.12, 1.1, 1.08], gain: [1.06, .99, .95], satur: 1.05, contraste: 1.1, vinheta: .4,
+  // Fim de tarde violeta e azul elétrico (a cor do MDP 2): só o rente do horizonte ainda guarda o âmbar do sol
+  tarde: { faixa: new THREE.Vector2(.10, .46),
+    zenite: L('#0b32e6'), meio: L('#7a14f5'), horizonte: L('#ff5f6e'), brilho: .86, halo: L('#ff6a3a'), haloF: .8, nuvemLuz: L('#8a30ff'), nuvemSombra: L('#0b3cff'), nuvemF: 1.15, cobre: .48, torre: .8, via: 0,
+    disco: D(-.34, .11, -.93), discoCor: L('#ffb878'), discoF: 15, raio: .042, luz: D(-.58, .37, -.71), luzCor: L('#ffa06e'), luzF: 6, chao: L('#2f55ff'), chaoF: 1.2, tom: [.98, .9, 1.2], nevoa: L('#7020ee'), nevoaF: .56, nevoaD: .0021, baixa: 0,
+    noite: .55, janelas: .55, estrelas: .3, exposicao: 1.12, bloom: .34, raios: .42, agua: L('#08042e'), aguaRaso: L('#3a1a86'), molhado: .4, feixe: .16,
+    lift: [.006, .002, .024], gamma: [1.08, 1.05, 1.12], gain: [1.03, .98, 1.05], satur: 1.12, contraste: 1.12, vinheta: .36, vibra: .35, tomS: [.92, .92, 1.22], tomL: [1.045, 1, .97],
   },
   noite: { faixa: new THREE.Vector2(.08, .6),
     zenite: L('#030a18'), meio: L('#0a2846'), horizonte: L('#164a60'), brilho: .6, halo: L('#7fd0e6'), haloF: .07, nuvemLuz: L('#3d7288'), nuvemSombra: L('#050f1b'), nuvemF: .32, cobre: .56, torre: .5, via: .5,
@@ -79,18 +80,33 @@ export function criarCeu(renderer, cena) {
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: UC,
     vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader: /* glsl */`varying vec3 vD;${GLSL_CEU}uniform sampler2D uRuido;uniform float uTempo,uRaio,uEstrelas,uAmb,uLua;uniform vec3 uSolDir,uDiscoCor,uChao,uNevoa,uTom;
+    fragmentShader: /* glsl */`varying vec3 vD;${GLSL_CEU}uniform sampler2D uRuido;uniform float uTempo,uRaio,uEstrelas,uAmb,uLua,uTemp,uRacha;uniform vec3 uSolDir,uDiscoCor,uChao,uNevoa,uTom,uFendaDir,uFlash;
+    // Temporal: teto de nuvem baixa que fecha a partir da fenda, com barriga azul elétrica e dobras violeta
+    vec3 temporal(vec3 d,vec3 o,out float cob){float y=max(d.y,0.),t=uTempo*.010;vec2 p=d.xz/(y+.17);vec2 az=normalize(d.xz+1e-5);
+      vec2 g=vec2(texture2D(uRuido,p*.043+vec2(t,t*.4)).r,texture2D(uRuido,p*.047+vec2(.4-t*.5,t)).g)-.5;
+      float a=texture2D(uRuido,p*.071+g*.16+vec2(t*1.2,0.)).r,b=texture2D(uRuido,p*.19+g*.3+vec2(-t*1.4,t*1.9)).g,c=texture2D(uRuido,p*.47+g*.5+vec2(t*3.,-t)).b;
+      float a2=texture2D(uRuido,p*.071+g*.16+vec2(t*1.2,0.)+normalize(uFendaDir.xz+1e-4)*.035).r;
+      float n=a*.55+b*.3+c*.15,perto=.5-.5*dot(az,normalize(uFendaDir.xz+1e-4));
+      cob=smoothstep(0.,.55,uTemp*2.35-.75*perto-(1.-n)*.95);
+      float dobra=smoothstep(.36,.66,n),rel=clamp(.5+(a-a2)*3.2+(b-.5)*.9,0.,1.);
+      vec3 k=mix(vec3(.010,.004,.050),vec3(.17,.022,.50),dobra*rel);k+=vec3(.0,.12,.55)*pow(rel*dobra,3.)*1.1;
+      k*=.55+.75*smoothstep(0.,.5,y);k=mix(k,uNevoa*.95,exp(-y*11.)*.85);
+      k+=uFlash*(.10+.95*dobra*rel*rel)*(.45+.55*smoothstep(-.3,.9,dot(d,uFendaDir)));return mix(o+uFlash*.12,k,cob);}
+
     float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
     void main(){vec3 d=normalize(vD);vec2 w=(texture2D(uRuido,d.xz*1.3+uTempo*.0013).rg-.5)*.012*(1.-uAmb);
       vec4 c=lerCeu(normalize(d+vec3(w.x,w.y*.6,w.y)));vec3 o=c.rgb;
       float ang=acos(clamp(dot(d,uSolDir),-1.,1.));float disco=smoothstep(uRaio,uRaio*.9,ang);
       if(uAmb>.5){o+=uDiscoCor*disco*.12;o=mix(vec3(dot(o,vec3(.3,.5,.2)))*uTom,o,.5)*1.25;o=mix(o,uChao,(1.-smoothstep(-.12,.02,d.y)));}
-      else{ vec3 dc=uDiscoCor; if(uLua>.5){vec3 t=(d-uSolDir)/uRaio;float m=texture2D(uRuido,t.xy*.09+.3).r;dc*=.55+.75*smoothstep(.35,.62,m);dc*=(1.-smoothstep(.55,1.05,length(t)*.75));}
+      else{ float cob=0.;vec3 dc=uDiscoCor; if(uLua>.5){vec3 t=(d-uSolDir)/uRaio;float m=texture2D(uRuido,t.xy*.09+.3).r;dc*=.55+.75*smoothstep(.35,.62,m);dc*=(1.-smoothstep(.55,1.05,length(t)*.75));}
         o=mix(o,dc,disco*(1.-c.a*.75)*smoothstep(-.005,.01,d.y));
-        if(uEstrelas>.01&&d.y>0.){vec3 g=d*150.,ig=floor(g);float s=h3(ig);if(s>.985-.012*max(uEstrelas-1.,0.)){vec3 f=fract(g)-.5;float b=1.-smoothstep(0.,.2+.2*fract(s*317.),length(f));o+=vec3(.85,.95,1.)*b*b*(1.-c.a)*uEstrelas*(.5+1.6*fract(s*91.))*(.75+.25*sin(uTempo*2.+s*900.))*smoothstep(.03,.3,d.y);}} }
+        if(uEstrelas>.01&&d.y>0.){vec3 g=d*150.,ig=floor(g);float s=h3(ig);if(s>.985-.012*max(uEstrelas-1.,0.)){vec3 f=fract(g)-.5;float b=1.-smoothstep(0.,.2+.2*fract(s*317.),length(f));o+=vec3(.85,.95,1.)*b*b*(1.-c.a)*uEstrelas*(.5+1.6*fract(s*91.))*(.75+.25*sin(uTempo*2.+s*900.))*smoothstep(.03,.3,d.y);}}
+        if(uTemp>0.)o=temporal(d,o,cob);else o+=uFlash*.12;
+        // claridade da fenda no céu em volta dela
+        if(uRacha>0.){float fd=max(dot(d,uFendaDir),0.);float nf=.65+.7*texture2D(uRuido,d.xz/(max(d.y,0.)+.2)*.11+uTempo*.006).r;o+=uRacha*nf*(vec3(.13,.004,.50)*pow(fd,9.)*.42+vec3(.01,.07,.42)*pow(fd,60.)*.4)*smoothstep(-.03,.06,d.y);} }
       gl_FragColor=vec4(o,1.);}`,
   });
-  const domo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); domo.frustumCulled = false; domo.renderOrder = -10; espelha(domo); cena.add(domo);
+  const domo = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); domo.frustumCulled = false; domo.renderOrder = 50; /* por último entre os opacos: só pinta onde sobrou céu */ espelha(domo); cena.add(domo);
   const pm = new THREE.PMREMGenerator(renderer), cenaE = new THREE.Scene(); const cache = {};
 
   return {

@@ -1,4 +1,4 @@
-// Veículos do mdP 1.01: moto, jetski, viatura cômica e o carro velho do motorista raivoso. Desenhos inventados.
+// Veículos do MDP 1.01: moto, jetski, viatura cômica e o carro velho do motorista raivoso. Desenhos inventados.
 import { THREE, mergeGeometries, PI, sin, cos, abs, max, min, hypot, exp, V, mistura, lim, rampa, gauss, LADOS, tabela, superficie, tubo, esfera, espelha, unico, texCanvas, matGeral, Montador, mescla, escurece, sorteio } from './base.js';
 import { vesteLeve } from './leve.js';
 import { lataria, caixa, torno, juntar, rodaGeo, caixasDeRoda, usa, larga, pintura, RAIO } from './carros.js';

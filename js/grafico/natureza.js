@@ -8,10 +8,10 @@ import { folhaPalmeira, ramalhete, tufo, telha } from './texturas.js';
 const rnd = sorteio(77), V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Folhagem: sem inverter normal no verso, balanço de vento e luz atravessando a folha
-function folhagem(map, vento, corte = .42) {
+export function folhagem(map, vento, corte = .42) {
   const m = new THREE.MeshStandardMaterial({ map, alphaTest: corte, side: THREE.DoubleSide, roughness: .72, envMapIntensity: .8, alphaToCoverage: true });
-  comMundo(m, { vert: `{float k=${vento.toFixed(2)};vec3 o=vec3(instanceMatrix[3].xyz);transformed.x+=sin(uTempo*1.3+o.x*.3+position.y*.5+position.z)*k*.06*max(position.y-1.,0.)*.4;transformed.y+=sin(uTempo*1.9+o.z+position.x*2.)*k*.02*length(position.xz);}`,
-    emissao: 'totalEmissiveRadiance+=diffuseColor.rgb*uSolCor*.11*pow(max(dot(normalize(vMundo-cameraPosition),uSolDir),0.),3.);' });
+  comMundo(m, { vert: `{float k=${vento.toFixed(2)};vec3 o=vec3(instanceMatrix[3].xyz);transformed.x+=sin(uTempo*1.3+o.x*.3+position.y*.5+position.z)*k*.06*max(position.y-1.,0.)*.4;transformed.y+=sin(uTempo*1.9+o.z+position.x*2.)*k*.02*length(position.xz);if(uTemp>0.){float lv=uTemp*max(position.y-1.,0.);transformed.x+=lv*(.05+.045*sin(uTempo*3.7+o.x*.2+position.z)+.02*sin(uTempo*9.1+position.x*3.));transformed.y+=uTemp*.05*sin(uTempo*7.3+position.x*2.+o.z)*length(position.xz)*k;}}`, vcab: 'uniform float uTemp;',
+    emissao: 'totalEmissiveRadiance+=diffuseColor.rgb*uSolCor*.11*pow(max(dot(normalize(vMundo-cameraPosition),uSolDir),0.),3.);totalEmissiveRadiance+=diffuseColor.rgb*luzLab(vMundo)*1.6;{vec3 vf=normalize(vMundo-cameraPosition);float cl=pow(clamp(dot(normalize(vf.xz+1e-5),normalize(uSolDir.xz+1e-5))*.5+.5,0.,1.),3.);totalEmissiveRadiance+=diffuseColor.rgb*uSolCor*vec3(.5,1.,.7)*cl*.055*smoothstep(1.,7.,vMundo.y);}' });
   const antes = m.onBeforeCompile; m.onBeforeCompile = s => { antes(s); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
   return m;
 }
@@ -22,11 +22,11 @@ export function instancias(geo, mat, lista, cena, { sombra = true, recebe = true
 }
 
 // Plantas que só entram no desenho quando aparecem. raio/base/topo dão a caixa de uma muda de tamanho 1, com folga para o vento.
-function plantas(cena, geo, mat, lista, raio, base, topo, op = {}) {
+export function plantas(cena, geo, mat, lista, raio, base, topo, op = {}) {
   const o = new THREE.Object3D(), l = lista.map(([x, z, y = 0, s = 1, r = rnd() * 6.283]) => { o.position.set(x, y, z); o.rotation.y = r; o.scale.setScalar(s); o.updateMatrix(); return { m: o.matrix.clone(), c: new THREE.Box3(V(x - raio * s, y + base * s, z - raio * s), V(x + raio * s, y + topo * s, z + raio * s)) }; });
   return new Copias(cena, [{ geo, simples: op.simples, mat }], l, op);
 }
-function geoPalmeira() {
+export function geoPalmeira() {
   const curva = new THREE.QuadraticBezierCurve3(V(0, -.1, 0), V(.15, 4, 0), V(.9, 7.6, .2));
   const tr = new THREE.TubeGeometry(curva, 9, .17, 7); const p = tr.attributes.position, n = tr.attributes.normal; // engrossa o pé e marca anéis
   for (let i = 0; i < p.count; i++) { const a = Math.floor(i / 8), k = (a === 0 ? .14 : a === 1 ? .05 : 0) + (a % 2 ? .015 : -.015); p.setXYZ(i, p.getX(i) + n.getX(i) * k, p.getY(i), p.getZ(i) + n.getZ(i) * k); }
@@ -42,7 +42,7 @@ function geoPalmeira() {
   const fs = new THREE.BufferGeometry(), is = []; for (const k in fo.attributes) fs.setAttribute(k, fo.attributes[k]); for (let f = 0; f < 15; f++) for (const [a, b] of [[0, 1], [1, 3], [3, 5]]) for (const c of [0, 1]) { const q = f * 18 + a * 3 + c, w = f * 18 + b * 3 + c; is.push(q, w, q + 1, q + 1, w, w + 1); } fs.setIndex(is);
   return [tr, fo, fs];
 }
-function geoArvore() {
+export function geoArvore() {
   const o = new Obra(); o.cilindro('t', '#fff', 0, -.1, 0, .3, .2, 2.7, 7); o.barra('t', '#fff', [0, 2.2, 0], [1.2, 3.9, .3], .1); o.barra('t', '#fff', [0, 2.3, 0], [-1, 4, -.6], .1); o.barra('t', '#fff', [0, 2.4, 0], [.1, 4.2, 1], .09);
   const partes = [], c = V(0, 4.5, 0);
   const tufos = [[0, .5, 0, 1.05], [1.35, -.35, .5, .74], [-1.15, -.2, -.7, .8], [.1, -.5, -1.4, .62]];
@@ -100,7 +100,7 @@ function criarPonte(cena, reboco, brilhos) {
       for (let i = 0; i < 9; i++) for (const l of [-1, 1]) for (const s of [-1, 1]) { const zq = zp + s * (15 + i * 10.4), a = [l * 3.4, 62 + i * 3.6, zp + s * 1.5], b = [l * 8, alto(zq) + .4, zq]; o.barra('p', '#fff7e6', a, b, .19);
         for (let k = 1; k < 5; k++) acende(a[0] + (b[0] - a[0]) * k / 5, a[1] + (b[1] - a[1]) * k / 5, a[2] + (b[2] - a[2]) * k / 5, zp === 200 ? '#2fe0cf' : '#ff6a5c', 1.9); } }
   });
-  const m = comMundo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, normalMap: reboco }), { emissao: 'totalEmissiveRadiance+=diffuseColor.rgb*uNoite*uNoite*mix(vec3(.05,.9,.85),vec3(1.3,.32,.22),(1.-smoothstep(-330.,-235.,vMundo.z)))*(.2+.75*smoothstep(20.,40.,vMundo.y)*(1.-smoothstep(40.,135.,vMundo.y)));' });
+  const m = comMundo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7, normalMap: reboco }), { emissao: 'totalEmissiveRadiance+=aceso(vMundo)*diffuseColor.rgb*uNoite*uNoite*mix(vec3(.05,.9,.85),vec3(1.3,.32,.22),(1.-smoothstep(-330.,-235.,vMundo.z)))*(.2+.75*smoothstep(20.,40.,vMundo.y)*(1.-smoothstep(40.,135.,vMundo.y)));' });
   const ponte = espelha(new THREE.Mesh(o.geometria('p'), m)); cena.add(ponte); return { ponte };
 }
 
@@ -112,10 +112,10 @@ function criarBarcos(cena, brilhos) {
   for (const [y, z0, z1] of [[1.4, -8.4, 5], [3.9, -8.4, 3]]) { o.caixa('b', '#fbf6ea', 0, y + 2.3, (z0 + z1) / 2, 5.5, .2, z1 - z0 + .8); for (let z = z0; z <= z1; z += (z1 - z0) / 6) for (const l of [-2.4, 2.4]) o.caixa('b', '#fff', l, y, z, .14, 2.3, .14); for (const l of [-2.45, 2.45]) { o.caixa('b', y > 2 ? '#1f7fa8' : '#e2a21c', l, y, (z0 + z1) / 2, .08, .7, z1 - z0); } o.caixa('b', '#efe6d2', 0, y, z0 + 2, 3.6, 2.2, 3.4);
     ['#e84a5f', '#f7b32b', '#2ec4b6', '#6a4c93'].forEach((c, i) => o.caixa('b', c, (i % 2 - .5) * 2, y + .9, z0 + 5.5 + i * 1.5, 1.7, .3, .5)); }
   o.caixa('b', '#fff', 0, 6.4, 1, 3, 1.6, 2.6); o.caixa('b', '#17323c', 0, 6.9, 2.32, 2.7, .8, .06); o.caixa('b', '#e84a5f', 0, 8, .8, 3.5, .15, 3.4); o.cilindro('b', '#eee', 0, 8, -3, .08, .05, 3, 5);
-  const mat = comMundo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }), { emissao: 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.62,.3)*uNoite*uNoite*.55*smoothstep(1.2,3.,vMundo.y)*step(vMundo.y,5.9);' });
-  const B = [[-100, -228, 1.2, 1.15], [20, -184, -1.9, 1], [-230, -250, 1.7, 1.3], [95, -300, 1.5, 1.35], [-20, -400, -1.4, 1.5], [-150, -172, 1.45, .55], [70, -178, -1.7, .5]]; // COLISORES_AGUA em mapa.js usa estes números
+  const mat = comMundo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }), { emissao: 'totalEmissiveRadiance+=diffuseColor.rgb*luzLab(vMundo)*.9;totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.62,.3)*uNoite*uNoite*.55*smoothstep(1.2,3.,vMundo.y)*step(vMundo.y,5.9);' });
+  const B = [[-100, -228, 1.2, 1.15], [20, -184, -1.9, 1], [-230, -250, 1.7, 1.3], [95, -322, 1.5, 1.35], [-20, -400, -1.4, 1.5], [-150, -172, 1.45, .55], [70, -178, -1.7, .5]]; // COLISORES_AGUA em mapa.js usa estes números
   const im = new THREE.InstancedMesh(o.geometria('b'), mat, B.length), T = new THREE.Object3D(); im.frustumCulled = false; espelha(im); cena.add(im);
   B.forEach(([x, z, r, s]) => { const c = Math.sin(r), k = Math.cos(r); brilhos.push([x, 8.6 * s, z, '#ffd9a0', 6 * s, 0], [x + c * 9 * s, 2.6 * s, z + k * 9 * s, '#fff0cc', 7 * s, 0], [x + k * 2.6 * s, 4.4 * s, z - c * 2.6 * s, '#ff3a2c', 3 * s, 0], [x - k * 2.6 * s, 4.4 * s, z + c * 2.6 * s, '#35ff8a', 3 * s, 0]); });
   let era = true, lig = false; registra({ passe(m) { if (m > 1) return; lig = true; era = im.visible; if (era && testes.ligado) im.visible = B.some(([x, z, , s]) => testes.ve(x - 13 * s, -1, z - 13 * s, x + 13 * s, 12 * s, z + 13 * s)); }, depois() { if (lig) { im.visible = era; lig = false; } } });
-  return { malha: im, anima(t) { B.forEach(([x, z, r, s], i) => { T.position.set(x + Math.sin(t * .06 + i) * .8, -.25 + Math.sin(t * .9 + i * 2) * .09, z); T.rotation.set(Math.sin(t * .7 + i) * .012, r, Math.sin(t * .8 + i * 1.7) * .022, 'YXZ'); T.scale.setScalar(s); T.updateMatrix(); im.setMatrixAt(i, T.matrix); }); im.instanceMatrix.needsUpdate = true; } };
+  return { malha: im, geo: im.geometry, mat, anima(t) { B.forEach(([x, z, r, s], i) => { T.position.set(x + Math.sin(t * .06 + i) * .8, -.25 + Math.sin(t * .9 + i * 2) * (.09 + .2 * U.uTemp.value), z); T.rotation.set(Math.sin(t * .7 + i) * (.012 + .03 * U.uTemp.value), r, Math.sin(t * .8 + i * 1.7) * (.022 + .05 * U.uTemp.value), 'YXZ'); T.scale.setScalar(s); T.updateMatrix(); im.setMatrixAt(i, T.matrix); }); im.instanceMatrix.needsUpdate = true; } };
 }

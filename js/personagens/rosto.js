@@ -5,7 +5,7 @@ const S0 = .07, S1 = .77; // faixas da altura: embaixo do queixo, rosto, topo do
 /** Traços de cada um. perfil: [y, meia largura, frente, trás, quadratura]. Alturas relativas ao centro da cabeça (linha dos olhos). */
 /** Linha de nascimento do cabelo: [azimute, altura]. */
 export const LINHA_ELA = [[0, .080], [.5, .073], [.85, .050], [1.12, .022], [1.35, .012], [1.62, .016], [1.95, -.024], [2.4, -.046], [PI, -.050]];
-export const LINHA_ELE = [[0, .0715], [.22, .0730], [.46, .0745], [.66, .0670], [.80, .0550], [.98, .0380], [1.10, .0200], [1.16, .0020], [1.19, -.0130], [1.42, -.0150], [1.46, .0040], [1.62, .0170], [1.90, -.0200], [2.35, -.0520], [PI, -.0600]];
+export const LINHA_ELE = [[0, .0715], [.22, .0730], [.46, .0745], [.66, .0670], [.80, .0550], [.98, .0380], [1.08, .0240], [1.16, .0060], [1.24, -.0100], [1.34, -.0160], [1.43, -.0060], [1.50, .0080], [1.62, .0170], [1.90, -.0200], [2.35, -.0520], [PI, -.0600]];
 /** Altura do cabelo no azimute a: cúbica monótona, sem passar do ponto nos cantos da costeleta. */
 export function naLinha(L, a) { let i = 0; while (i < L.length - 2 && a > L[i + 1][0]) i++; const d = j => (j < 0 || j > L.length - 2 ? 0 : (L[j + 1][1] - L[j][1]) / (L[j + 1][0] - L[j][0])), inc = j => { const p = d(j - 1), q = d(j); return p * q <= 0 ? 0 : 2 * p * q / (p + q); }, h = L[i + 1][0] - L[i][0], t = lim((a - L[i][0]) / h), t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * L[i][1] + (t3 - 2 * t2 + t) * h * inc(i) + (3 * t2 - 2 * t3) * L[i + 1][1] + (t3 - t2) * h * inc(i + 1); }
 export const TRACOS = {
@@ -29,16 +29,20 @@ function perfil(T, y) { // tabela pré-calculada: largura, frente, trás, quadra
   const L = luts[T.queixo] ||= Array.from({ length: LUT + 1 }, (_, i) => [...tabela(T.perfil, Y0 + (Y1 - Y0) * i / LUT), ...tabela(T.nariz, lim(Y0 + (Y1 - Y0) * i / LUT, T.nariz[0][0], .03))]);
   const f = lim((y - Y0) / (Y1 - Y0)) * LUT, i = min(LUT - 1, f | 0), k = f - i, a = L[i], b = L[i + 1]; return a.map((q, j) => q + (b[j] - q) * k);
 }
-const mandibula = (T, a) => mistura(T.queixo, T.angulo, rampa(.30, 1.35, a)) + .012 * rampa(1.6, 2.6, a);
+/** Linha da mandíbula: reta do queixo até o ângulo embaixo da orelha, sem onda no meio. */
+const mandibula = (T, a) => { const t = lim((1 - cos(min(a, 1.35)) - .03) / .751), k = t * t * (3 - 2 * t); return mistura(T.queixo, T.angulo, mistura(t, k, .35)); };
+/** Onde a pele de baixo do queixo encontra o pescoço: altura, largura, fundo e centro. */
+const COLO = { ela: [-.140, .0457, .0465, -.013], ele: [-.146, .0640, .0600, -.0115] };
 const sinalPot = (v, e) => (v < 0 ? -1 : 1) * abs(v) ** e;
 /** Crânio e rosto sem os traços: a = azimute (0 frente), s = altura paramétrica. */
 function base(T, a, s) {
   const aa = abs(a), yJ = mandibula(T, aa); let y, k = 1;
   if (s < S0) y = yJ; else if (s < S1) y = yJ + (T.testa - yJ) * (s - S0) / (S1 - S0); else { const f = min(1, (s - S1) / (1 - S1)) * PI / 2; y = T.testa + T.topo * sin(f); k = max(0, cos(f)) ** .94; }
-  const [W, F, B, n, h, larg] = perfil(T, min(y, T.testa + .004)), e = 2 / mistura(n, 2.02, rampa(.030, .065, y)), ca = cos(a), sa = sin(a), x = (ca > 0 ? sinalPot(sa, e) : sa) * W, z = ca > 0 ? ca ** e * F : ca * B, d = y - yJ, ro = .017 + (T === TRACOS.ela ? .013 * rampa(.55, 1.25, aa) : 0);
-  if (d < ro) { const inset = ro * (1 - sqrt(max(0, 1 - (1 - d / ro) ** 2))); k *= max(.05, 1 - inset / hypot(x, z)); }
-  if (s >= S0) return [x * k, y, z * k, h, larg];
-  const q = s / S0; return [x * k * q, mistura(T.queixo + .030, yJ, q ** 1.6), mistura(-.004, z * k, q), 0, .01];
+  const [W, F, B, n, h, larg] = perfil(T, min(y, T.testa + .004)), e = 2 / mistura(n, 2.02, rampa(.030, .065, y)), ca = cos(a), sa = sin(a), x = (ca > 0 ? sinalPot(sa, e) : sa) * W, z = ca > 0 ? ca ** e * F : ca * B, d = y - yJ, ro = .015 + (T === TRACOS.ela ? .006 * rampa(.55, 1.25, aa) : 0), [cy, cx, cz, c0] = T === TRACOS.ela ? COLO.ela : COLO.ele, nx = sa * cx, nz = c0 + ca * cz, atras = rampa(.95, 1.75, aa), desce = atras * .97 * rampa(T === TRACOS.ela ? .004 : -.004, yJ, y) ** 1.35; // atrás da orelha não existe borda: o crânio afina e vira nuca
+  if (d < ro) { const inset = ro * (1 - sqrt(max(0, 1 - (1 - d / ro) ** 2))); k *= max(.05, 1 - (1 - atras) * inset / hypot(x, z)); }
+  if (s >= S0) return [mistura(x * k, nx, desce), y, mistura(z * k, nz, desce), h, larg];
+  const q = s / S0, g = 1 - q, ax = mistura(x * k, nx, desce), az = mistura(z * k, nz, desce), m0 = g * g, m1 = 2 * q * g, m2 = q * q, mx = mistura(.16, .30, atras), my = mistura(.80, .55, atras), cy1 = cy + .030 * atras; // embaixo do queixo a pele vai pra trás e desce; atrás ela só escorre pro pescoço
+  return [m0 * nx + m1 * mistura(nx, ax, mx) + m2 * ax, m0 * cy1 + m1 * mistura(cy1, yJ, my) + m2 * yJ, m0 * nz + m1 * mistura(nz, az, mx) + m2 * az, 0, .01];
 }
 /** Relevo dos traços na frente do rosto. semBoca: superfície de apoio dos lábios. */
 function relevo(T, x, y, h, larg, semBoca) {
@@ -78,13 +82,13 @@ const deW = w => PI * (FRENTE * w + (1 - FRENTE) * w ** 3), paraW = a => { let w
 function geoCabeca(tipo, ossos, cy) {
   return unico('cabeca' + tipo, () => {
     const T = TRACOS[tipo], NU = 42, qy = T.queixo, ys = [0, .0012, .0045, .011, .020, .029, .037, .044, .051, .058, .0645, .071, .076, .0800, .0835, .0865, .0895, .0930, .0975, .103, .109, .115, .121, .127, .133, .139, .145, .152, .160, .169].map(d => d + qy).filter(y => y < T.testa - .004);
-    const ss = [0, .02, .045, ...ys.map(y => S0 + (y - qy) / (T.testa - qy) * (S1 - S0)), S1, S1 + .045, S1 + .095, S1 + .15, S1 + .20, 1], NV = ss.length - 1, pos = [], nor = [], uv = [], cor = [], idx = [], si = [], sw = [];
+    const ss = [0, .012, .024, .036, .048, .060, ...ys.map(y => S0 + (y - qy) / (T.testa - qy) * (S1 - S0)), S1, S1 + .045, S1 + .095, S1 + .15, S1 + .20, 1], NV = ss.length - 1, pos = [], nor = [], uv = [], cor = [], idx = [], si = [], sw = [];
     const P = (w, s) => { const p = cabeca(T, deW(w > 1 ? w - 2 : w < -1 ? w + 2 : w), lim(s)); return V(p[0], p[1], p[2]); }, c = new THREE.Color();
     for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
-      const w = i / NU * 2 - 1, s = ss[j], p = P(w, s), e = .004, es = .0045; const du = P(w + e, s).sub(P(w - e, s)), dv = P(w, min(1, s + es)).sub(P(w, max(0, s - es))), n = du.cross(dv); if (j === 0) n.set(0, -1, 0); if (j === NV) n.set(0, 1, 0); n.normalize();
+      const w = i / NU * 2 - 1, s = ss[j], p = P(w, s), e = .004, es = .0045; const du = P(w + e, s).sub(P(w - e, s)), dv = P(w, min(1, s + es)).sub(P(w, max(0, s - es))), n = du.cross(dv); if (j === NV) n.set(0, 1, 0); n.normalize();
       pos.push(p.x, p.y + cy, p.z); nor.push(n.x, n.y, n.z); uv.push(i / NU, s); // sombreado suave da forma
-      const a = deW(w), fr = rampa(0, .5, cos(a)), sob = rampa(.012, -.004, p.y - mandibula(T, abs(a))) * (tipo === 'ela' ? .24 : .34), orb = gauss(abs(p.x) - T.olho.x, .013) * gauss(p.y - T.olho.y - .004, .010) * .24 * fr, nz = gauss(p.x, .012) * gauss(p.y - T.nariz[0][0] - .0005, .0030) * (tipo === 'ela' ? .15 : .28) * fr, dob = gauss(p.x, .016) * gauss(p.y - T.boca.y + .0215, .005) * .12 * fr;
-      c.setRGB(1, 1, 1).multiplyScalar(1 - min(.55, sob + orb + nz + dob)); cor.push(c.r, c.g * (1 - (sob + orb) * .22), c.b * (1 - (sob + orb) * .32)); si.push(ossos.indice.cabeca, 0, 0, 0); sw.push(1, 0, 0, 0);
+      const a = deW(w), fr = rampa(0, .5, cos(a)), sob = rampa(.012, -.006, p.y - mandibula(T, abs(a))) * rampa(0, .045, s) * rampa(1.7, .9, abs(a)) * .15, orb = gauss(abs(p.x) - T.olho.x, .013) * gauss(p.y - T.olho.y - .004, .010) * .24 * fr, nz = gauss(p.x, .012) * gauss(p.y - T.nariz[0][0] - .0005, .0030) * (tipo === 'ela' ? .15 : .28) * fr, dob = gauss(p.x, .016) * gauss(p.y - T.boca.y + .0215, .005) * .12 * fr;
+      c.setRGB(1, 1, 1).multiplyScalar(1 - min(.55, sob + orb + nz + dob)); cor.push(c.r, c.g * (1 - (sob + orb) * .22), c.b * (1 - (sob + orb) * .32)); { const w = s >= S0 ? 1 : (s / S0) ** 1.2; si.push(ossos.indice.cabeca, ossos.indice.pescoco, 0, 0); sw.push(w, 1 - w, 0, 0); } // embaixo ela dobra junto com o pescoço: sem emenda
       if (i < NU && j < NV) { const k = j * (NU + 1) + i; idx.push(k, k + 1, k + NU + 2, k, k + NU + 2, k + NU + 1); }
     }
     const g = new THREE.BufferGeometry(); for (const [n, l, k] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', cor, 3], ['skinWeight', sw, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(l, k)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setIndex(idx); return g;

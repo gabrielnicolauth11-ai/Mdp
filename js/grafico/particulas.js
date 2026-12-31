@@ -12,6 +12,7 @@ const N = 720, TIPOS = {
   respingo: { f: 4, vida: .85, tam: [.12, .34], v: 2.6, sobe: 4.6, g: 9.8, cor: ['#ffffff', '#e4f6ff', '#c3e6f2'], a: .85, junto: 'bruma' },
   bruma:   { f: 0, vida: .75, tam: [.5, 2.1], v: 1.6, sobe: 1.5, g: 2.4, cor: ['#ffffff', '#dff1f8'], a: .34 },
   turbo:   { f: 6, vida: .3, tam: [.5, .12], v: .55, sobe: .5, g: -1, cor: ['#ffb347', '#ff7a2a', '#6fb7ff'], a: 1, luz: 5 },
+  caco:    { f: 1, vida: .8, tam: [.24, .05], v: 4.2, sobe: 4.4, g: 9, cor: ['#7a00ff', '#00a3ff', '#bfe6ff'], a: 1, luz: 6 },
   raiva:   { f: 5, vida: 1.7, tam: [.25, 1.15], v: .35, sobe: 1.1, g: -.15, cor: ['#ffffff'], a: 1, luz: 1 },
 };
 for (const T of Object.values(TIPOS)) T.tons = T.cor.map(c => new THREE.Color(c).multiplyScalar(T.luz || 1)); // cor pronta: ler '#rrggbb' a cada partícula pesa

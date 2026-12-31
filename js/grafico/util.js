@@ -7,15 +7,54 @@ export const U = {
   uNoite: { value: 0 },                          // força das luzes da cidade (0 dia .. 1 noite)
   uSolDir: { value: new THREE.Vector3(0, 1, 0) }, // direção do disco do sol ou da lua
   uSolCor: { value: new THREE.Color(1, 1, 1) },
-  uRuido: { value: null },
+  uRuido: { value: null }, uNeveT: { value: null }, // uNeveT = neve pronta: RG inclinação, B altura, A manchas
   uCeu: { value: null },
   uNevoa: { value: new THREE.Color() },
   uNevoaD: { value: 0.002 },
   uEspelho: { value: null }, uEspelhoB: { value: null }, uMatriz: { value: new THREE.Matrix4() }, uTem: { value: 0 }, // reflexo planar, usado pelo rio e pelo asfalto molhado
   uMolhado: { value: 0 },
+  uNeve: { value: 0 },                           // 0 sem neve .. 1 cidade branca
   uBaixa: { value: 0 },                          // neblina rasteira
   uAltura: { value: 800 },                       // altura do alvo em px, para o tamanho dos pontos
+  uTemp: { value: 0 },                           // tempestade 0..1
+  uJet: { value: new THREE.Vector4(0, 0, 0, 1) }, uJetV: { value: 0 }, // quem corre na água (x, z, rumo) e a velocidade 0..1: esteira
+  uRacha: { value: 0 }, uFendaDir: { value: new THREE.Vector3(0, .24, -.97) }, // fenda no céu: força e direção vista da câmera
+  uFlash: { value: new THREE.Color(0, 0, 0) },   // clarão do raio e do estalo
+  uApagao: { value: 0 },                         // 0 cidade acesa .. 1 toda apagada, de leste para oeste
+  uLab: { value: new THREE.Color(0, 0, 0) },     // luz do laboratório do canal neste instante
 };
+export const LAB = new THREE.Vector3(-250, 3.4, -311);
+
+// Clima para TODO material padrão, sem mexer em nenhum deles: os três vetores são os mesmos objetos em todos os programas.
+// CLIMA tinge a luz do céu; LUZF/DIRF somam uma luz que vem de cima (fenda, raio, estalo). Parado, custa duas contas por ponto.
+export const CLIMA = new Float32Array([1, 1, 1]), LUZF = new Float32Array(3), DIRF = new Float32Array([0, 1, 0]);
+for (const n of ['standard', 'physical']) Object.assign(THREE.ShaderLib[n].uniforms, { uClima: { value: CLIMA }, uLuzF: { value: LUZF }, uDirF: { value: DIRF } });
+THREE.ShaderChunk.envmap_physical_pars_fragment = 'uniform vec3 uClima,uLuzF,uDirF;\n' + THREE.ShaderChunk.envmap_physical_pars_fragment
+  .replace('return PI * envMapColor.rgb * envMapIntensity;', 'return (PI*envMapColor.rgb*uClima+uLuzF*(.4+.6*max(dot(worldNormal,uDirF),0.)))*envMapIntensity;')
+  .replace('return envMapColor.rgb * envMapIntensity;', 'return (envMapColor.rgb*uClima+uLuzF*.35*pow(max(dot(reflectVec,uDirF),0.),6.))*envMapIntensity;');
+
+// Apagão: cada quarteirão (80 m) tem a sua hora de cair. A mesma conta existe aqui em JS, para as lâmpadas de verdade.
+export const GLSL_ACESO = /* glsl */`
+uniform float uApagao;
+float aceso(vec3 p){if(uApagao<=0.)return 1.;vec2 c=vec2(clamp(floor(p.x/80.),-4.,3.),floor((p.z+40.)/80.));float T=.90*(3.-c.x)/7.+.06*fract(sin(dot(c,vec2(12.98,78.23)))*437.5);return 1.-smoothstep(T,T+.03,uApagao);}`;
+export function aceso(x, z) { const k = U.uApagao.value; if (k <= 0) return 1; const c = Math.max(-4, Math.min(3, Math.floor(x / 80))), d = Math.floor((z + 40) / 80), h = Math.sin(c * 12.98 + d * 78.23) * 437.5, T = .90 * (3 - c) / 7 + .06 * (h - Math.floor(h)); return 1 - THREE.MathUtils.smoothstep(k, T, T + .03); }
+// Luz do laboratório que bate em barranco, folha e madeira
+const GLSL_LAB = `uniform vec3 uLab;vec3 luzLab(vec3 p){vec3 q=p-vec3(${LAB.x.toFixed(1)},${LAB.y.toFixed(1)},${LAB.z.toFixed(1)});return uLab*exp(-dot(q,q)*.0042);}`;
+
+// Alvo HDR de 4 bytes por ponto (R11F_G11F_B10F, sem alfa), metade da memória do RGBA16F. Se o aparelho não deixar desenhar nele, volta sozinho para o RGBA16F.
+let leve = null;
+export function hdrLeve(renderer) {
+  if (!leve && !renderer) return { type: THREE.HalfFloatType };
+  if (!leve) { leve = { type: THREE.HalfFloatType };
+    try { const gl = renderer.getContext(), t = gl.createTexture(), f = gl.createFramebuffer(), tA = gl.getParameter(gl.TEXTURE_BINDING_2D), fA = gl.getParameter(gl.FRAMEBUFFER_BINDING); gl.getExtension('EXT_color_buffer_float'); while (gl.getError()) { /* limpa erros velhos */ if (gl.isContextLost()) break; }
+      gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R11F_G11F_B10F, 4, 4, 0, gl.RGB, gl.HALF_FLOAT, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE && !gl.getError(); gl.bindFramebuffer(gl.FRAMEBUFFER, fA); gl.bindTexture(gl.TEXTURE_2D, tA); gl.deleteFramebuffer(f); gl.deleteTexture(t);
+      if (ok) leve = { type: THREE.HalfFloatType, format: 'RGB', internalFormat: 'R11F_G11F_B10F' }; } catch { /* fica no RGBA16F */ } }
+  return leve;
+}
+
+/** Avisa a placa que a profundidade deste alvo não será lida depois: ela nem chega a ser copiada para a memória. */
+const PROF = []; export function soltaProf(renderer, rt) { const gl = renderer.getContext(), era = renderer.getRenderTarget(); if (!rt || !gl.invalidateFramebuffer) return; PROF[0] = gl.DEPTH_ATTACHMENT; renderer.setRenderTarget(rt); gl.invalidateFramebuffer(gl.FRAMEBUFFER, PROF); renderer.setRenderTarget(era); }
 
 export function sorteio(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 export const ESPELHAVEL = 1; // camada que entra no reflexo do rio
@@ -110,6 +149,21 @@ export function moldeSombra(renderer, cena, malhas, lado = 170, minimo = .09) {
   return moldes;
 }
 
+// Neve: gruda no que olha pra cima, falha em manchas, e fica rala onde o pneu passa
+const NEVE = /* glsl */`
+if(uNeve>0.){float cimaN=abs(normalize(cross(dFdx(vMundo),dFdy(vMundo))).y);if(cimaN>.55){vec3 vN=cameraPosition-vMundo;float dN=length(vN);
+  // relevo: a altura empurra a leitura na direção do olho (uma leitura a mais, e a neve ganha fundo)
+  vec4 gN=texture2D(uNeveT,vMundo.xz*.027);vec2 pN=vMundo.xz*.16;float hN=texture2D(uNeveT,pN).b;pN+=vN.xz/max(abs(vN.y),dN*.3)*(hN-.55)*.026*(1.-smoothstep(9.,22.,dN));vec4 tN=texture2D(uNeveT,pN);
+  float ex=abs(mod(vMundo.x+40.,80.)-40.),ez=abs(mod(vMundo.z+160.,80.)-40.),viaN=min(ex,ez),naP=1.-smoothstep(.1,.4,vMundo.y),pistaN=(1.-smoothstep(5.,7.2,viaN))*naP;
+  float uT=abs(viaN-3.1),sulco=1.-smoothstep(.5,1.25,uT),trilhaN=pistaN*(sulco*.62+.14);
+  float nv=uNeve*smoothstep(.55,.86,cimaN)*smoothstep(.0,.30,gN.a*.5+tN.b*.4+tN.a*.14-trilhaN*.5+.12);
+  float beirada=sulco*(1.-sulco)*4.*pistaN;vec2 eixo=ex<ez?vec2(sign(mod(vMundo.x+40.,80.)-40.),0.):vec2(0.,sign(mod(vMundo.z+160.,80.)-40.));
+  nvN=(tN.rg*2.-1.)*(1.-smoothstep(24.,60.,dN)*.7)*.62+(gN.rg*2.-1.)*.42+eixo*sign(viaN-3.1)*beirada*-.34;
+  // o fundo do relevo guarda o azul do céu; a crista fica branca
+  diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.50,.57,.92),vec3(.93,.95,1.),smoothstep(.18,.78,tN.b*.7+gN.b*.3))*(1.-.10*sulco*pistaN),nv*.95);nvG=nv;}}`;
+// Relevo fofo e brilho de cristal
+const NEVE_N = 'if(nvG>.05)normal=normalize(normal+(viewMatrix*vec4(nvN.x,0.,nvN.y,0.)).xyz*nvG);\n';
+const NEVE_B = 'if(nvG>.05){float dB=length(cameraPosition-vMundo),lB=nvG*(1.-smoothstep(5.,17.,dB));if(lB>.01){vec2 cB=floor(vMundo.xz*46.);float hB=fract(sin(dot(cB,vec2(12.98,78.23)))*43758.5),oB=fract(hB*7.13+dot(normalize(cameraPosition-vMundo),vec3(3.1,5.7,4.3)));totalEmissiveRadiance+=vec3(.7,.82,1.)*step(.985,hB)*smoothstep(.86,1.,oB)*lB*1.5;}}\n';
 // Escurece o pé de tudo (AO assado) e devolve a posição de mundo ao fragment shader.
 export function comMundo(mat, { ao = 0, vert = '', cab = '', cor = '', emissao = '', rug = '', normal = '' , vcab = '', uniforms = {}, teto = 2.5 } = {}) {
   mat.onBeforeCompile = s => {
@@ -120,12 +174,12 @@ export function comMundo(mat, { ao = 0, vert = '', cab = '', cor = '', emissao =
 mW=instanceMatrix*mW;
 #endif
 vMundo=(modelMatrix*mW).xyz;\n#include <project_vertex>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMundo;uniform float uTempo,uNoite;uniform sampler2D uRuido;uniform vec3 uSolDir,uSolCor;${cab}`)
-      .replace('#include <color_fragment>', (cor.includes('SEMCOR') ? '' : '#include <color_fragment>\n') + cor + (ao ? `\ndiffuseColor.rgb*=mix(${(1 - ao).toFixed(2)},1.,smoothstep(-.1,3.2,vMundo.y));` : ''))
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rug)
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + normal)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMundo;uniform float uTempo,uNoite;uniform sampler2D uRuido;uniform vec3 uSolDir,uSolCor;uniform float uNeve;uniform sampler2D uNeveT;float nvG=0.;vec2 nvN=vec2(0.);\n#define SO_DE_FRENTE\n${GLSL_ACESO}${GLSL_LAB}${cab}`)
+      .replace('#include <color_fragment>', (cor.includes('SEMCOR') ? '' : '#include <color_fragment>\n') + cor + (ao ? `\ndiffuseColor.rgb*=mix(${(1 - ao).toFixed(2)},1.,smoothstep(-.1,3.2,vMundo.y));` : '') + (mat.isMeshStandardMaterial && !mat.transparent ? NEVE : ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rug + (mat.isMeshStandardMaterial && !mat.transparent ? '\nroughnessFactor=mix(roughnessFactor,.82,nvG);' : ''))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + normal + (mat.isMeshStandardMaterial && !mat.transparent ? NEVE_N : ''))
       .replace('#include <aomap_fragment>', `reflectedLight.directSpecular/=1.+max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.b)/${teto.toFixed(2)};\n#include <aomap_fragment>`) // farol de frente não estoura no molhado
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emissao);
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + emissao + (mat.isMeshStandardMaterial && !mat.transparent ? NEVE_B : ''));
   };
   const chave = [ao, vert, cab, cor, emissao, rug, normal, vcab, teto].join('|');
   mat.customProgramCacheKey = () => chave;

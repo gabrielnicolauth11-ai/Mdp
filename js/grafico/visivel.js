@@ -4,7 +4,7 @@
 //     Só some o que está coberto em TODAS as colunas que ocupa; na dúvida, desenha.
 //  3. Distância: malhas simples para longe, sombra e espelho, com folga entre ligar e desligar para não piscar.
 import * as THREE from 'three';
-import { ESPELHAVEL } from './util.js';
+import { ESPELHAVEL, soltaProf } from './util.js';
 
 // ---------- horizonte ----------
 const NC = 720, PASSO = Math.PI * 2 / NC, KO = 10, COS = new Float64Array(NC + 1), SEN = new Float64Array(NC + 1);
@@ -173,7 +173,7 @@ let olhoX = 0, olhoZ = 0; const grupos = [], extras = [], cx3 = new THREE.Box3()
 const LONGE_G = 42; let fila = [];
 /** Refaz a lista de grupos da cena. Chamado de tempos em tempos; barato. */
 export function confereGrupos(cena) {
-  grupos.length = 0; for (const g of cena.children) { if (!g.isGroup) continue; let v = g.userData.vis; if (!v) v = g.userData.vis = { g, m: [], raio: 0, alto: 0, baixo: 0, luz: false, longe: false, era: false, geo: [] };
+  grupos.length = 0; for (const g of cena.children) { if (!g.isGroup || g.userData.inteiro) continue; /* inteiro: espalhado pelo mapa, a posição do grupo não diz nada */ let v = g.userData.vis; if (!v) v = g.userData.vis = { g, m: [], raio: 0, alto: 0, baixo: 0, luz: false, longe: false, era: false, geo: [] };
     v.m.length = 0; v.luz = false; v.raio = 1; v.alto = 1; v.baixo = -.5; g.updateWorldMatrix(true, false); mInv.copy(g.matrixWorld).invert(); let solto = false; const e = g.matrixWorld.getMaxScaleOnAxis();
     g.traverse(m => { if (m.isLight) v.luz = true; if (m.isPoints || m.isInstancedMesh || m.isSprite) solto = true; if (!m.isMesh) return; v.m.push(m); const q = m.geometry; if (!q.boundingBox) q.computeBoundingBox(); cx3.copy(q.boundingBox).applyMatrix4(mR.multiplyMatrices(mInv, m.matrixWorld)); if (cx3.isEmpty()) return; v.raio = Math.max(v.raio, Math.hypot(Math.max(-cx3.min.x, cx3.max.x), Math.max(-cx3.min.z, cx3.max.z))); v.alto = Math.max(v.alto, cx3.max.y); v.baixo = Math.min(v.baixo, cx3.min.y);
       if (!m.isInstancedMesh && !m.material.transparent && !simples.has(q) && (q.index || q.attributes.position).count > 1200) fila.push(m); });
@@ -196,9 +196,10 @@ export function poeTampas(mapa) {
 
 /** Liga os cortes aos passes de desenho da cena. */
 export function ligaCortes(renderer, cena, camera) {
+  const api = { liga(v, s = v) { ligado = v; comSimples = s; }, get ligado() { return ligado; }, fatias, copias, grupos, soRio: false };
   let quadro = 0, molde = null; const um = [null], S = renderer.shadowMap, antes = S.render;
   const passe = modo => { for (const f of fatias) if (!f.sombra) f.escolhe(modo); for (const c of copias) c.escolhe(modo); for (const e of extras) e.passe(modo);
-    for (const v of grupos) { v.era = v.g.visible; if (!v.era) continue; if (!v.luz && !testaG(v, ve)) { v.g.visible = false; continue; } if (modo === 1) { if (ligado) troca(v); continue; }
+    for (const v of grupos) { v.era = v.g.visible; if (!v.era) continue; if (api.soRio && !v.luz && v.g.position.z > -128) { v.g.visible = false; continue; } if (!v.luz && !testaG(v, ve)) { v.g.visible = false; continue; } if (modo === 1) { if (ligado) troca(v); continue; }
       const d = Math.hypot(v.g.position.x - olhoX, v.g.position.z - olhoZ); v.longe = v.longe ? d > LONGE_G - 3 : d > LONGE_G + 3; if (v.longe && ligado) troca(v); } };
   cena.onBeforeRender = (r, c, cam) => { if (quadro < 2 && cam === camera) quadro++; const guarda = ligado; if (quadro < 2) ligado = false; // o primeiro quadro desenha tudo, para nada subir à placa no meio do jogo
     if (cam === camera || cam.layers.mask === 1 << ESPELHAVEL) { olhoX = cam.position.x; olhoZ = cam.position.z; mira(cam); passe(cam === camera ? 0 : 1); } ligado = guarda; };
@@ -208,10 +209,10 @@ export function ligaCortes(renderer, cena, camera) {
     if (c !== cena) return antes.call(S, luzes, c, cam); if (S.autoUpdate === false && S.needsUpdate === false) return;
     const guarda = ligado, vis = guardaV; if (quadro < 2 || cam !== camera) ligado = false; for (let i = 0; i < grupos.length; i++) vis[i] = grupos[i].g.visible;
     for (const l of luzes) { const s = l.shadow; if (s.autoUpdate === false && !s.needsUpdate) continue; if (s.map === null) s.camera.updateProjectionMatrix(); miraLuz(l); const md = luzSol ? 2 : 3; molde.malha.visible = true; molde.escolhe(md); for (const q of copias) { q.some(luzSol ? q.som2 : q.som); q.escolhe(md); } for (const e of extras) e.passe(md);
-      for (const v of grupos) { if (!v.era) continue; const t = testaG(v, projeta); v.g.visible = t; if (t && !v.trocado && ligado) { troca(v); v.sombraT = true; } }
-      um[0] = l; S.needsUpdate = true; antes.call(S, um, c, cam); for (const v of grupos) if (v.sombraT) { destroca(v); v.sombraT = false; } }
+      for (const v of grupos) { if (!v.era) continue; const t = !(api.soRio && v.g.position.z > -128) && testaG(v, projeta); v.g.visible = t; if (t && !v.trocado && ligado) { troca(v); v.sombraT = true; } }
+      um[0] = l; S.needsUpdate = true; antes.call(S, um, c, cam); soltaProf(renderer, s.map); for (const v of grupos) if (v.sombraT) { destroca(v); v.sombraT = false; } }
     molde.malha.visible = false; for (const q of copias) { q.some(q.som); q.some(q.som2); } for (const e of extras) e.semSombra?.(); for (let i = 0; i < grupos.length; i++) grupos[i].g.visible = vis[i]; S.needsUpdate = false; ligado = guarda;
   };
-  return { liga(v, s = v) { ligado = v; comSimples = s; }, get ligado() { return ligado; }, fatias, copias, grupos };
+  return api;
 }
 const guardaV = [];

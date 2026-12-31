@@ -34,16 +34,38 @@ export function ruido() {
   for (let i = 0; i < 65536; i++) { d[i * 4] = campoA[i] * 255; d[i * 4 + 1] = campoB[i] * 255; d[i * 4 + 2] = campoC[i] * 255; d[i * 4 + 3] = 255; }
   const t = new THREE.DataTexture(d, 256, 256); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
+// Ruído de gradiente que emenda (hash inteiro e contas do FastNoise Lite, de Jordan Peck, licença MIT: aviso em LICENCAS.txt), com fBm e o domínio torcido.
+const GX = new Float32Array(256), GY = new Float32Array(256); for (let i = 0; i < 256; i++) { GX[i] = Math.cos(i / 128 * Math.PI); GY[i] = Math.sin(i / 128 * Math.PI); }
+const sorte = (x, y, s) => { let h = Math.imul(s ^ Math.imul(x, 501125321) ^ Math.imul(y, 1136930381), 0x27d4eb2d); h ^= h >> 15; return h & 255; };
+function grad2(x, y, per, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), a = x - xi, b = y - yi, u = a * a * a * (a * (a * 6 - 15) + 10), v = b * b * b * (b * (b * 6 - 15) + 10), x0 = ((xi % per) + per) % per, y0 = ((yi % per) + per) % per, x1 = (x0 + 1) % per, y1 = (y0 + 1) % per;
+  const p = sorte(x0, y0, s), q = sorte(x1, y0, s), r = sorte(x0, y1, s), t = sorte(x1, y1, s), A = GX[p] * a + GY[p] * b, B = GX[q] * (a - 1) + GY[q] * b, C = GX[r] * a + GY[r] * (b - 1), D = GX[t] * (a - 1) + GY[t] * (b - 1);
+  const c = A + (B - A) * u; return c + (C + (D - C) * u - c) * v;
+}
+/** fBm de n x n entre 0 e 1, torcido por outro ruído mais lento. */
+function torcido(n, freq, oit, torce, s) {
+  const f = new Float32Array(n * n); let mi = 9, ma = -9;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, wx = grad2(u * 3, v * 3, 3, s + 11) * torce, wy = grad2(u * 3, v * 3, 3, s + 12) * torce; let t = 0, a = 1, q = freq; for (let o = 0; o < oit; o++) { t += a * grad2((u + wx) * q, (v + wy) * q, q, s + o); a *= .5; q *= 2; } f[y * n + x] = t; if (t < mi) mi = t; if (t > ma) ma = t; }
+  for (let i = 0; i < f.length; i++) f[i] = (f[i] - mi) / (ma - mi); return f;
+}
+/** Neve pronta: RG inclinação, B altura, A manchas. Uma leitura no jogo faz o serviço de cinco. */
+export function neveT() {
+  const n = 256, h = torcido(n, 6, 5, .07, 71), m = torcido(n, 3, 4, .10, 83), d = new Uint8Array(n * n * 4), g = v => Math.max(0, Math.min(255, 127.5 + v * 127.5));
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, X = y * n, a = X + (x + n - 1) % n, b = X + (x + 1) % n, c = ((y + n - 1) % n) * n + x, e = ((y + 1) % n) * n + x; d[i * 4] = g((h[a] - h[b]) * 5.5); d[i * 4 + 1] = g((h[c] - h[e]) * 5.5); d[i * 4 + 2] = h[i] * 255; d[i * 4 + 3] = m[i] * 255; }
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
 // Canvas cinza de granulação para sujar as superfícies
 function sujeira(f, a, b) { const c = tela(256), x = c.getContext('2d'), im = x.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const v = (a + (b - a) * f[i]) * 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); return c; }
-const SUJO = sujeira(campoA, .55, 1.25), GRAO = sujeira(campoC, .5, 1.3);
+const SUJO = sujeira(torcido(256, 4, 5, .12, 29), .5, 1.22), GRAO = sujeira(campoC, .5, 1.3);
 
-export function normalDe(c, forca = 2) {
-  const n = c.width, m = c.height, s = c.getContext('2d').getImageData(0, 0, n, m).data, o = tela(n, m), x = o.getContext('2d'), im = x.createImageData(n, m), d = im.data;
+export function normalDe(c, forca = 2, vao = null) { // vao: canvas de cor que recebe a sombra dos vãos e o gasto das quinas, tirados da mesma altura
+  const n = c.width, m = c.height, vc = vao && tela(n, m), vx = vc && vc.getContext('2d'), vi = vc && vx.createImageData(n, m), s = c.getContext('2d').getImageData(0, 0, n, m).data, o = tela(n, m), x = o.getContext('2d'), im = x.createImageData(n, m), d = im.data;
   for (let y = 0; y < m; y++) { const ya = ((y + m - 1) % m) * n, yb = ((y + 1) % m) * n;
     for (let i = 0; i < n; i++) { const xa = (i + n - 1) % n, xb = (i + 1) % n, l = y * n;
       const nx = (s[(l + xa) * 4] - s[(l + xb) * 4]) / 255 * forca, ny = (s[(yb + i) * 4] - s[(ya + i) * 4]) / 255 * forca, k = 1 / Math.sqrt(nx * nx + ny * ny + 1), j = (l + i) * 4;
-      d[j] = (nx * k * .5 + .5) * 255; d[j + 1] = (ny * k * .5 + .5) * 255; d[j + 2] = (k * .5 + .5) * 255; d[j + 3] = 255; } }
+      d[j] = (nx * k * .5 + .5) * 255; d[j + 1] = (ny * k * .5 + .5) * 255; d[j + 2] = (k * .5 + .5) * 255; d[j + 3] = 255;
+      if (vi) { const q = (o2, r2) => s[(((y + r2 + m) % m) * n + (i + o2 + n) % n) * 4], f = ((q(-3, 0) + q(3, 0) + q(0, -3) + q(0, 3)) * .15 + (q(-7, -7) + q(7, -7) + q(-7, 7) + q(7, 7)) * .1 - s[j]) / 255, e = f > 0 ? Math.max(.5, 1 - f * 1.5) : Math.min(1, .97 - f * .3); vi.data[j] = e * 252; vi.data[j + 1] = e * 250; vi.data[j + 2] = 255 * Math.min(1, e + .05); vi.data[j + 3] = 255; } } }
+  if (vi) { vx.putImageData(vi, 0, 0); const z = vao.getContext('2d'); z.save(); z.setTransform(1, 0, 0, 1, 0, 0); z.globalCompositeOperation = 'multiply'; z.drawImage(vc, 0, 0, vao.width, vao.height); z.restore(); }
   x.putImageData(im, 0, 0); return o;
 }
 
@@ -60,7 +82,7 @@ class Folha {
   }
   grad(x, y, w, h, c0, c1, horiz) { const g = this.xc.createLinearGradient(x, y, horiz ? x + w : x, horiz ? y : y + h); g.addColorStop(0, c0); g.addColorStop(1, c1); this.xc.fillStyle = g; this.xc.fillRect(x, y, w, h); }
   suja(ctx, img, modo, alfa, esc = 1) { ctx.save(); ctx.globalCompositeOperation = modo; ctx.globalAlpha = alfa; const p = ctx.createPattern(img, 'repeat'); p.setTransform(new DOMMatrix().scale(esc)); ctx.fillStyle = p; ctx.fillRect(0, 0, this.w, this.h); ctx.restore(); }
-  mapas(forca = 2) { return { map: textura(this.c), normalMap: textura(normalDe(this.a, forca), { cor: false }), roughnessMap: textura(this.o, { cor: false }) }; }
+  mapas(forca = 2) { const relevo = normalDe(this.a, forca, this.c); return { map: textura(this.c), normalMap: textura(relevo, { cor: false }), roughnessMap: textura(this.o, { cor: false }) }; }
 }
 
 function vidro(f, x, y, w, h, tom = 0) {

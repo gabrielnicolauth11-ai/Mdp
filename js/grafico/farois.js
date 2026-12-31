@@ -14,7 +14,15 @@ export function remendaLuzes() {
     float lob=exp(-(x-.17)*(x-.17)*22.676)+exp(-(x+.17)*(x+.17)*22.676);
     float corte=mix(.07,1.,(1.-smoothstep(-.015,.05,y-.03*smoothstep(-.02,.1,-x))));
     return (lob*.95+.34*exp(-x*x*1.5))*corte*mix(.035,1.,exp(min(y,0.)*4.6)); }
-  void getSpotLightInfo(`).replace('if ( spotAttenuation > 0.0 ) {', 'if(spotLight.coneCos>.5&&spotAttenuation>0.){float alt=dot(geometryPosition-viewMatrix[3].xyz,viewMatrix[1].xyz);spotAttenuation*=facho(-light.direction,-spotLight.direction)*mix(1.,.085*clamp(length(lVector)/7.,.3,1.),smoothstep(.07,.3,alt));}\n\t\tif ( spotAttenuation > 0.0 ) {');
+  void getSpotLightInfo(`).replace('if ( spotAttenuation > 0.0 ) {', 'if(spotLight.color.r<=0.)spotAttenuation=0.;if(spotLight.coneCos>.5&&spotAttenuation>0.){float alt=dot(geometryPosition-viewMatrix[3].xyz,viewMatrix[1].xyz);spotAttenuation*=facho(-light.direction,-spotLight.direction)*mix(1.,.085*clamp(length(lVector)/7.,.3,1.),smoothstep(.07,.3,alt));}\n\t\tif ( spotAttenuation > 0.0 ) {');
+  // Luz apagada, fora do alcance ou batendo por trás não paga conta de brilho nem leitura de sombra (o resultado já era zero).
+  // Só quem define SO_DE_FRENTE (a cidade) corta pelas costas: a pele do modo Máximo deixa a luz atravessar.
+  C.lights_pars_begin = `#if defined( SO_DE_FRENTE ) && !defined( USE_CLEARCOAT )
+    #define LUZ_VALE(L,N) (L.visible&&dot(N,L.direction)>0.)
+  #else
+    #define LUZ_VALE(L,N) (L.visible)
+  #endif\n` + C.lights_pars_begin;
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(/(#if defined\( USE_SHADOWMAP \) && \( UNROLLED_LOOP_INDEX < NUM_\w+_LIGHT_SHADOWS \)[\s\S]*?)(RE_Direct\( directLight,[^;]*;)/g, 'if(LUZ_VALE(directLight,geometryNormal)){\n\t\t$1$2\n\t\t}');
   // trava: nenhum material pode gravar NaN/infinito no alvo HDR (na GPU da Apple um pixel assim vira um borrão branco no bloom)
   C.opaque_fragment = 'outgoingLight=vec3(outgoingLight.r>0.?min(outgoingLight.r,120.):0.,outgoingLight.g>0.?min(outgoingLight.g,120.):0.,outgoingLight.b>0.?min(outgoingLight.b,120.):0.);\n' + C.opaque_fragment;
   C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('float shadow = 1.0;', 'float shadow = 1.0; if(shadowRadius<0.)return 1.;');
@@ -25,15 +33,19 @@ export function criarFarois(cena, colisores) {
   const luz = new THREE.SpotLight(COR, 0, 62, .95, .35, 1.15); luz.castShadow = !CELULAR; luz.shadow.mapSize.set(1024, 1024); luz.shadow.camera.near = .5; luz.shadow.bias = -.0012; luz.shadow.normalBias = .03; luz.shadow.autoUpdate = false; luz.shadow.radius = -1; cena.add(luz, luz.target); luz.layers.enable(ESPELHAVEL);
 
   // ---------- feixe volumétrico do carro dela ----------
-  const LX = 8, LY = 3.6, LZ = 30, un = { ...U, uCam: { value: new THREE.Vector3() }, uSep: { value: .6 }, uAl: { value: .65 }, uF: { value: new THREE.Vector2() }, uAlc: { value: new THREE.Vector3(30, 30, 30) }, uN: { value: 14 }, uDens: { value: 1 } };
-  const frag = /* glsl */`varying vec3 vP;uniform vec3 uCam,uAlc;uniform float uSep,uAl,uTempo,uDens;uniform vec2 uF;uniform int uN;uniform sampler2D uRuido;uniform mat4 modelMatrix;
+  const LX = 8, LY = 3.6, LZ = 30, un = { ...U, uCam: { value: new THREE.Vector3() }, uSep: { value: .6 }, uAl: { value: .65 }, uF: { value: new THREE.Vector2() }, uAlc: { value: new THREE.Vector3(30, 30, 30) }, uN: { value: 14 }, uFim: { value: 30 }, uDens: { value: 1 } };
+  // A cunha onde a luz chega (o resto da caixa era marchado à toa); os passos ficam só ali dentro, e o número segue o comprimento do trecho.
+  const PM = 14, frag = /* glsl */`#define PASSOS_M 1.
+varying vec3 vP;uniform vec3 uCam,uAlc;uniform float uSep,uAl,uTempo,uDens,uFim;uniform vec2 uF;uniform int uN;uniform sampler2D uRuido;uniform mat4 modelMatrix;
     float lamp(vec3 p,float x){vec3 q=p-vec3(x,uAl,0.);float z=max(q.z,0.),r=.11+z*.135,ry=.09+z*.07;q.x-=sign(x)*z*.035;q.y+=z*.012;
       float a=exp(-(q.x*q.x/(r*r)+q.y*q.y/(ry*ry))*1.25);return a*(1./(.95+z*.17)+.03)*smoothstep(-.05,.3,q.z);}
-    void main(){vec3 rd=normalize(vP-uCam),inv=1./(rd+1e-5),lo=vec3(${-LX}.,0.02,0.),hi=vec3(${LX}.,${LY},${LZ}.);
-      vec3 a=(lo-uCam)*inv,b=(hi-uCam)*inv,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.25)),t1=min(mx.x,min(mx.y,mx.z));if(t1<=t0)discard;
-      float n=float(uN),dt=(t1-t0)/n,j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.;
-      // passos mais juntos perto das lâmpadas
-      for(int i=0;i<${MAXIMO ? 28 : 16};i++){if(i>=uN)break;float t=t0+(float(i)+j)*dt;vec3 p=uCam+rd*t;
+    // recorta o raio por um plano: só marcha dentro da cunha em que existe luz
+    void corta(float n,float d,inout float t0,inout float t1){if(abs(d)<1e-5){if(n<0.)t1=-1.;return;}float t=n/d;if(d>0.)t1=min(t1,t);else t0=max(t0,t);}
+    void main(){vec3 rd=normalize(vP-uCam),inv=1./(rd+1e-5),lo=vec3(${-LX}.,0.02,0.),hi=vec3(${LX}.,${LY},uFim);
+      vec3 a=(lo-uCam)*inv,b=(hi-uCam)*inv,mn=min(a,b),mx=max(a,b);float t0=max(max(mn.x,mn.y),max(mn.z,.25)),t1=min(mx.x,min(mx.y,mx.z));
+      float ab=uSep+.26+.29*uCam.z,cb=rd.z*.29;corta(ab-uCam.x,rd.x-cb,t0,t1);corta(ab+uCam.x,-rd.x-cb,t0,t1);corta(uAl+.2+.128*uCam.z-uCam.y,rd.y-.128*rd.z,t0,t1);if(t1<=t0)discard;
+      float n=clamp(ceil((t1-t0)*PASSOS_M),4.,float(uN)),dt=(t1-t0)/n,j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))),s=0.;
+      for(int i=0;i<${MAXIMO ? PM : 16};i++){if(float(i)>=n)break;float t=t0+(float(i)+j)*dt;vec3 p=uCam+rd*t;
         float k=clamp(p.x/max(p.z*.32,.6),-1.,1.),lim=k<0.?mix(uAlc.y,uAlc.x,-k):mix(uAlc.y,uAlc.z,k);
         float d=lamp(p,-uSep)*uF.x+lamp(p,uSep)*uF.y;if(d<.002)continue;
         vec3 w=(modelMatrix*vec4(p,1.)).xyz;float r1=texture2D(uRuido,vec2(w.x*.075+w.y*.06+uTempo*.018,w.z*.075-w.y*.11-uTempo*.011)).r,r2=texture2D(uRuido,vec2(w.x*.31-uTempo*.05,w.z*.31+w.y*.42)).g;
@@ -42,7 +54,7 @@ export function criarFarois(cena, colisores) {
       // poeira espalha a luz para a frente: contra a câmera brilha muito mais
       float fase=.27+.5*pow(max(-rd.z,0.),4.);
       float v=1.-exp(-s*dt*uDens*fase*.55);gl_FragColor=vec4(vec3(1.,.80,.52)*v*mix(.62,.34,smoothstep(.2,.95,-rd.z)),1.);}`;
-  const geo = new THREE.BoxGeometry(LX * 2, LY, LZ).translate(0, LY / 2, LZ / 2), vert = 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+  const geo = new THREE.BoxGeometry(2, 1, 1, 1, 1, 10).translate(0, .5, .5), vert = `varying vec3 vP;uniform float uSep,uAl,uFim;void main(){float z=position.z*uFim;vP=vec3(position.x*min(${LX}.,uSep+.26+.29*z),position.y*min(${LY},uAl+.2+.128*z),z);gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.);}`;
   const mat = lado => new THREE.ShaderMaterial({ uniforms: un, vertexShader: vert, fragmentShader: frag.replace('uniform mat4 modelMatrix;', 'uniform mat4 uMundo;').replace('modelMatrix*', 'uMundo*'), transparent: true, depthWrite: false, depthTest: lado === THREE.FrontSide, side: lado, blending: THREE.AdditiveBlending });
   un.uMundo = { value: new THREE.Matrix4() };
   const fora = new THREE.Mesh(geo, mat(THREE.FrontSide)), dentro = new THREE.Mesh(geo, mat(THREE.BackSide)); [fora, dentro].forEach(m => { m.renderOrder = 6; m.frustumCulled = false; m.visible = false; cena.add(m); });
@@ -74,7 +86,7 @@ export function criarFarois(cena, colisores) {
 
   return {
     luz,
-    qualidade(q) { un.uN.value = MAXIMO ? 28 : CELULAR ? [5, 8, 8][q] : [7, 12, 16][q]; const s = q === 2; luz.shadow.radius = s ? 1 : -1; },
+    qualidade(q) { un.uN.value = MAXIMO ? PM : CELULAR ? [5, 8, 8][q] : [7, 12, 16][q]; const s = q === 2; luz.shadow.radius = s ? 1 : -1; },
     clima(d) { un.uDens.value = d; },
     farois(lista) { lampadas = lista || []; },
     transito(lista) {
@@ -95,7 +107,7 @@ export function criarFarois(cena, colisores) {
       T.position.set(mx - dx * 2.15, 0, mz - dz * 2.15); T.rotation.y = Math.atan2(dx, dz); T.scale.y = .5; T.updateMatrix(); T.scale.y = 1; chao.setMatrixAt(nT, T.matrix); chao.count = nT + 1; chao.instanceMatrix.needsUpdate = true;
       un.uCam.value.copy(camera.position).applyMatrix4(inv.copy(M).invert()); un.uSep.value = Math.hypot(a.x - B.x, a.z - B.z) / 2; un.uAl.value = y;
       const lado = (a.x - mx) * dz - (a.z - mz) * dx > 0; un.uF.value.set(lado ? B.forca ?? 1 : a.forca ?? 1, lado ? a.forca ?? 1 : B.forca ?? 1);
-      const g = (s) => { const X = dx + s * .3 * dz, Z = dz - s * .3 * dx, k = Math.hypot(X, Z); return alcance(mx, mz, X / k, Z / k) / k; }; un.uAlc.value.set(g(-1), g(0), g(1));
+      const g = (s) => { const X = dx + s * .3 * dz, Z = dz - s * .3 * dx, k = Math.hypot(X, Z); return alcance(mx, mz, X / k, Z / k) / k; }; un.uAlc.value.set(g(-1), g(0), g(1)); un.uFim.value = Math.max(.3, Math.min(LZ, Math.max(un.uAlc.value.x, un.uAlc.value.y, un.uAlc.value.z)));
       const q = un.uCam.value, D0 = .3, in_ = Math.abs(q.x) < LX + D0 && q.y < LY + D0 && q.z > -D0 && q.z < LZ + D0; (in_ ? dentro : fora).visible = true;
     },
   };

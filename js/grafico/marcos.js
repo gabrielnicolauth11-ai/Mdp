@@ -73,11 +73,11 @@ export function criarMarcos(cena, mapa, L) {
     cor: `float vd=step(1.5,vL.x);float lat=vMundo.x+vMundo.z;float su=texture2D(uRuido,vec2(lat,vMundo.y)*.045).r;float es=texture2D(uRuido,vec2(lat*.31,vMundo.y*.018)).b;
       diffuseColor.rgb*=mix((.84+.3*su)*(1.-.2*smoothstep(.52,.72,es)*smoothstep(.4,.62,su)),1.,max(vd,step(.5,vL.x)));`,
     rug: 'roughnessFactor=mix(.88,.12,clamp(vL.z,0.,1.));',
-    emissao: `{float n2=uNoite*uNoite;vec2 cv=floor(vec2(lat*.42,vMundo.y*.31));float hv=fract(sin(dot(cv,vec2(12.98,78.23)))*4375.85);
+    emissao: `{float n2=uNoite*uNoite,luzA=aceso(vMundo);vec2 cv=floor(vec2(lat*.42,vMundo.y*.31));float hv=fract(sin(dot(cv,vec2(12.98,78.23)))*4375.85);
       vec3 dentro=mix(vec3(1.,.62,.28),vec3(.95,.86,.7),hv)*(.22+.9*fract(hv*7.3)*fract(hv*7.3))*(.5+.5*fract(vMundo.y*.31));
-      totalEmissiveRadiance+=vd*dentro*(.03+.62*uNoite)*(.45+.55*smoothstep(.12,.2,fract(vMundo.y*.31)));
-      totalEmissiveRadiance+=(1.-vd)*diffuseColor.rgb*vL.x*(.16+1.9*uNoite);
-      float hq=max(vMundo.y-1.,0.);totalEmissiveRadiance+=diffuseColor.rgb*vL.y*n2*vec3(1.,.70,.42)*(.13+.36*exp(-hq*.2)+.16*exp(-(hq-8.)*(hq-8.)*.12)+.3*exp(-(hq-23.)*(hq-23.)*.013));}` });
+      totalEmissiveRadiance+=luzA*vd*dentro*(.03+.62*uNoite)*(.45+.55*smoothstep(.12,.2,fract(vMundo.y*.31)));
+      totalEmissiveRadiance+=(1.-vd)*diffuseColor.rgb*vL.x*(.16+1.9*uNoite)*luzA;
+      float hq=max(vMundo.y-1.,0.);totalEmissiveRadiance+=luzA*diffuseColor.rgb*vL.y*n2*vec3(1.,.70,.42)*(.13+.36*exp(-hq*.2)+.16*exp(-(hq-8.)*(hq-8.)*.12)+.3*exp(-(hq-23.)*(hq-23.)*.013));}` });
   const lista = [], monta = (x, z, longe, o, rio = false) => { const m = espelha(new THREE.Mesh(o.pronta(), mat)); m.castShadow = true; m.receiveShadow = true; cena.add(m); const q = { m, x, z, longe, rio }; lista.push(q);
     // construções cheias de detalhe: uma versão simples para o espelho e para quem olha de bem longe
     const s = longe < 1e6 && m.geometry.index.count > 7000 && simplifica(m.geometry, .11); if (s) { const l = espelha(new THREE.Mesh(s, mat)); l.receiveShadow = true; l.visible = false; cena.add(l); m.geometry.boundingBox || m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; let d2 = false, era = false, lig = false;

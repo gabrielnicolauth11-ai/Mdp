@@ -3,6 +3,9 @@ const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 
 // Cada hora: andamento, 4 acordes (baixo + vozes, em MIDI), melodia [compasso, passo de semicolcheia, nota, duração em passos].
 const MUSICAS = {
+  // perseguição: pedal grave, pulso seco e acorde que nunca resolve
+  tensa: { bpm: 138, brilho: 1500, timbre: 'sinte', baixo: [[0, 0, 1], [2, 0, .55], [3, 0, .8], [6, 0, 1], [8, 0, .55], [10, 0, .8], [11, 1, .8], [14, 0, .9]], bumbo: [0, 6, 8, 14], caixa: [4, 12], prato: [0, 2, 3, 6, 8, 10, 11, 14], ritmo: [[0, 7], [0, 11]],
+    acordes: [[26, 50, 53, 57], [26, 50, 54, 56], [24, 48, 51, 55], [25, 49, 53, 56]], melodia: [[0, 0, 74, 3], [0, 6, 73, 2], [0, 12, 74, 3], [1, 4, 77, 3], [1, 10, 73, 4], [2, 0, 72, 3], [2, 8, 75, 4], [3, 0, 73, 2], [3, 3, 74, 2], [3, 6, 77, 2], [3, 9, 80, 5]] },
   dia: {
     bpm: 98, brilho: 1900, shaker: 1, acordes: [[38, 57, 61, 64, 66], [35, 57, 62, 64, 66], [40, 55, 59, 62, 66], [33, 55, 59, 61, 66]],
     melodia: [[0, 2, 78, 2], [0, 5, 76, 1], [0, 6, 73, 4], [1, 3, 74, 2], [1, 6, 71, 6], [2, 2, 71, 2], [2, 5, 74, 1], [2, 6, 78, 3], [2, 11, 76, 4], [3, 6, 73, 2], [3, 10, 69, 5]],
@@ -35,8 +38,13 @@ const LEVADA = [[0, 3, 6, 10, 13], [2, 5, 8, 12]];                              
 const TAMBORIM = [[0, 3, 6, 8, 11, 14], [2, 4, 7, 10, 12, 15]];
 const MARCHAS = [0, 5, 10, 15.5, 21, 34];                                              // m/s em que troca
 
+// Trilha gravada (composta em ferramentas/trilha.js): [duração do laço em s, 0 = toca uma vez; volume]. O arquivo tem 0,2 s de sobra antes, para o laço não ter emenda.
+const FAIXAS = { tarde: [21.82, .8], corrida: [24, .62], suspense: [24, .85], tensa: [24, .66], ceu: [0, 1], resgate: [19.2, .72], final: [32, .95], manha: [32, .95], cacada: [27.43, .66], heroi: [44.8, .78], vilao: [32, .85], furia: [40, .85] };
+/** Leva um botão do som até o alvo aos poucos. Antes isso era agendado no relógio do áudio, e os pedidos iam se amontoando a partida inteira. */
+const suaves = new WeakMap(); function leva(p, alvo, agora, tc) { const u = suaves.get(p) ?? agora - .016; suaves.set(p, agora); const d = alvo - p.value; if (Math.abs(d) < 1e-5) return; p.value += d * (1 - Math.exp(-Math.min(.2, Math.max(0, agora - u)) / tc)); }
+
 export function criarSom() {
-  const vol = { ...VOLUMES }; try { const v = JSON.parse(localStorage.getItem('mdp1-som')) || {}; for (const k in vol) if (Number.isFinite(v[k])) vol[k] = Math.max(0, Math.min(1, v[k])); } catch { /* sem armazenamento */ }
+  const vol = { ...VOLUMES }; try { const v = JSON.parse(localStorage.getItem('mdp2-som')) || {}; for (const k in vol) if (Number.isFinite(v[k])) vol[k] = Math.max(0, Math.min(1, v[k])); } catch { /* sem armazenamento */ }
   let ctx = null, canal = {}, amb = null, calado = null, estacao = null, noCarro = false, cenario = { rio: 0, praca: 0, noite: 0, dia: 0 }, proxBicho = 0, derrapa = 0, saida, fx, buzMus, ruido, motorNos = null, sirNos = null;
   let mutado = false, hora = null, tocando = null, relogio = 0, querSirene = false;
   let proximo = 0, passo = 0, ultMotor = 0, ultAjuste = 0, ultVel = 0, marcha = 0, trocaAte = 0;
@@ -78,15 +86,26 @@ export function criarSom() {
     motorNos = { g, corte, serra, grave, gVento, ge, e1, e2, e3, agudo };
 
     const gs = ganho(0, canal.efeitos), so = ctx.createOscillator(), lfo = ctx.createOscillator(), treme = ctx.createOscillator();
-    so.type = 'triangle'; so.frequency.value = 760; lfo.type = 'sine'; lfo.frequency.value = .75; lfo.connect(ganho(270, so.frequency));
-    treme.frequency.value = 9; treme.connect(ganho(28, so.frequency)); // gargarejo: sirene meio gripada
-    so.connect(filtro('lowpass', 1900, .7, gs)); [so, lfo, treme].forEach(n => n.start()); sirNos = { g: gs };
+    // sirene de viatura de verdade: sobe rápido, desce devagar, duas viaturas quase juntas, com corneta metálica e eco de rua
+    const uivo = ctx.createPeriodicWave(new Float32Array([0, 0, 0, 0]), new Float32Array([0, 1, -.28, .10])), so2 = ctx.createOscillator(), lfo2 = ctx.createOscillator(), boca = filtro('bandpass', 1050, .9, gs), eco = ctx.createDelay(.6), gEco = ganho(.28, gs); eco.delayTime.value = .27; eco.connect(filtro('lowpass', 900, .6, gEco));
+    so.type = 'square'; so.frequency.value = 860; lfo.setPeriodicWave(uivo); lfo.frequency.value = .24; lfo.connect(ganho(330, so.frequency));
+    so2.type = 'square'; so2.frequency.value = 820; lfo2.setPeriodicWave(uivo); lfo2.frequency.value = .205; lfo2.connect(ganho(300, so2.frequency)); const g2 = ganho(.38, boca); so2.connect(g2); so2.connect(eco); so2.start(); lfo2.start();
+    treme.frequency.value = 5.3; treme.connect(ganho(3, so.frequency)); so.connect(ganho(.62, boca)); so.connect(eco); [so, lfo, treme].forEach(n => n.start()); sirNos = { g: gs };
     // cidade: rio, rumor de rua, pneu cantando e chiado de chuva da rádio lo-fi
     const laco = (tipo, f, q, dest) => { const n = ctx.createBufferSource(), g = ganho(0, dest); n.buffer = ruido; n.loop = true; n.playbackRate.value = .5 + Math.random() * .3; n.connect(filtro(tipo, f, q, g)); n.start(0, Math.random()); return g; };
     amb = { rio: laco('lowpass', 520, .4, canal.cidade), rua: laco('lowpass', 170, .6, canal.cidade), folhas: laco('bandpass', 2600, .5, canal.cidade), pneu: laco('bandpass', 1450, 5, canal.efeitos), chuva: laco('highpass', 5200, .3, canal.musica) };
     const onda = ctx.createOscillator(); onda.frequency.value = .13; onda.connect(ganho(.035, amb.rio.gain)); onda.start();
   }
 
+  // ---------- trilha gravada ----------
+  const prontas = {}; let faixa = null, querFaixa = null, abafa = 1;
+  async function busca(n) { if (prontas[n]) return prontas[n]; return prontas[n] = (async () => { const b = await (await fetch(new URL('../som/' + n + '.mp3', import.meta.url))).arrayBuffer(); return new Promise((ok, erro) => { const p = ctx.decodeAudioData(b, ok, erro); p?.catch?.(erro); }); })().catch(e => { delete prontas[n]; console.warn('trilha:', n, e.message); return null; }); }
+  function calaFaixa(tempo = .5) { if (!faixa) return; const f = faixa, t = ctx.currentTime; faixa = null; try { f.g.gain.cancelScheduledValues(t); f.g.gain.setValueAtTime(f.g.gain.value, t); f.g.gain.linearRampToValueAtTime(0, t + tempo); f.s.stop(t + tempo + .05); } catch { /* já parou */ } }
+  async function tocaFaixa(n) {
+    querFaixa = n; if (!ctx) return; if (faixa?.n === n) return; const t0 = ctx.currentTime, b = n && await busca(n); if (querFaixa !== n || faixa?.n === n) return; calaFaixa(n === 'ceu' ? .25 : .7); if (!b) return;
+    const [dur, v] = FAIXAS[n], s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime; s.buffer = b; let de = dur ? .2 : 0; if (dur) { s.loop = true; s.loopStart = .2; s.loopEnd = .2 + dur; } else de = Math.min(3, t - t0); // se demorou a abrir, entra já no ponto da cena
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (n === 'ceu' || n === 'tensa' || n === 'corrida' ? .06 : .8)); s.connect(g).connect(canal.musica); s.start(t, de); s.onended = () => g.disconnect(); faixa = { n, s, g };
+  }
   // ---------- música ----------
   function agenda(m, n, t, p16) {
     const comp = Math.floor(n / 16) % 4, volta = Math.floor(n / 64), s = n % 16, [raiz, ...vozes] = m.acordes[comp];
@@ -116,9 +135,9 @@ export function criarSom() {
   }
   /** Bichos e rio: sorteia um som de vez em quando, conforme a hora e o lugar. */
   function cidade(agora) {
-    const c = cenario, ativo = performance.now() - ultMotor < 600 ? 1 : .25, g = (n, v, k = .5) => amb[n].gain.setTargetAtTime(v * ativo, agora, k);
-    g('rio', .30 * c.rio); g('rua', .22 * (1 - c.rio * .5)); g('folhas', .035 * c.praca + .012); amb.chuva.gain.setTargetAtTime(noCarro && POR_ID[estacao]?.chuva ? .022 : 0, agora, .4);
-    amb.pneu.gain.setTargetAtTime(ativo === 1 ? derrapa * .16 : 0, agora, .05);
+    const c = cenario, ativo = performance.now() - ultMotor < 600 ? 1 : .25, g = (n, v, k = .5) => leva(amb[n].gain, v * ativo, agora, k);
+    g('rio', .30 * c.rio); g('rua', .22 * (1 - c.rio * .5)); g('folhas', .035 * c.praca + .012); leva(amb.chuva.gain, noCarro && POR_ID[estacao]?.chuva ? .022 : 0, agora, .4);
+    leva(amb.pneu.gain, ativo === 1 ? derrapa * .16 : 0, agora, .05);
     if (agora < proxBicho || ativo < 1) return; const t = agora + .02, d = canal.cidade;
     if (c.noite) { // grilos e sapos perto do rio
       if (c.rio > .4 && Math.random() < .4) for (const a of [0, .22]) nota(190 + Math.random() * 30, t + a, .12, .10 * c.rio, { tipo: 'square', ate: 120, destino: filtro('lowpass', 700, 2, d) });
@@ -127,7 +146,7 @@ export function criarSom() {
     } else { const f = 2300 + Math.random() * 1400, v = .025 + .035 * c.praca, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) nota(f * (1 + .12 * (i % 2)), t + i * .13, .09, v, { tipo: 'sine', ate: f * (1.25 - .3 * (i % 2)), destino: d }); proxBicho = agora + 1.6 + Math.random() * 4; }
   }
   function bate() { // roda a cada 40 ms e agenda 180 ms à frente
-    if (!ctx || ctx.state !== 'running') return; const agora = ctx.currentTime, radio = noCarro && estacao && estacao !== 'rio' ? estacao : null, quer = noCarro && !estacao ? null : radio || hora;
+    if (!ctx || ctx.state !== 'running') return; const agora = ctx.currentTime, radio = noCarro && estacao && estacao !== 'rio' ? estacao : null, quer = FAIXAS[hora] && !radio ? null : noCarro && !estacao ? null : radio || hora;
     cidade(agora);
     if (quer !== tocando) { // troca de hora: some, troca e volta
       buzMus.gain.cancelScheduledValues(agora); buzMus.gain.setTargetAtTime(0, agora, .12);
@@ -138,13 +157,34 @@ export function criarSom() {
     }
     if (tocando && quer === tocando) {
       const daRadio = POR_ID[tocando], m = daRadio || MUSICAS[tocando], p16 = 15 / m.bpm; if (proximo < agora - .1) proximo = agora + .05; // voltou de uma aba parada
-      while (proximo < agora + .18) { (daRadio ? agendaRadio : agenda)(m, passo, proximo + (passo % 2 ? p16 * (m.suingue || .1) : 0), p16); passo++; proximo += p16; }
+      while (proximo < agora + .18) { (m.bumbo ? agendaRadio : agenda)(m, passo, proximo + (passo % 2 ? p16 * (m.suingue || .1) : 0), p16); passo++; proximo += p16; }
     }
     // O jogo chama motor() a cada quadro; se parou de chamar, está pausado e a sirene se cala.
     const pausado = performance.now() - ultMotor > 600;
-    sirNos.g.gain.setTargetAtTime(querSirene && !pausado ? .075 : 0, agora, .12);
-    if (pausado) { motorNos.g.gain.setTargetAtTime(0, agora, .08); motorNos.ge.gain.setTargetAtTime(0, agora, .08); motorNos.gVento.gain.setTargetAtTime(0, agora, .08); }
+    leva(sirNos.g.gain, querSirene && !pausado ? .046 : 0, agora, .12);
+    if (pausado) { leva(motorNos.g.gain, 0, agora, .08); leva(motorNos.ge.gain, 0, agora, .08); leva(motorNos.gVento.gain, 0, agora, .08); if (fios) for (const f of [fios.arco, fios.vento, fios.maq]) leva(f.g.gain, 0, agora, .06); }
   }
+
+  // ---------- raio, eletricidade e máquina: calculados uma vez, amostra por amostra, porque oscilador não faz estrondo ----------
+  const SR = 32000, rnd = () => Math.random() * 2 - 1, feitos = {}; let fios = null;
+  function onda(dur, canais, f) { const b = ctx.createBuffer(canais, SR * dur | 0, SR); let pico = 1e-6; const l = []; for (let c = 0; c < canais; c++) { const d = b.getChannelData(c); f(d, c); l.push(d); for (let i = 0; i < d.length; i++) pico = Math.max(pico, Math.abs(d[i])); } for (const d of l) for (let i = 0; i < d.length; i++) d[i] *= .97 / pico; return b; }
+  /** Raio caindo perto: chicotada seca, o rasgo, a pancada e o ronco que vai rolando embora. */
+  function fazTrovao() {
+    const n = SR * 4.6 | 0, golpes = Array.from({ length: 16 }, (_, i) => [i ? Math.random() ** 1.6 * .24 : 0, i ? .25 + Math.random() * .6 : 1.3, .003 + Math.random() * .012]), rolo = [[.10, 1, .30], [.62, .75, .34], [1.15, .85, .42], [1.95, .55, .5], [2.8, .35, .6]].map(([t, v, l]) => [t + Math.random() * .16, v * (.75 + Math.random() * .5), l]);
+    return onda(4.6, 2, d => { let a = 0, b = 0, c = 0, g = 1, lp = 0;
+      for (let i = 0; i < n; i++) { const t = i / SR, w = rnd(); lp += (w - lp) * .30; const agudo = w - lp; let k = 0; for (const [q, v, l] of golpes) if (t >= q && t < q + l * 7) k += v * Math.exp(-(t - q) / l); if (i % 46 === 0) g = Math.random() < .55 ? 1 : .12;
+        const rasgo = t < .5 ? (agudo * .35 + lp * 1.5) * g * Math.exp(-t * 6.5) * 1.5 : 0; a += (w - a) * .085; b += (a - b) * .085; c += (b - c) * .016; let e = 0; for (const [q, v, l] of rolo) if (t > q) { const u = (t - q) / l; e += v * Math.min(1, u * 9) * Math.exp(-u); }
+        const ronco = (b - c) * 9 * e, soco = t < 1.1 ? (Math.sin(6.2832 * (118 * t - 30 * t * t)) * .55 + Math.sin(6.2832 * (236 * t - 60 * t * t)) * .35) * Math.exp(-t * 4.6) : 0; d[i] = Math.tanh(((agudo * 1.2 + lp * 1.6) * k * 1.6 + rasgo + ronco + soco) * 1.7) * Math.min(1, (4.6 - t) * 2); } });
+  }
+  /** Descarga elétrica: zumbido áspero de alta tensão cheio de estalinhos. */
+  const fazArco = (dur, laco) => onda(dur, 1, d => { let k = 0, ab = 1, lp = 0; for (let i = 0; i < d.length; i++) { const t = i / SR; if (Math.random() < (laco ? 95 : 190) / SR) k = .5 + Math.random(); k *= .9955; if (i % 270 === 0) ab = .3 + Math.random() * .9; const w = rnd(); lp += (w - lp) * .45; const z = ((t * 120) % 1 * 2 - 1) * .5 + ((t * 240 + .3) % 1 * 2 - 1) * .3, env = laco ? 1 : Math.min(1, t * 60) * Math.exp(-t * 3.4); d[i] = Math.tanh((z * .42 * ab + (w - lp) * k * 1.7 + (w - lp) * .16 * ab) * 1.6) * env; } });
+  /** A máquina do Victor: transformador roncando e três estalos de metal, sempre três. */
+  const fazMaquina = () => onda(3.2, 1, d => { let lp = 0; for (let i = 0; i < d.length; i++) { const t = i / SR, h = Math.sin(6.2832 * 55 * t) + .8 * Math.sin(6.2832 * 110 * t) + 1.1 * Math.sin(6.2832 * 220 * t) + .8 * Math.sin(6.2832 * 440 * t), am = .7 + .3 * Math.sin(6.2832 * 7.5 * t), w = rnd(); lp += (w - lp) * .2; let e = 0; for (const q of [.50, .78, 1.06]) if (t > q && t < q + .3) { const u = t - q; e += (Math.sin(6.2832 * 830 * u) + .8 * Math.sin(6.2832 * 1990 * u) + .5 * Math.sin(6.2832 * 3110 * u) + w * Math.exp(-u * 300) * 2) * Math.exp(-u * 26); } d[i] = Math.tanh(h * am * .55 + lp * .25) * .55 + e * .55; } });
+  function prepara() { const l = [['t0', fazTrovao], ['t1', fazTrovao], ['arco', () => fazArco(.95)], ['lArco', () => fazArco(2, 1)], ['lMaq', fazMaquina], ['t2', fazTrovao]]; const um = () => { const p = l.shift(); if (!p) return ligaFios(); try { feitos[p[0]] = p[1](); } catch (e) { console.warn('som:', e.message); } setTimeout(um, 60); }; setTimeout(um, 120); }
+  function ligaFios() { const laco = (b, dest) => { const s = ctx.createBufferSource(), g = ganho(0, dest); s.buffer = b; s.loop = true; s.connect(g); s.start(0, Math.random()); return { s, g }; }; const v = ctx.createBufferSource(), gv = ganho(0, canal.efeitos), fv = filtro('bandpass', 900, .7, gv); v.buffer = ruido; v.loop = true; v.connect(fv); v.start(); fios = { arco: laco(feitos.lArco, canal.efeitos), maq: laco(feitos.lMaq, canal.efeitos), vento: { s: v, g: gv, f: fv } }; }
+  function toca(b, t, v, op = {}) { const s = ctx.createBufferSource(), g = ganho(v, op.destino || fx); s.buffer = b; s.playbackRate.value = op.tom || 1; s.connect(op.corte ? filtro('lowpass', op.corte, .5, g) : g); s.start(t); s.onended = () => g.disconnect(); }
+  /** A música abaixa um instante para o estrondo passar. */
+  function abre(t, k = .3, volta = .7) { const p = canal.musica.gain; p.cancelScheduledValues(t); p.setTargetAtTime(vol.musica * k, t, .015); p.setTargetAtTime(vol.musica, t + volta, .55); }
 
   // ---------- efeitos ----------
   const EFEITOS = {
@@ -163,6 +203,7 @@ export function criarSom() {
     passo(t) { chiado(t, .05, .10 + Math.random() * .05, 'bandpass', 700 + Math.random() * 500, 1.2); nota(95 + Math.random() * 25, t, .05, .12, { tipo: 'sine', ate: 60 }); },
     pulo(t) { nota(230, t, .16, .22, { tipo: 'sine', ate: 520 }); },
     pouso(t) { nota(110, t, .16, .5, { tipo: 'sine', ate: 45 }); chiado(t, .12, .22, 'lowpass', 700, .8); },
+    lento(t) { nota(150, t, .9, .4, { tipo: 'sine', ate: 34 }); chiado(t, .7, .16, 'lowpass', 520, .8); },
     turbo(t) { chiado(t, .55, .28, 'bandpass', 1500, .8); nota(140, t, .5, .16, { tipo: 'sawtooth', ate: 420, destino: filtro('lowpass', 1300, 2, fx) }); },
     drift(t) { chiado(t, .3, .25, 'bandpass', 1500, 5); },
     porta(t) { chiado(t, .06, .25, 'bandpass', 900, 1.5); nota(120, t + .05, .14, .5, { tipo: 'sine', ate: 52 }); chiado(t + .05, .09, .3, 'lowpass', 700, 1); },
@@ -175,8 +216,20 @@ export function criarSom() {
     spray(t) { for (const a of [0, .09]) nota(1900 - a * 3000, t + a, .03, .08, { tipo: 'square' }); chiado(t + .18, .42, .24, 'highpass', 4200, .7); },
     catraca(t) { for (let i = 0; i < 9; i++) { chiado(t + i * .034, .02, .4, 'bandpass', 2700 + i * 90, 4); nota(190 + i * 9, t + i * .034, .03, .14, { tipo: 'square' }); } nota(1250, t + .34, .18, .1, { tipo: 'triangle' }); },
     ronco(t) { const f = filtro('lowpass', 620, 2, fx); nota(48, t, .3, .5, { tipo: 'sawtooth', ate: 132, ataque: .03, destino: f }); nota(136, t + .27, .65, .5, { tipo: 'sawtooth', ate: 44, ataque: .02, destino: f }); chiado(t + .1, .4, .12, 'lowpass', 500, 1); },
-    eletrico(t) { nota(180, t, .75, .14, { tipo: 'sine', ate: 720, ataque: .08 }); nota(270, t, .75, .1, { tipo: 'sine', ate: 1084, ataque: .08 }); nota(hz(88), t + .55, .5, .09, { tipo: 'sine' }); },
+    eletrico(t) { if (feitos.arco) toca(feitos.arco, t, .55, { tom: .85 + Math.random() * .4 }); else chiado(t, .5, .3, 'highpass', 3000, .8); },
     surpresa(t) { [72, 76, 79, 84, 88].forEach((n, i) => nota(hz(n), t + i * .06, .22, .16, { tipo: 'triangle' })); chiado(t + .28, .35, .1, 'highpass', 6000, .6); },
+    trovao(t) { const b = feitos['t' + (Math.random() * 3 | 0)] || feitos.t0; if (b) { toca(b, t, 1.25, { tom: .9 + Math.random() * .22 }); abre(t); return; } chiado(t, .5, .5, 'lowpass', 900, .5); for (const [a, v] of [[.12, .5], [.6, .34], [1.15, .22]]) { chiado(t + a, .8, v, 'lowpass', 190, .7); nota(58, t + a, .9, v * .8, { tipo: 'sine', ate: 28 }); } },
+    trovaoLonge(t) { const b = feitos.t1 || feitos.t0; if (b) toca(b, t + .35 + Math.random() * .3, .8, { tom: .62 + Math.random() * .14, corte: 620 }); },
+    passoNeve(t) { for (const a of [0, .045]) chiado(t + a, .07, .15 + Math.random() * .06, 'bandpass', (a ? 1500 : 2300) + Math.random() * 700, .9); nota(88, t, .06, .10, { tipo: 'sine', ate: 55 }); },
+    bateporta(t) { for (const a of [0, .19, .38]) { nota(210, t + a, .10, .7, { tipo: 'sine', ate: 92 }); chiado(t + a, .05, .5, 'lowpass', 1400, 1); nota(430, t + a, .05, .16, { tipo: 'triangle', ate: 260 }); } },
+    metal(t) { for (const [f, v] of [[311, .22], [523, .18], [787, .14], [1190, .08]]) nota(f, t, 1.3, v, { tipo: 'triangle', ate: f * .82, ataque: .05 }); chiado(t, 1.0, .22, 'bandpass', 1900, 6); nota(70, t + .1, .8, .5, { tipo: 'sine', ate: 36 }); },
+    vidro(t) { chiado(t, .10, .5, 'highpass', 4200, .8); for (let i = 0; i < 14; i++) nota(2300 + Math.random() * 3600, t + .03 + Math.random() * .5, .09 + Math.random() * .14, .05, { tipo: 'triangle' }); },
+    radio(t) { chiado(t, .09, .22, 'bandpass', 2700, 1.4); nota(1180, t + .07, .05, .10, { tipo: 'square' }); chiado(t + .12, .35, .05, 'bandpass', 1900, 2); },
+    estalo(t) { nota(40, t, .9, .9, { tipo: 'sine', ate: 24 }); for (const a of [.0, .05, .09, .17, .24, .38]) { chiado(t + a, .06, .5, 'highpass', 3800, .8); nota(2600 - a * 3000, t + a, .16, .12, { tipo: 'triangle', ate: 900 }); } chiado(t + .1, 2.2, .3, 'bandpass', 420, .7); },
+    ondao(t) { chiado(t, 3.4, .7, 'lowpass', 900, .6); chiado(t + .1, 2.6, .5, 'bandpass', 480, .7); nota(52, t, 2.2, .9, { tipo: 'sine', ate: 22 }); },
+    mergulho(t) { chiado(t, .5, .6, 'lowpass', 1200, .7); chiado(t + .12, 1.1, .4, 'bandpass', 700, 1.2); for (let i = 0; i < 7; i++) nota(300 + Math.random() * 500, t + .3 + i * .11, .09, .08, { tipo: 'sine', ate: 900 + Math.random() * 500 }); },
+    brilho(t) { [76, 83, 88, 95].forEach((n, i) => nota(hz(n), t + i * .09, .9, .1, { tipo: 'sine' })); },
+    apaga(t) { nota(170, t, .5, .4, { tipo: 'sawtooth', ate: 40, destino: filtro('lowpass', 500, 2, fx) }); chiado(t, .07, .35, 'bandpass', 1600, 2); },
     vitoria(t) { [67, 71, 74, 79, 78, 79].forEach((n, i) => { const q = t + [0, .11, .22, .33, .52, .63][i], d = i === 5 ? .9 : .2; nota(hz(n), q, d, .22, { tipo: 'triangle' }); nota(hz(n - 12), q, d, .07, { tipo: 'square' }); }); [55, 59, 62, 66].forEach(n => nota(hz(n), t + .63, 1.1, .1, { tipo: 'triangle' })); },
     falha(t) { const f = filtro('lowpass', 900, 3, fx); [[58, .24], [57, .24], [56, .24], [55, .85]].forEach(([n, d], i) => nota(hz(n), t + i * .27, d, .4, { tipo: 'sawtooth', ate: hz(n - (i === 3 ? 3 : .4)), ataque: .03, destino: f })); },
   };
@@ -198,14 +251,14 @@ export function criarSom() {
   return {
     estacoes: ESTACOES,
     volumes: () => ({ ...vol }),
-    volume(k, v) { vol[k] = Math.max(0, Math.min(1, v)); try { localStorage.setItem('mdp1-som', JSON.stringify(vol)); } catch { /* sem armazenamento */ } if (ctx) (k === 'geral' ? saida : canal[k]).gain.setTargetAtTime(k === 'geral' && mutado ? 0 : vol[k], ctx.currentTime, .04); },
+    volume(k, v) { vol[k] = Math.max(0, Math.min(1, v)); try { localStorage.setItem('mdp2-som', JSON.stringify(vol)); } catch { /* sem armazenamento */ } if (ctx) (k === 'geral' ? saida : canal[k]).gain.setTargetAtTime(k === 'geral' && mutado ? 0 : vol[k], ctx.currentTime, .04); },
     /** Rádio do carro: id da estação ou null (desligado). */
     radio(id) { estacao = POR_ID[id] ? id : null; },
     /** Onde a jogadora está: { rio, praca } de 0 a 1, noite, noCarro, derrapa 0..1 */
     lugar(l) { if (l.noCarro !== noCarro) { noCarro = l.noCarro; tocando = null; if (ctx) { buzMus.gain.cancelScheduledValues(ctx.currentTime); buzMus.gain.setTargetAtTime(0, ctx.currentTime, .05); proximo = ctx.currentTime - 1; } } derrapa = l.derrapa || 0; cenario = l; },
     /** Voz de boneco: sílabas inventadas no tom de cada um, no ritmo da frase. */
     voz: seguro((quem, texto) => {
-      if (quem === 'bolt') return; const t0 = ctx.currentTime + .03, [base, f1, f2] = { ela: [228, 760, 1750], ele: [122, 540, 1250] }[quem] || [150 + (quem.length * 37) % 90, 620, 1400 + (quem.length * 91) % 500];
+      if (quem === 'bolt') return; const t0 = ctx.currentTime + .03, [base, f1, f2] = { ela: [228, 760, 1750], ele: [122, 540, 1250] }[quem] || (quem === 'Boto' ? [176, 900, 2100] : quem === 'Vigia' ? [92, 480, 1050] : [150 + (quem.length * 37) % 90, 620, 1400 + (quem.length * 91) % 500]);
       const a = filtro('bandpass', f1, 4, canal.vozes), b = filtro('bandpass', f2, 6, canal.vozes), n = Math.max(2, Math.min(13, Math.round(texto.length / 5.5))), sobe = /\?/.test(texto) ? .3 : -.12, forte = /!/.test(texto) ? 1.25 : 1;
       let t = t0; for (let i = 0; i < n; i++) { const c = texto.charCodeAt((i * 5) % texto.length) || 97, d = .075 + (c % 5) * .012, f = base * (1 + ((c % 7) - 3) * .028 + sobe * (i / n) ** 3), v = .34 * forte; a.frequency.setValueAtTime(f1 * (.75 + (c % 6) * .11), t); b.frequency.setValueAtTime(f2 * (.8 + (c % 4) * .13), t); for (const x of [a, b]) nota(f, t, d, v, { tipo: 'sawtooth', ate: f * .94, ataque: .016, destino: x }); t += d + .035 + (c % 9 === 0 ? .09 : 0); }
       setTimeout(() => { a.disconnect(); b.disconnect(); }, (t - t0) * 1000 + 600);
@@ -213,24 +266,28 @@ export function criarSom() {
     iniciar() {
       destravaIphone(); if (ctx) return retoma();
       const Classe = window.AudioContext || window.webkitAudioContext; if (!Classe) return;
-      try { ctx = new Classe({ latencyHint: 'interactive' }); monta(); relogio = setInterval(seguro(bate), 40); retoma(); }
+      try { ctx = new Classe({ latencyHint: 'interactive' }); monta(); prepara(); if (querFaixa) { const n = querFaixa; querFaixa = null; tocaFaixa(n); } relogio = setInterval(seguro(bate), 40); retoma(); }
       catch (e) { console.warn('Sem som:', e.message); clearInterval(relogio); ctx = null; }
     },
     /** vel em m/s; chamado a cada quadro. op: { tom, eletrico } */
     motor: seguro((vel, ligado, op = {}) => {
-      const t = ctx.currentTime, v = Math.abs(vel); ultMotor = performance.now(); if (ligado && t - ultAjuste < .045) return; ultAjuste = t;
+      const t = ctx.currentTime, v = Math.abs(vel); ultMotor = performance.now(); if (t === ultAjuste) return; ultAjuste = t;
       if (v > MARCHAS[marcha + 1] && marcha < MARCHAS.length - 2) { marcha++; trocaAte = t + .16; } else if (marcha > 0 && v < MARCHAS[marcha] - 1.4) marcha--;
       const de = marcha ? MARCHAS[marcha] * .55 : 0, giro = Math.min(1, Math.max(0, (v - de) / (MARCHAS[marcha + 1] - de))), trocando = t < trocaAte;
       const f = (42 + giro * 78 + marcha * 5) * (op.tom || 1), m = motorNos, el = ligado && op.eletrico, forca = Math.max(-1, Math.min(1, (v - ultVel) * 4)); ultVel = v;
-      const fe = 92 + v * 13.5; m.e1.frequency.setTargetAtTime(fe, t, .07); m.e2.frequency.setTargetAtTime(fe * 1.5 + 1.7, t, .07); m.e3.frequency.setTargetAtTime(fe * 4.02, t, .05); m.agudo.gain.setTargetAtTime(.05 + .12 * Math.abs(forca), t, .1);
-      m.ge.gain.setTargetAtTime(el ? .035 + Math.min(.085, v * .005) + Math.max(0, forca) * .03 : 0, t, .1);
-      m.serra.frequency.setTargetAtTime(f * (trocando ? .8 : 1), t, .05); m.grave.frequency.setTargetAtTime(f * .5 * (trocando ? .8 : 1), t, .05);
-      m.corte.frequency.setTargetAtTime(230 + giro * 750 + v * 14, t, .07);
-      m.g.gain.setTargetAtTime(ligado && !op.eletrico ? (trocando ? .045 : .1 + giro * .07) : 0, t, .06); m.gVento.gain.setTargetAtTime(ligado ? Math.min(.05, v * v * .00008) : 0, t, .15);
+      const fe = 92 + v * 13.5; leva(m.e1.frequency, fe, t, .07); leva(m.e2.frequency, fe * 1.5 + 1.7, t, .07); leva(m.e3.frequency, fe * 4.02, t, .05); leva(m.agudo.gain, .05 + .12 * Math.abs(forca), t, .1);
+      leva(m.ge.gain, el ? .035 + Math.min(.085, v * .005) + Math.max(0, forca) * .03 : 0, t, .1);
+      leva(m.serra.frequency, f * (trocando ? .8 : 1), t, .05); leva(m.grave.frequency, f * .5 * (trocando ? .8 : 1), t, .05);
+      leva(m.corte.frequency, 230 + giro * 750 + v * 14, t, .07);
+      leva(m.g.gain, ligado && !op.eletrico ? (trocando ? .045 : .1 + giro * .07) : 0, t, .06); leva(m.gVento.gain, ligado ? Math.min(.05, v * v * .00008) : 0, t, .15);
     }),
     sirene(v) { querSirene = !!v; },
+    /** O que soa enquanto dura: vento e estalo da corrida, a carga da Marina, a máquina. Tudo de 0 a 1, chamado a cada quadro. */
+    fios: seguro(o => { if (!fios) return; const t = ctx.currentTime, k = o.lenta ? .5 : 1; leva(fios.arco.g.gain, Math.min(.34, .13 * o.corrida + .32 * o.carga), t, .08); leva(fios.arco.s.playbackRate, k * (1 + o.carga * .75), t, .1); leva(fios.vento.g.gain, .20 * o.corrida, t, .12); leva(fios.vento.f.frequency, 900 * k + 500 * o.corrida, t, .15); leva(fios.maq.g.gain, .42 * o.maquina, t, .15); leva(fios.maq.s.playbackRate, k, t, .1); }),
     efeito: seguro(nome => { const t = ctx.currentTime, f = EFEITOS[nome]; if (!f || mutado || ctx.state === 'closed' || t - (ultimo[nome] ?? -1) < (nome === 'risada' ? .5 : .045)) return; ultimo[nome] = t; f(t + .005); }),
-    musica(h) { hora = MUSICAS[h] ? h : null; },
+    musica(h) { hora = MUSICAS[h] || FAIXAS[h] ? h : null; tocaFaixa(FAIXAS[h] ? h : null); },
+    /** Já deixa na memória as próximas músicas, uma de cada vez. */
+    async aquece(l) { for (const n in prontas) if (!l.includes(n) && n !== faixa?.n && n !== querFaixa) delete prontas[n]; /* cada faixa aberta ocupa uns 9 MB: só ficam as desta missão */ for (const n of l) if (ctx) await busca(n); },
     mudo(v) { mutado = !!v; if (ctx) try { saida.gain.cancelScheduledValues(ctx.currentTime); saida.gain.setTargetAtTime(mutado ? 0 : vol.geral, ctx.currentTime, .05); } catch { /* contexto fechado */ } },
   };
 }

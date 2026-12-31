@@ -87,7 +87,7 @@ export const PAPO = {
     [['ele', 'Amanhã eu acordo cedo.'], ['ela', 'Cedo de que dia?']],
     [['ela', 'A cidade de noite fica bonita, né?'], ['ele', 'Fica. E ninguém vê o meu cabelo com esse vento.'], ['ela', 'Eu tô vendo.']],
   ],
-  // Listas do mdP 1.01: servem para qualquer um dos dois no comando; nenhuma diz quem dirige ou pilota.
+  // Listas do MDP 1.01: servem para qualquer um dos dois no comando; nenhuma diz quem dirige ou pilota.
   // de carro, na vez do Gabriel (usar no lugar de `dirigindo`, que supõe a Marina no volante)
   neutro: [
     [['ele', 'Segundo os meus cálculos, a gente chega adiantado.'], ['ela', 'Teus cálculos atrasam junto contigo, Gabriel.']],

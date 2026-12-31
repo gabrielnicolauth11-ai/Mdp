@@ -1,0 +1,17 @@
+// O caco do céu: cristal lapidado que acende na palma da mão, com clarão, raios finos e poeira de luz em volta.
+import * as THREE from 'three';
+export function criarCaco(cor) {
+  const g = new THREE.Group(), C = new THREE.Color(cor), base = new THREE.OctahedronGeometry(1, 0), p = base.attributes.position, c = new Float32Array(p.count * 3), x = new THREE.Color(), branco = new THREE.Color('#ffffff');
+  for (let i = 0; i < p.count; i++) { const a = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, a * .030 + y * .010, y * (y > 0 ? .105 : .055), z * .024 - a * .005); }
+  for (let f = 0; f < p.count; f += 3) { const k = [.15, .75, .35, .95, .55, .2, .85, .45][f / 3 % 8]; for (let i = f; i < f + 3; i++) { x.copy(C).lerp(branco, k * k * k * .38).multiplyScalar(.45 + k * 1.05); c.set([x.r, x.g, x.b], i * 3); } } base.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const cristal = new THREE.Mesh(base, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); cristal.renderOrder = 6.71; g.add(cristal);
+  const u = { t: { value: 0 }, f: { value: 0 }, cor: { value: C.clone() } }, halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u,
+    vertexShader: 'varying vec2 v;uniform float f;void main(){v=position.xy;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy*.42*(.6+.4*f);c.z-=.03;gl_Position=projectionMatrix*c;}',
+    fragmentShader: `varying vec2 v;uniform float t,f;uniform vec3 cor;void main(){float r=length(v),a=atan(v.y,v.x);float b=exp(-r*r*16.)*.34+exp(-r*4.2)*.26;float raio=pow(max(0.,cos(a*3.+t*.35)),26.)*exp(-r*3.6)*.55+pow(max(0.,cos(a*5.-t*.5+1.)),40.)*exp(-r*4.6)*.45;float s=1.-smoothstep(.55,1.,r);gl_FragColor=vec4((cor*(b+raio*.8)*1.5)*s*f*(.88+.12*sin(t*5.)),1.);}` })); halo.renderOrder = 6.72; halo.frustumCulled = false; g.add(halo);
+  const N = 14, q = new Float32Array(N * 3), pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(q, 3)); for (let i = 0; i < N; i++) { q[i * 3] = i / N; q[i * 3 + 1] = (i * .618) % 1; q[i * 3 + 2] = (i * .37) % 1; }
+  const po = new THREE.Points(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: 'uniform float t,f;varying float k;void main(){float v=fract(position.y+t*(.18+position.z*.2)),a=position.x*6.283+t*.9;vec3 p=vec3(cos(a)*(.03+.07*v),-.05+v*.26,sin(a)*(.03+.07*v));k=sin(v*3.1416)*f;vec4 c=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*c;gl_PointSize=clamp(9./max(-c.z,.3),2.,14.);}', fragmentShader: 'uniform vec3 cor;varying float k;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4((cor*2.+.5)*k*max(0.,1.-r),1.);}' })); po.frustumCulled = false; po.renderOrder = 6.73; g.add(po);
+  g.visible = false; let forca = 0; g.name = 'caco'; g.userData.inteiro = true;
+  return { grupo: g, cor: C, get forca() { return forca; },
+    /** liga: 0 ou 1; osso: a mão */
+    anda(dt, liga, osso) { forca += (liga - forca) * (1 - Math.exp(-dt * (liga ? 2.2 : 7))); g.visible = forca > .01 && !!osso; if (!g.visible) return; u.t.value += dt; u.f.value = forca; osso.updateWorldMatrix(true, false); g.position.set(.012, -.105, .055).applyMatrix4(osso.matrixWorld); g.position.y += .035 + Math.sin(u.t.value * 2.2) * .008; cristal.rotation.set(.12, u.t.value * .9, .1); cristal.scale.setScalar(Math.max(.01, forca) * (1 + .04 * Math.sin(u.t.value * 5))); } };
+}

@@ -4,7 +4,7 @@ const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform 
 let convite = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; });
 // O jogo mora numa moldura. Virar a tela é girar a moldura: funciona até com a rotação do iPhone travada.
 const jogo = document.getElementById('jogo'), regua = document.getElementById('r');
-let virada = false; try { virada = localStorage.getItem('mdp1-virada') === 'sim'; } catch { /* sem armazenamento */ }
+let virada = false; try { virada = localStorage.getItem('mdp2-virada') === 'sim'; } catch { /* sem armazenamento */ }
 function encaixa() {
   // No app instalado em pé, o iPhone às vezes diz que a tela é mais baixa do que é e sobra uma faixa embaixo: vale a altura do aparelho.
   const W = innerWidth, alto = innerHeight >= W && instalado && ios, H = alto ? Math.max(innerHeight, Math.min(screen.height, innerHeight + 120)) : innerHeight, emPe = H >= W, gira = virada && emPe, e = getComputedStyle(regua), [t, d, b, l] = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].map(k => e[k]);
@@ -19,8 +19,10 @@ window.__app = {
   instalado,
   get virada() { return virada; },
   /** Deita ou levanta o jogo. */
-  vira() { virada = !virada; try { localStorage.setItem('mdp1-virada', virada ? 'sim' : 'nao'); } catch { /* sem armazenamento */ } encaixa(); },
+  vira() { virada = !virada; try { localStorage.setItem('mdp2-virada', virada ? 'sim' : 'nao'); } catch { /* sem armazenamento */ } encaixa(); },
   encaixa,
+  /** O MDP 1 fica guardado inteiro na pasta mdp1/. */
+  mdp1() { location.href = 'mdp1/'; },
   /** Botão no menu só enquanto não estiver instalado. */
   podeInstalar: () => !instalado && (ios || !!convite || /Android/.test(navigator.userAgent)),
   /** Android instala num toque; no iPhone quem instala é a pessoa. Devolve o passo a passo, ou null se já abriu o convite. */
