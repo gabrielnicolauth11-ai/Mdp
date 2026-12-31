@@ -89,7 +89,7 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
   /** Fugir a pé, sem poder nenhum. rota: pontos; agentes: [[x,z]...] */
   function correr(op) {
     const R = op.rota, tot = R.reduce((s, q, k) => s + (k ? dist(R[k - 1], q) : 0), 0), diz = falasDe(op.falas); let i = 0, graca = 1.6; for (const [x, z] of op.agentes) novoAgente(x, z, op.inicio.h); som.sirene(true); estado.corre = true;
-    const linha = linhaDe(op, 'SAÍDA'); return atual = { fim: null, linha, get perto() { return guia.metros < 130; }, passo(dt) { const p = eu(); i = segue(R, i, p, 7); guiar(dt, R, i); graca -= dt; const d = agentes(dt, (brabo() ? 6.5 : 5.7) * (graca > 0 ? .3 : 1), 1.05); if (d < 0) { this.fim = 'perdeu'; this.motivo = 'Te pegaram. Não para de correr, e corta as esquinas por dentro.'; return; }
+    const linha = { ...linhaDe(op, 'SAÍDA'), marca: true }; return atual = { fim: null, linha, get perto() { return guia.metros < 130; }, passo(dt) { const p = eu(); i = segue(R, i, p, 7); guiar(dt, R, i); graca -= dt; const d = agentes(dt, (brabo() ? 6.5 : 5.7) * (graca > 0 ? .3 : 1), 1.05); if (d < 0) { this.fim = 'perdeu'; this.motivo = 'Te pegaram. Não para de correr, e corta as esquinas por dentro.'; return; }
       const u = 1 - guia.metros / tot; diz(u); barra(d < 4 ? 'TÃO NA TUA COLA!' : `Polícia a ${Math.round(d)} m`, lim(1 - d / 22, 0, 1)); if (i === R.length - 1 && (cruzou(linha, p) || dist(p, R[i]) < 1.5)) this.fim = 'venceu'; } };
   }
 
@@ -124,7 +124,7 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
   }
   const linhaDe = (op, nome) => { const R = op.rota, b = R[R.length - 1], a = R[R.length - 2]; return { x: b.x, z: b.z, h: atan2(b.x - a.x, b.z - a.z), w: 13, alto: 6, nome, ...op.chegada }; };
   function voar(op) {
-    const linha = linhaDe(op, 'CHEGADA');
+    const linha = { ...linhaDe(op, 'CHEGADA'), marca: true };
     const R = op.rota, tot = R.reduce((s, q, k) => s + (k ? dist(R[k - 1], q) : 0), 0), diz = falasDe(op.falas), B = brabo(); let i = 0, T = 0, passou = 0, cerco = 0, levou = false, prox = 1.6; const V0 = estado.vmax = op.vmax || 28; estado.corre = true; estado.poder = { v: 1, tipo: 'vento' }; estado.usa = false;
     const G = op.portoes.map(g => ({ ...g, k: 0, lados: [-1, 1].map(s => ({ s, o: novoCarro(g.eixo === 'x' ? g.x : g.x + s * 11, g.eixo === 'x' ? g.z + s * 11 : g.z, g.eixo === 'x' ? (s > 0 ? PI : 0) : (s > 0 ? -PI / 2 : PI / 2)) })) })); som.sirene(true); poeCavaletes(op.cavaletes || []);
     for (const [x, z] of op.agentes || []) novoAgente(x, z, op.inicio.h); const V = estado.cacada = cacada(R, G, B);

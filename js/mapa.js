@@ -56,8 +56,8 @@ for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; ARVORES.push([PRACA.x +
 export const COLISORES = PREDIOS.map(p => ({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, z0: p.z - p.d / 2, z1: p.z + p.d / 2 }));
 // Obstáculos menores
 for (const [x, z, r] of [[-136, -137.5, 1.8], [-64, -137.5, 1.8], [14, -137.5, 1.8], [92, -137.5, 1.8], [40, 0, 3.6]]) COLISORES.push({ x0: x - r, x1: x + r, z0: z - r, z1: z + r, baixo: true });
-// Rampas de salto no meio da pista: sobe no sentido de h (0 = +z, PI/2 = +x). comp x larg x alt
-export const RAMPAS = [[-40, -120, 1.5708], [100, 40, -1.5708], [-80, 82, 3.1416], [80, -82, 0], [130, 120, 1.5708], [-130, -40, -1.5708]].map(([x, z, h]) => ({ x, z, h, comp: 7, larg: 5, alt: 1.7 }));
+// Rampas na rua: nenhuma. O Gabriel mandou tirar (31/12/2026).
+export const RAMPAS = [];
 export const RAMPAS_AGUA = [[-110, -190, 1.5708], [60, -215, 1.5708], [10, -250, -1.5708]].map(([x, z, h]) => ({ x, z, h, comp: 8, larg: 12, alt: 1.6 }));
 // Rio navegável de jet ski
 export const LIM_AGUA = { x0: -300, x1: 300, z0: -330, z1: -150 };
