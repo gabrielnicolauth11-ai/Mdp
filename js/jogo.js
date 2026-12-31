@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.31';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.32';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
@@ -850,11 +850,17 @@ const abre = (nome, f, volta) => [nome, () => { f(volta); return 'fica'; }];
 let nivel = 'normal'; try { nivel = localStorage.getItem('mdp2-nivel') === 'brabo' ? 'brabo' : 'normal'; } catch { /* sem armazenamento */ }
 const botaoNivel = volta => ['Dificuldade: ' + (nivel === 'brabo' ? 'Brabo' : 'Normal'), () => { nivel = nivel === 'brabo' ? 'normal' : 'brabo'; try { localStorage.setItem('mdp2-nivel', nivel); } catch { /* sem armazenamento */ } volta(); return 'fica'; }];
 function menu() {
+  if (window.__app?.nova) return void window.__app.troca(); // chegou versão nova enquanto jogava: entra agora, que tá tudo salvo
   salvo = salvos.abre(salvos.atual); const meio = salvo && salvo.missao >= 0 && salvo.etapas.length, qual = meio ? salvo.missao : Math.min(salvo?.feitas || 0, MISSOES.length - 1);
-  painel(TITULO, `Missão ${qual + 1}: ${MISSOES[qual].titulo}. ${meio ? 'Tu parou no meio.' : MISSOES[qual].resumo} MDP ${VERSAO}.`, [
+  painel(TITULO, '', [
     [meio ? 'Continuar' : 'Começar', () => { comecou = true; iniciarMissao(qual, meio ? salvo.etapas : [], meio ? salvo : null); salvo = null; }], ...(meio ? [['Do começo', () => certeza(menu, () => { salvo = null; comecou = true; iniciarMissao(qual); })]] : []), ['Missões', () => { missoes(menu); return 'fica'; }],
-    botaoNivel(menu), abre('Gráfico: ' + NOMEGRAF[desempenho.modo], telaGrafico, menu), ...botaoVira(menu), ['Direção: ' + (controles.facil ? 'setas' : 'arrastar o dedo'), () => { controles.direcao(!controles.facil); menu(); return 'fica'; }], abre('Som', telaSom, menu)]); $('painel').classList.add('capa');
+    botaoNivel(menu), abre('Gráfico: ' + NOMEGRAF[desempenho.modo], telaGrafico, menu), ['Direção: ' + (controles.facil ? 'setas' : 'arrastar'), () => { controles.direcao(!controles.facil); menu(); return 'fica'; }], abre('Som', telaSom, menu), ...botaoVira(menu)]);
+  $('ptexto').replaceChildren(dom('span', 'qual', `Missão ${qual + 1} de ${MISSOES.length}`), dom('span', 'nome', MISSOES[qual].titulo), dom('span', '', meio ? 'Tu parou no meio. É só continuar.' : MISSOES[qual].resumo));
+  for (const b of $('pbotoes').children) { const [a, v] = b.textContent.split(': '); if (v) b.replaceChildren(dom('small', '', a), v[0].toUpperCase() + v.slice(1)); } // "Som" vira uma linha; "Gráfico: máximo", duas
+  $('painel').classList.add('capa'); versaoNaCapa(); window.__app?.procura?.();
 }
+const versaoNaCapa = () => { $('pversao').textContent = `MDP ${VERSAO}${window.__app?.baixando ? '. Baixando a versão nova...' : ''}`; }; addEventListener('app-mudou', versaoNaCapa);
+let deitada = null; for (const q of ['resize', 'tela-mudou']) addEventListener(q, () => { const d = innerWidth > innerHeight; if (deitada !== null && d !== deitada && $('painel').classList.contains('capa')) menu(); deitada = d; }); // virou o celular na capa: monta de novo
 const minutos = s => s < 60 ? 'Menos de 1 min' : s < 3600 ? Math.round(s / 60) + ' min' : Math.floor(s / 3600) + ' h ' + Math.round(s % 3600 / 60) + ' min';
 function resumoSalvo(s) { const m = MISSOES[s.missao >= 0 ? s.missao : s.feitas]; return `${s.feitas - (s.puladas?.length || 0)} de ${MISSOES.length} missões feitas. ${s.missao >= 0 ? 'No meio de' : m ? 'Próxima' : 'Zerou o jogo'}${m ? ': ' + m.titulo : ''}. ${minutos(s.tempo)} de jogo`; }
 const dom = (tag, classe, ...filhos) => { const e = document.createElement(tag); if (classe) e.className = classe; e.append(...filhos); return e; };
@@ -1128,4 +1134,4 @@ camera.fov = camera.aspect < 1 ? 57 : 48; camera.updateProjectionMatrix();
   rio.mostraTudo(0, 0, false); grafico.tempestade(0); grafico.racha(0); grafico.apagao(0); luzRosto.intensity = 0; for (const c of Object.values(cacos)) c.anda(9, 0, ela.mao); olha(p.x, p.z - 8, 0); mapa2.compila(grafico.renderer);
 }
 $('carregando').hidden = true; menu(); if (CAIU) $('ptexto').textContent = 'O gráfico máximo não aguentou neste celular e voltou pro automático. ' + $('ptexto').textContent; requestAnimationFrame(laco);
-window.__jogo = { rua, luta, estrada, get carona() { return carona; }, get carro() { return carro; }, get casa() { return casa; }, lenta, get cenaCam() { return cenaCam; }, get ritmos() { return ritmos; }, get ele() { return ele; }, get ela() { return ela; }, rio, clima, ritmos, ensaiaFalha: falhar, get fala() { return fala; }, estado, j, grafico, iniciarMissao, teleporte(x, z) { const o = jogador(); o.x = x; o.z = z; o.vel = 0; }, pular() { fala && (fala.fim = 0); }, passo, MISSOES, perseguidores, jogar, controles, camarim, visual, papo, get filaPapo() { return filaPapo; }, get carro() { return carro; }, BICOS, trocaVeiculo, trocaQuem, soltaPerseguidores, apronta, eu, jogador, entra, sai, get npcs() { return npcs; }, get fugitivo() { return fugitivo; }, get marcas() { return marcas; }, get itens() { return itens; }, get etapas() { return etapas; }, get passando() { return !!fita; }, salva, salvos, continua, som };
+window.__jogo = { get naCapa() { return noMenu && !estado.rodando; }, rua, luta, estrada, get carona() { return carona; }, get carro() { return carro; }, get casa() { return casa; }, lenta, get cenaCam() { return cenaCam; }, get ritmos() { return ritmos; }, get ele() { return ele; }, get ela() { return ela; }, rio, clima, ritmos, ensaiaFalha: falhar, get fala() { return fala; }, estado, j, grafico, iniciarMissao, teleporte(x, z) { const o = jogador(); o.x = x; o.z = z; o.vel = 0; }, pular() { fala && (fala.fim = 0); }, passo, MISSOES, perseguidores, jogar, controles, camarim, visual, papo, get filaPapo() { return filaPapo; }, get carro() { return carro; }, BICOS, trocaVeiculo, trocaQuem, soltaPerseguidores, apronta, eu, jogador, entra, sai, get npcs() { return npcs; }, get fugitivo() { return fugitivo; }, get marcas() { return marcas; }, get itens() { return itens; }, get etapas() { return etapas; }, get passando() { return !!fita; }, salva, salvos, continua, som };

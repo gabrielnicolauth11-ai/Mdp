@@ -16,8 +16,8 @@ function encaixa() {
 }
 addEventListener('resize', encaixa); addEventListener('orientationchange', () => setTimeout(encaixa, 250)); jogo.addEventListener('load', encaixa);
 visualViewport?.addEventListener('resize', encaixa); addEventListener('pageshow', encaixa); addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); }); for (const t of ['touchmove', 'gesturestart']) document.addEventListener(t, e => e.cancelable && e.preventDefault(), { passive: false }); for (const t of [300, 1200, 3000]) setTimeout(encaixa, t);
-window.__app = {
-  instalado,
+const app = window.__app = {
+  instalado, nova: false, baixando: false, troca() { location.reload(); },
   get virada() { return virada; },
   /** Deita ou levanta o jogo. */
   vira() { virada = !virada; try { localStorage.setItem('mdp2-virada', virada ? 'sim' : 'nao'); } catch { /* sem armazenamento */ } encaixa(); },
@@ -35,11 +35,12 @@ window.__app = {
 };
 if ('serviceWorker' in navigator) {
   const sw = navigator.serviceWorker; let tinha = !!sw.controller, ult = 0;
-  const procura = () => { if (Date.now() - ult < 60000) return; ult = Date.now(); sw.getRegistration().then(r => r?.update()).catch(() => {}); };
-  addEventListener('load', () => sw.register('sw.js', { updateViaCache: 'none' }).then(() => procura()).catch(() => {}));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) procura(); }); // o app volta do fundo sem recarregar
-  // Versão nova chegou: se ainda está no menu, troca na hora; se está jogando, fica pra próxima vez que abrir.
-  sw.addEventListener('controllerchange', () => { const novo = tinha; tinha = true; const j = jogo.contentWindow?.__jogo; if (novo && (!j || (!j.estado.rodando && j.estado.t === 0))) location.reload(); });
+  const conta = () => jogo.contentWindow?.dispatchEvent(new Event('app-mudou')), olha = r => { if (!r) return; const w = r.installing; if (w && tinha) { app.baixando = true; conta(); w.addEventListener('statechange', () => { if (w.state === 'redundant') { app.baixando = false; conta(); } }); } };
+  const procura = app.procura = () => { if (Date.now() - ult < 20000) return; ult = Date.now(); sw.getRegistration().then(r => r?.update()).catch(() => {}); };
+  addEventListener('load', () => sw.register('sw.js', { updateViaCache: 'none' }).then(r => { r.addEventListener('updatefound', () => olha(r)); olha(r); procura(); }).catch(() => {}));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) procura(); }); setInterval(() => { if (!document.hidden) procura(); }, 60000); // o app volta do fundo sem recarregar
+  // Versão nova chegou: na capa, troca na hora; jogando, espera a pessoa voltar pra capa.
+  sw.addEventListener('controllerchange', () => { const novo = tinha; tinha = true; if (!novo) return; app.nova = true; app.baixando = false; const j = jogo.contentWindow?.__jogo; if (!j || j.naCapa) app.troca(); });
 }
 navigator.storage?.persist?.().catch(() => {}); // pede pro celular não apagar o jogo salvo
 jogo.src = 'jogo.html' + location.search; encaixa();
