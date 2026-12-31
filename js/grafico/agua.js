@@ -13,11 +13,12 @@ export function criarAgua(cena) {
     fragmentShader: /* glsl */`varying vec3 vM;varying vec4 vR;uniform sampler2D uNormal,uEspelho,uRuido;uniform float uTempo,uTem,uNevoaD,uNoite,uBaixa,uTemp,uRacha,uJetV;uniform vec4 uJet;uniform vec3 uSolDir,uSolCor,uFundo,uRaso,uBarro,uNevoa,uFlash,uFendaDir,uLab;float hA(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}${GLSL_CEU}
     void main(){
       vec3 V=cameraPosition-vM;float dist=length(V);V/=max(dist,.001);vec2 p=vM.xz;float t=uTempo;
-      vec3 a=texture2D(uNormal,p*.052+vec2(.018,.026)*t).xyz*2.-1.,b=texture2D(uNormal,p*.021+vec2(-.011,.009)*t).xyz*2.-1.,c=texture2D(uNormal,p*.17+vec2(.05,-.03)*t).xyz*2.-1.;
+      vec3 a=texture2D(uNormal,p*.052+vec2(.018,.026)*t).xyz*2.-1.,b=texture2D(uNormal,p*.021+vec2(-.011,.009)*t).xyz*2.-1.,c=vec3(0.);
+      if(dist<170.)c=texture2D(uNormal,p*.17+vec2(.05,-.03)*t).xyz*2.-1.;
       float longe=1./(1.+dist*.012);vec3 mi=vec3(0.);float perto=max(1./(1.+dist*dist*.006)-.02,0.)*1.0204;if(perto>0.)mi=texture2D(uNormal,p*.61+vec2(-.09,.07)*t).xyz*2.-1.;vec2 s=(a.xy*.5+b.xy*.75+c.xy*.42*longe+mi.xy*.4*perto)*mix(.32,1.,longe);
       if(uTemp>0.){ // temporal: marola curta e cruzada, e os anéis da chuva perto da câmera
-        vec3 o1=texture2D(uNormal,p*.036+vec2(-.05,.075)*t).xyz*2.-1.,o2=texture2D(uNormal,p*.11+vec2(.10,.06)*t).xyz*2.-1.;s=mix(s,s*1.25+(o1.xy*.95+o2.xy*.75*longe)*mix(.45,1.,longe),uTemp);
-        if(dist<42.)for(int i=0;i<2;i++){vec2 g=p*(1.15+float(i)*.7)+float(i)*7.3,ig=floor(g);float h=hA(ig),te=t*1.7+h*9.,f=fract(te);vec2 q=fract(g)-.5-(vec2(hA(ig+floor(te)),hA(ig-floor(te)+3.))-.5)*.5;float r=length(q),an=(r-f*.42)*26.;if(abs(an)<3.1416&&h<uTemp)s+=q/max(r,.02)*sin(an)*(1.-f)*1.5*(1.-smoothstep(20.,42.,dist));} }
+        vec3 o1=texture2D(uNormal,p*.036+vec2(-.05,.075)*t).xyz*2.-1.,o2=dist<150.?texture2D(uNormal,p*.11+vec2(.10,.06)*t).xyz*2.-1.:vec3(0.);s=mix(s,s*1.25+(o1.xy*.95+o2.xy*.75*longe)*mix(.45,1.,longe),uTemp);
+        if(dist<34.)for(int i=0;i<2;i++){vec2 g=p*(1.15+float(i)*.7)+float(i)*7.3,ig=floor(g);float h=hA(ig),te=t*1.7+h*9.,f=fract(te);vec2 q=fract(g)-.5-(vec2(hA(ig+floor(te)),hA(ig-floor(te)+3.))-.5)*.5;float r=length(q),an=(r-f*.42)*26.;if(abs(an)<3.1416&&h<uTemp)s+=q/max(r,.02)*sin(an)*(1.-f)*1.5*(1.-smoothstep(16.,34.,dist));} }
       // Encontro das Águas: distância (com sinal) até a linha onde o Negro (d<0) encosta no Solimões (d>0), com dedos e redemoinhos
       float u0=p.y+262.,xb=190.+(u0>0.?.92*u0:.27*u0);float r1=0.,r2=0.,r3=0.,bruto=(p.x-xb)*.82;bool divisa=abs(bruto)<75.;
       // longe da divisa o ruído não muda nada: d já está todo de um lado
@@ -28,8 +29,8 @@ export function criarAgua(cena) {
       float F=.02+.98*pow(clamp(1.-dot(N,V),0.,1.),5.);F=min(F*mix(.82,1.25,uNoite),.72)*mix(1.,.36,sol);
             vec2 ruv=vR.xy/max(vR.w,.001)+s*vec2(.045,.075)*min(1.,20./dist+.35);float al3=.012+.03*uNoite,me=uTem*smoothstep(.0,.1,ruv.x)*(1.-smoothstep(.9,1.,ruv.x))*(1.-smoothstep(.96,1.,ruv.y));
       // o céu só é lido onde o espelho não cobre, e vice-versa
-      vec3 refl=vec3(0.);if(me<1.){vec3 R=reflect(-V,N);R.y=abs(R.y)+.01;refl=lerCeu(normalize(R)).rgb;if(uTemp>0.)refl=mix(refl,uNevoa*.55+uFlash*.12,uTemp);}
-      if(me>0.){vec4 e=texture2D(uEspelho,clamp(ruv,.002,.998))*.4+texture2D(uEspelho,clamp(ruv+vec2(0.,al3),.002,.998))*.3+texture2D(uEspelho,clamp(ruv-vec2(0.,al3),.002,.998))*.3;
+      vec3 refl=vec3(0.);if(me<.999){vec3 R=reflect(-V,N);R.y=abs(R.y)+.01;refl=lerCeu(normalize(R)).rgb;if(uTemp>0.)refl=mix(refl,uNevoa*.55+uFlash*.12,uTemp);}
+      if(me>0.){vec4 e=uTemp>.5?texture2D(uEspelho,clamp(ruv,.002,.998)):texture2D(uEspelho,clamp(ruv,.002,.998))*.4+texture2D(uEspelho,clamp(ruv+vec2(0.,al3),.002,.998))*.3+texture2D(uEspelho,clamp(ruv-vec2(0.,al3),.002,.998))*.3;
       refl=mix(refl,e.rgb,me);}
       if(uTemp>0.)refl=mix(refl,mix(refl,uNevoa*.35+uFlash*.35,.45),uTemp);
       vec3 cor=mix(uRaso,uFundo,smoothstep(0.,9.,prof))*(.35+.65*max(uSolDir.y,.25));
@@ -51,7 +52,7 @@ export function criarAgua(cena) {
       // linha viva de espuma na divisa: cordão grosso, fiapos dos dois lados e bolhas
       float ad=abs(d+r3*2.);if(ad<36.){float e1=texture2D(uRuido,p*.22+vec2(t*.02,t*.013)).b,e2=texture2D(uRuido,p*.72-vec2(t*.03,0.)).b;float lg=1.+dist*.022,cord=exp(-ad*ad*2.6/(lg*lg))*smoothstep(.40,.60,e1*.6+e2*.45);
       float fi=(1.-smoothstep(.0,.09,abs(fract(d*.17+r3*1.6+e1*.35)-.5)))*exp(-ad*.17)*smoothstep(.45,.62,e2*.6+e1*.42);float lin=clamp(cord*1.25+fi*.8,0.,1.);
-      esp=max(esp,lin);}if(uTemp>0.){float cr=texture2D(uRuido,p*vec2(.045,.075)+vec2(t*.035,t*.05)).g*.62+texture2D(uRuido,p*vec2(.19,.31)+vec2(-t*.05,t*.08)).b*.45;esp=max(esp,uTemp*smoothstep(.62,.74,cr)*.62/(1.+dist*.012));}
+      esp=max(esp,lin);}if(uTemp>0.)if(dist<260.){float cr=texture2D(uRuido,p*vec2(.045,.075)+vec2(t*.035,t*.05)).g*.62+texture2D(uRuido,p*vec2(.19,.31)+vec2(-t*.05,t*.08)).b*.45;esp=max(esp,uTemp*smoothstep(.62,.74,cr)*.62/(1.+dist*.012));}
       // esteira de quem corre: V de espuma que abre atrás, com o miolo batido
       if(uJetV>.02){vec2 q=p-uJet.xy;float at=-dot(q,uJet.zw),la=abs(q.x*uJet.w-q.y*uJet.z);if(at>-1.5&&at<46.){float e1=texture2D(uRuido,p*.33+vec2(t*.02,0.)).b,e2=texture2D(uRuido,p*.9-vec2(t*.05,t*.03)).g,ab=.5+max(at,0.)*.125;
         float som=exp(-max(at,0.)*.055)*smoothstep(-1.5,.5,at),V1=exp(-pow(abs(la-ab)/(.20+max(at,0.)*.035),2.)),me=(1.-smoothstep(ab*.55,ab,la))*exp(-max(at,0.)*.19);

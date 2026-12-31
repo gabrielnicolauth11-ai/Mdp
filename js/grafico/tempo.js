@@ -43,11 +43,11 @@ export function criarTempo(cena, solta, maximo) {
     fragmentShader: 'varying float a;varying vec2 q;uniform vec3 uNevoa;void main(){float r=dot(q,q);gl_FragColor=vec4(vec3(.72,.78,1.)+uNevoa*.3,a*(1.-smoothstep(.15,1.,r)));}' }));
   neve.frustumCulled = false; neve.renderOrder = 8.4; neve.visible = false; cena.add(neve);
   // Cortina de chuva e spray do vento correndo rente à água: cartões largos e moles
-  const NB = maximo ? 16 : 8, gb = new THREE.InstancedBufferGeometry(); gb.index = pl.index; gb.setAttribute('position', pl.attributes.position); gb.setAttribute('uv', pl.attributes.uv); gb.setAttribute('sem', new THREE.InstancedBufferAttribute(new Float32Array(NB * 3).map(() => rnd()), 3)); gb.instanceCount = NB;
+  const NB = maximo ? 10 : 8, gb = new THREE.InstancedBufferGeometry(); gb.index = pl.index; gb.setAttribute('position', pl.attributes.position); gb.setAttribute('uv', pl.attributes.uv); gb.setAttribute('sem', new THREE.InstancedBufferAttribute(new Float32Array(NB * 3).map(() => rnd()), 3)); gb.instanceCount = NB;
   const spray = new THREE.Mesh(gb, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { ...U },
     vertexShader: 'attribute vec3 sem;uniform float uTempo,uTemp;varying vec2 v;varying float a,s;void main(){vec2 S=vec2(150.);vec2 c=mod(sem.xy*S+vec2(-uTempo*9.,uTempo*3.)-cameraPosition.xz,S)-S*.5;float L=length(c);vec4 p=viewMatrix*vec4(c.x+cameraPosition.x,1.6+sem.z*2.4,c.y+cameraPosition.z,1.);p.xy+=position.xy*vec2(34.+sem.z*20.,5.+sem.z*5.);v=uv;s=sem.z;a=uTemp*smoothstep(14.,30.,-p.z)*(1.-smoothstep(52.,75.,L));gl_Position=projectionMatrix*p;}',
-    fragmentShader: 'varying vec2 v;varying float a,s;uniform sampler2D uRuido;uniform float uTempo;uniform vec3 uNevoa,uFlash;void main(){vec2 q=v*2.-1.;float f=max(1.-q.x*q.x,0.)*max(1.-q.y*q.y,0.);float n=texture2D(uRuido,v*vec2(.7,.13)+vec2(s*7.+uTempo*.05,s*3.)).r;gl_FragColor=vec4(uNevoa*1.5+uFlash*.35,f*f*smoothstep(.34,.75,n)*a*.34);}',
+    fragmentShader: 'varying vec2 v;varying float a,s;uniform sampler2D uRuido;uniform float uTempo;uniform vec3 uNevoa,uFlash;void main(){vec2 q=v*2.-1.;float f=max(1.-q.x*q.x,0.)*max(1.-q.y*q.y,0.);float n=texture2D(uRuido,v*vec2(.7,.13)+vec2(s*7.+uTempo*.05,s*3.)).r;gl_FragColor=vec4(uNevoa*1.5+uFlash*.35,f*f*smoothstep(.34,.75,n)*a*.46);}',
   }));
   spray.frustumCulled = false; spray.renderOrder = 5.5; spray.visible = false; cena.add(spray);
 

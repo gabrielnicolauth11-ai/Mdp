@@ -29,8 +29,9 @@ const CSS = `
 #controles .correr{justify-self:end;width:var(--alt);height:var(--alt);border-radius:50%;font-size:16px;align-content:center;gap:2px}
 #controles .correr{position:relative;overflow:hidden}#controles .correr .carga{position:absolute;inset:0;transform:scaleY(0);transform-origin:bottom;pointer-events:none;background:linear-gradient(0deg,#0077e6,#33b8ff)}#controles .correr>:not(.carga){position:relative}
 #controles .correr[data-p]{font-weight:900;color:#fff;box-shadow:inset 0 0 0 4px #33b8ff,0 0 22px #00a3ff88}#controles .correr[data-p].on{background:#14003db8;color:#fff;box-shadow:inset 0 0 0 5px #fff,0 0 34px #00a3ff}
-#controles .correr:is([data-p=raio],[data-p=mente]){box-shadow:inset 0 0 0 4px #ff4a55,0 0 22px #ff1e2d88}#controles .correr:is([data-p=raio],[data-p=mente]) .carga{background:linear-gradient(0deg,#b4001a,#ff4a55)}
+#controles .correr:is([data-p=raio],[data-p=mente],[data-p=escudo],[data-p=chuva]){box-shadow:inset 0 0 0 4px #ff4a55,0 0 22px #ff1e2d88}#controles .correr:is([data-p=raio],[data-p=mente],[data-p=escudo],[data-p=chuva]) .carga{background:linear-gradient(0deg,#b4001a,#ff4a55)}
 #controles .lenta{position:absolute;right:calc(var(--alt) + 12px);bottom:4px;width:calc(var(--alt)*.8);height:calc(var(--alt)*.8);border-radius:50%;font-size:14px;font-weight:900;align-content:center;gap:1px;color:#fff;background:#14003db8;box-shadow:inset 0 0 0 3px #a64dff,0 0 14px #7a00ff66}#controles .lenta[hidden]{display:none}#controles .lenta.on{color:#fff;background:linear-gradient(160deg,#c98cff,#7a00ff);box-shadow:inset 0 0 0 4px #fff,0 0 30px #a64dff;transform:none}#controles[data-modo=carro] .lenta{display:none}
+#controles .lenta.raio{box-shadow:inset 0 0 0 4px #ff4a55,0 0 18px #ff1e2d88;font-size:16px}#controles .lenta.raio svg{display:none}
 #controles[data-preso] :is(.manche,.ensina,.pulo){display:none}
 #controles .pausa{position:absolute;top:calc(10px + var(--t));right:calc(10px + var(--r));width:48px;height:48px;border-radius:14px}
 #controles .manche{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .15s;pointer-events:none}
@@ -224,6 +225,7 @@ export function criarControles(raiz) {
 
   const poeDirecao = () => { raiz.dataset.dir = facil ? 'facil' : 'arrasta'; };
   poeDirecao();
+  let seg2 = null;
   const api = {
     eixo, cam,
     get facil() { return facil; },
@@ -232,8 +234,10 @@ export function criarControles(raiz) {
     veiculo(v) { noJet = v === 'jetski'; bMao.innerHTML = noJet ? ICONE.curva + '<span>Curva</span>' : 'Drift'; bMao.setAttribute('aria-label', noJet ? 'Curva fechada: segura junto com a seta' : 'Drift: segura na curva'); mostraEnsino(); },
     mostrar(v) { visivel = !!v; raiz.hidden = !v; zera(); },
     /** O botão grande vira o poder da vez. tipo: null | 'vento' | 'raio' | 'mente'; v: carga 0..1 */
-    poder(tipo, v = 0, on = false) { if (tipo === 'vento') bCorrer.classList.toggle('on', on); if (tipo !== poderAtual) { poderAtual = tipo; if (tipo) bCorrer.dataset.p = tipo; else delete bCorrer.dataset.p; bCorrer.lastChild.textContent = { vento: 'Poder', raio: 'Raio', mente: 'Mente' }[tipo] || 'Correr'; dedos.correr.clear(); bCorrer.classList.remove('on'); } const q = Math.round((tipo ? v : 0) * 40) / 40; if (q !== cargaAtual) { cargaAtual = q; bCorrer.firstChild.style.transform = `scaleY(${q})`; } },
-    lenta(ver, on) { if (bLenta.hidden === ver) bLenta.hidden = !ver; bLenta.classList.toggle('on', !!on); },
+    poder(tipo, v = 0, on = false) { if (tipo === 'vento') bCorrer.classList.toggle('on', on); if (tipo !== poderAtual) { poderAtual = tipo; if (tipo) bCorrer.dataset.p = tipo; else delete bCorrer.dataset.p; bCorrer.lastChild.textContent = { vento: 'Poder', raio: 'Raio', mente: 'Mente', escudo: 'Vento', chuva: 'Chuva' }[tipo] || 'Correr'; dedos.correr.clear(); bCorrer.classList.remove('on'); } const q = Math.round((tipo ? v : 0) * 40) / 40; if (q !== cargaAtual) { cargaAtual = q; bCorrer.firstChild.style.transform = `scaleY(${q})`; } },
+    /** Segundo poder no botão do lado. null devolve o botão pra câmera lenta. */
+    segundo(nome, pronto = true) { if (nome !== seg2) { seg2 = nome; bLenta.lastChild.textContent = nome || 'Lenta'; bLenta.classList.toggle('raio', !!nome); if (nome) bLenta.hidden = false; pedidos.delete('lenta'); } if (nome) bLenta.style.opacity = pronto ? 1 : .45; else bLenta.style.opacity = ''; }, get temSegundo() { return !!seg2; },
+    lenta(ver, on) { if (seg2) return; if (bLenta.hidden === ver) bLenta.hidden = !ver; bLenta.classList.toggle('on', !!on); },
     preso(v) { if (v) { if (!('preso' in raiz.dataset)) { raiz.dataset.preso = ''; soltaStick(); } } else delete raiz.dataset.preso; },
     consumir: acao => pedidos.delete(acao), pede: acao => pedidos.add(acao),
     segurando: acao => (acao === 'poder' && (teclas.has('correr') || dedos.correr.size > 0)) || teclas.has(acao) || (acao === 'freio' && modo === 'carro' && teclas.has('correr')) || (dedos[acao]?.size || 0) > 0,
