@@ -1,5 +1,6 @@
 // O canal proibido, a oeste: barranco de barro com mata fechada, palafitas, troncos, trapiche com geradores embalados e o laboratório que pulsa verde e violeta.
 // O desenho do canal é uma função só (dentroDaTerra): a malha, as árvores e os colisores saem todos dela.
+import { criarArmas } from './armas.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { U, Obra, comMundo, sorteio, espelha, LAB } from './util.js';
@@ -67,8 +68,8 @@ export function criarCanal(cena, { reboco, brilhos, barco }) {
     for (let i = 0; i < 7; i++) o.caixa('s', '#ffffff', -2.1 + i * .7, 1.55, 1.32, .05, 2.3, .03); o.caixa('s', '#2a1746', -.9, 1.56, 1.33, .85, 1.75, .05); o.caixa('l', '#ffb35a', .95, 2.35, 1.34, 1.05, .8, .05); o.caixa('s', '#fff', .95, 2.35, 1.38, .06, .8, .03);
     for (const l of [-1, 1]) o.caixa('s', l > 0 ? '#5b3fa8' : '#6b4cc0', 0, 4.12, -.1 + l * 1.12, 5.5, .1, 2.6, l * .48); for (const a of [-2.55, 2.55]) { o.caixa('s', mad, a, 1.55, 3.1, .1, 2.2, .1); o.barra('s', mad, [a, 2.3, 3.1], [a, 2.3, 1.2], .035); } o.barra('s', mad, [-2.55, 2.3, 3.1], [2.55, 2.3, 3.1], .035);
     ['#ff1e2d', '#39ff14', '#ffffff', '#00a3ff'].forEach((c, i) => o.caixa('s', c, -1.7 + i * 1.05, 2.42, 3.1, .6, .62 + (i % 2) * .2, .03)); });
-  { const [x0, x1, z0, z1] = TRAPICHE, cx = (x0 + x1) / 2; for (let x = x0; x <= x1 + .1; x += (x1 - x0) / 7) for (const z of [z0 + .3, z1 - .15]) o.cilindro('s', madE, x, -1.7, z, .16, .14, 2.9, 6); for (let i = 0; i < 26; i++) o.caixa('s', i % 3 ? mad : '#8a593c', x0 + .4 + i * .77, .62, (z0 + z1) / 2, .7, .1, z1 - z0); o.caixa('s', mad, cx, .5, z1, x1 - x0, .16, .14); o.caixa('s', mad, x1 - 2, .62, z0 - 3, 2, .12, 7);
-    [[-244.4, -311.4, 0], [-242.3, -311.6, .1], [-240.2, -311.4, -.06], [-243.3, -311.5, .05, 1.22], [-236.6, -311.3, .3], [-234.2, -311.5, 0], [-231.8, -311.2, -.2], [-233.1, -311.4, .08, 1.22], [-229, -311.6, .1], [-238.6, -309.6, 1.3]].forEach(([x, z, r, y]) => caixote(x, .72 + (y || 0), z, r));
+  { const [x0, x1, z0, z1] = TRAPICHE, cx = (x0 + x1) / 2; for (let x = x0; x <= x1 + .1; x += (x1 - x0) / 7) for (const z of [z0 + .3, z1 - .15]) o.cilindro('s', madE, x, -1.7, z, .16, .14, z > z0 + 1 && x > -244.5 && x < -238 ? 2.3 : 2.9, 6); for (let i = 0; i < 26; i++) o.caixa('s', i % 3 ? mad : '#8a593c', x0 + .4 + i * .77, .62, (z0 + z1) / 2, .7, .1, z1 - z0); o.caixa('s', mad, cx, .5, z1, x1 - x0, .16, .14); o.caixa('s', mad, x1 - 2, .62, z0 - 3, 2, .12, 7);
+    [[-244.4, -311.4, 0], [-242.3, -311.6, .1], [-240.2, -311.4, -.06], [-243.3, -311.5, .05, 1.22], [-236.6, -311.3, .3], [-234.2, -311.5, 0], [-231.8, -311.2, -.2], [-233.1, -311.4, .08, 1.22], [-229, -311.6, .1], [-238.2, -311.6, .05]].forEach(([x, z, r, y]) => caixote(x, .72 + (y || 0), z, r));
     for (const [x, z] of [[-245.2, -308.9], [-236, -308.9], [-227, -308.9]]) { o.cilindro('s', '#2a1a4a', x, .7, z, .07, .05, 3.2, 6); o.caixa('s', '#2a1a4a', x, 3.85, z + .25, .3, .1, .7); o.caixa('l', '#7fd8ff', x, 3.79, z + .4, .24, .05, .36); brilhos.push([x, 3.7, z + .4, '#4fc3ff', 5, 0]); } }
   // cordão de lampadinhas por cima do canal, azul e violeta
   for (const [a, b] of [[[-222, 5.6, -304.6], [-219, 5.4, -285]], [[-262, 5.4, -286.6], [-267, 6, -310.5]]]) { let ant = null; for (let i = 0; i <= 14; i++) { const t = i / 14, p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * 1.1, a[2] + (b[2] - a[2]) * t]; if (ant) o.barra('s', '#1a1030', ant, p, .018); if (i && i < 14) { const c = i % 2 ? '#00a3ff' : '#9a3dff'; o.esfera('l', c, p[0], p[1] - .12, p[2], .085, .11, .085, 6); brilhos.push([p[0], p[1] - .12, p[2], c, 1.5, 0]); } ant = p; } for (const p of [a, b]) o.cilindro('s', madE, p[0], -1, p[2], .12, .08, p[1] + 1.05, 6); }
@@ -108,6 +109,7 @@ export function criarCanal(cena, { reboco, brilhos, barco }) {
 
   // Fora da vista ou longe demais, o canal inteiro sai do desenho de uma vez
   let era = null; registra({ passe(m) { if (m > 1) return; const [X, Z] = testes.olho(), v = Math.hypot(X + 262, Z + 300) < 430 && testes.ve(-352, -2, -374, -184, 24, -255); era = malhas.map(q => q.visible); if (!v) malhas.forEach(q => { q.visible = false; }); }, depois() { if (era) { malhas.forEach((q, i) => { q.visible = era[i]; }); era = null; } } });
+  malhas.push(criarArmas(cena));
   const T = new THREE.Object3D(), verde = new THREE.Color(.045, 1, .012), vio = new THREE.Color(.26, .0, 1.15);
   return { malhas, anima(t, camera) {
     const p = .5 + .5 * Math.sin(t * 1.9), perto = Math.hypot(camera.position.x + 250, camera.position.z + 311) < 430; if (!perto) { U.uLab.value.setRGB(0, 0, 0); return; }

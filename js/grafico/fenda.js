@@ -90,6 +90,22 @@ export function criarFenda(cena, solta) {
   })));
   onda.frustumCulled = false; onda.renderOrder = 6.5; onda.visible = false; cena.add(onda);
 
+  // ---------- feixe verde: sai do laboratório da CLARÃO, atravessa o céu e bate no ponto onde ele trinca ----------
+  const uF = { a: { value: new THREE.Vector3(LAB.x, 3, LAB.z) }, b: { value: new THREE.Vector3() }, cresce: { value: 0 }, forca: { value: 0 }, bate: { value: 0 }, uTempo: U.uTempo, uRuido: U.uRuido }, FA = [], NF = 40;
+  for (let i = 0; i < NF; i++) for (const [s, l] of [[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]]) FA.push(l, (i + s) / NF, 0); for (const t of [1, 2]) for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) FA.push(x, y, t);
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(FA, 3));
+  const feixe = espelha(new THREE.Mesh(fg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uF,
+    vertexShader: /* glsl */`varying vec2 q;varying float ti,z;uniform vec3 a,b;uniform float cresce,bate;
+      void main(){q=position.xy;ti=position.z;vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),c;
+        if(ti<.5){float u=position.y*cresce;c=mix(a,b,u);vec3 d=normalize(b-a),l=normalize(cross(d,cameraPosition-c)+1e-5);z=length(c-cameraPosition);c+=l*position.x*(3.+z*.045);}
+        else if(ti<1.5){c=a+(X*position.x+Y*position.y)*46.;z=99.;}else{c=b+(X*position.x+Y*position.y)*(70.+190.*bate);z=99.;}
+        gl_Position=projectionMatrix*viewMatrix*vec4(c,1.);}`,
+    fragmentShader: /* glsl */`varying vec2 q;varying float ti,z;uniform sampler2D uRuido;uniform float uTempo,forca,cresce,bate;
+      void main(){vec3 V=vec3(.03,1.,.16);vec3 c;if(ti<.5){float n=texture2D(uRuido,vec2(q.x*.11,q.y*3.-uTempo*1.6)).r-.5,x=abs(q.x+n*.10),p=.72+.28*sin(q.y*70.-uTempo*26.);c=(vec3(.75,2.6,1.25)*exp(-x*x*420.)+V*1.7*exp(-x*x*46.)*p+V*.42*exp(-x*3.6)*(1.-x));c*=1.+.9*smoothstep(.95,1.,q.y);}
+        else{float r=length(q);float g=max(0.,1.-r);c=V*g*g*(ti<1.5?.9:1.6*bate)+vec3(.8,2.4,1.4)*exp(-r*r*(ti<1.5?60.:26.))*(ti<1.5?.8:bate*1.6);}
+        gl_FragColor=vec4(c*forca,1.);}` })));
+  feixe.frustumCulled = false; feixe.renderOrder = 6.3; feixe.visible = false; cena.add(feixe); const fx = { cresce: 0, vel: 1, forca: 0, bate: 0 };
+
   // ---------- cacos: caem do alto, cada um com o seu rastro; quem anda é a placa ----------
   const NC = 64, cg = new THREE.InstancedBufferGeometry(), P = [], K = [], ponta = [[0, 1.7, 0], [.34, .2, .12], [-.12, .1, .34], [-.3, -.1, -.2], [.05, -1.2, 0]], tri = (a, b, c) => { P.push(...a, ...b, ...c); K.push(0, 0, 0); };
   for (const [a, b] of [[1, 2], [2, 3], [3, 1]]) { tri(ponta[0], ponta[b], ponta[a]); tri(ponta[4], ponta[a], ponta[b]); }
@@ -110,7 +126,11 @@ export function criarFenda(cena, solta) {
   const dir = U.uFendaDir.value, ant = new THREE.Vector3(), olho = new THREE.Vector3(), pos = new THREE.Vector3(), v3 = new THREE.Vector3(), CIMA = new THREE.Vector3(0, 1, 0), caiu = new Uint8Array(NC), passo = THREE.MathUtils.smoothstep;
   let tamanho = 1, primeira = true, fim = 0;
   return {
-    tex, malhas: [m, onda, cacos],
+    tex, malhas: [m, onda, cacos, feixe], get verde() { return feixe.visible ? uF.forca.value : 0; },
+    /** alvo 0..1: quanto do caminho até o céu ele já fez; seg: em quanto tempo; forca 0 apaga. */
+    feixe(alvo, seg = 1, forca = 1) { if (forca && !feixe.visible) { uF.cresce.value = uF.forca.value = uF.bate.value = 0; } fx.cresce = alvo; fx.vel = seg > 0 ? 1 / seg : 99; fx.forca = forca; if (forca) feixe.visible = true; },
+    /** O ponto do céu onde a rachadura nasce, a d metros na horizontal. */
+    ponto(camera, d, v) { if (!m.visible && !feixe.visible && !onda.visible) this.mira(camera, 9); return v.copy(camera.position).addScaledVector(dir, d / Math.max(.2, Math.hypot(dir.x, dir.z))); },
     racha(v) { uV.value = U.uRacha.value = Math.max(0, Math.min(1, +v || 0)); m.visible = uV.value > 0; if (!m.visible) primeira = true; },
     estalo(camera) { // tudo sorteado aqui, nada criado
       uT.value = 0; onda.visible = cacos.visible = true; caiu.fill(0); fim = 0; this.mira(camera, 9);
@@ -131,7 +151,8 @@ export function criarFenda(cena, solta) {
     },
     /** devolve a força do clarão do estalo neste instante */
     anima(dt, camera) {
-      if (m.visible || onda.visible) this.mira(camera, dt); if (!onda.visible && !cacos.visible) return 0;
+      if (m.visible || onda.visible || feixe.visible) this.mira(camera, dt);
+      if (feixe.visible) { uF.b.value.copy(pos).multiplyScalar(1); const c = uF.cresce, f = uF.forca; c.value += Math.sign(fx.cresce - c.value) * Math.min(Math.abs(fx.cresce - c.value), dt * fx.vel); f.value += (fx.forca - f.value) * Math.min(1, dt * (fx.forca ? 5 : 2.2)); uF.bate.value += ((c.value > .995 ? 1 : 0) - uF.bate.value) * Math.min(1, dt * 9); if (!fx.forca && f.value < .015) feixe.visible = false; } if (!onda.visible && !cacos.visible) return 0;
       const t = uT.value += dt; onda.visible = t < 3.2; cacos.visible = t < fim;
       for (let i = 0; i < 26; i++) if (!caiu[i] && t > de.getW(i) + ate.getW(i)) { caiu[i] = 1; v3.set(ate.getX(i), .2, ate.getZ(i)); if (v3.z < -150) { solta('respingo', v3, 7); solta('caco', v3, 5); } }
       return passo(t, .02, .3) * Math.exp(-Math.max(t - .3, 0) * 2.1);

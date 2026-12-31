@@ -39,8 +39,8 @@ export const MISSOES = [{
     // ---------- 2. a porta: a senha tá na cabeça dele ----------
     j.luzDoLugar(.38); j.sozinho(true); j.poe('ela', M(-8.4, 4.4, 2.3)); j.npc('Capanga', { ...M(-1.4, -5.4, 0), fixo: 1 });
     j.plano('npc', { nome: 'Capanga', d: 2.2 }); await j.falar('Capanga', 'Faltou luz de novo? Pô, e o dono é da companhia de luz...');
-    j.plano('ela', { ela: 'mente' }); await j.falar('ela', 'A porta tem senha. E a senha tá bem ali, em cima daquele boné.'); j.solta(); j.plano('ela', { ela: 'mente', d: 1.7, dura: 14 });
-    await j.mente({ nome: 'Capanga', pensamentos: ['Que fome. Que sono. Que emprego.', 'A senha era o quê mesmo? O aniversário do chefe...', '...não. É 1-2-3-4. O chefe vende o CÉU e a senha é 1-2-3-4.'], motivo: 'O guarda sentiu alguém na cabeça dele. Mantém a agulha dentro da faixa.' });
+    j.plano('ela', { ela: 'mente' }); await j.falar('ela', 'A porta tem senha. E a senha tá bem ali, em cima daquele boné.'); j.solta(); j.plano('npc', { nome: 'Capanga', d: 1.35, d1: 1.15, fov: 40, dura: 14 });
+    await j.mente({ nome: 'Capanga', lixo: ['Esse boné tá apertado.', 'Será que eu desliguei o fogão?'], pensamentos: ['Que fome. Que sono. Que emprego.', 'A senha era o quê mesmo? O aniversário do chefe...', '...não. É 1-2-3-4. O chefe vende o CÉU e a senha é 1-2-3-4.'], motivo: 'O guarda sentiu alguém na cabeça dele. Quando a tela tremer, tira o dedo e espera.' });
     j.plano('ela', { ela: 'serio' }); await j.falar('ela', 'Um, dois, três, quatro. Eu vou derrubar esse império por vergonha alheia.');
     await j.fade(() => {}); j.some('Capanga'); j.portaDoEscritorio(true); j.poe('ela', M(-1.5, -9.1, PI)); j.efeito('porta');
 

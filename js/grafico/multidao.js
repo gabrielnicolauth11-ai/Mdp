@@ -114,7 +114,7 @@ export function criarMultidao(cena, mapa) {
     vertexShader: 'attribute vec3 sem;uniform float uTempo;varying float a;varying vec2 q;void main(){vec3 S=vec3(26.,11.,26.),o=sem*S+vec3(uTempo*.9,-uTempo*(8.5+sem.x*3.),uTempo*.3);o=mod(o-cameraPosition,S)-S*.5+cameraPosition;vec4 p=viewMatrix*vec4(o,1.);float d=-p.z;p.x+=position.x*.011+position.y*.03;p.y+=position.y*.42;a=smoothstep(1.2,3.5,d)*(1.-smoothstep(8.,13.,d));q=position.xy;gl_Position=projectionMatrix*p;}',
     fragmentShader: 'varying float a;varying vec2 q;void main(){gl_FragColor=vec4(vec3(.62,.74,.9)*a*(1.-abs(q.x)*2.)*(1.-q.y*q.y*4.)*.20,1.);}' })); garoa.frustumCulled = false; garoa.renderOrder = 8; cena.add(garoa);
   return {
-    mostra(v) { visivel = frota.visible = v; },
+    mostra(v) { visivel = frota.visible = v; }, povo(v) { visivel = v; },
     hora(h, noite) { un.uGente.value = { dia: 1, tarde: 1, noite: .8, madrugada: .3 }[h] ?? 1; garoa.visible = noite >= 1; },
     anima(foco, camera, dt, emCarro = 1, ritmo = 1) { un.uTempoG.value += dt * ritmo; un.uCarro.value.set(foco.x, foco.z, emCarro); },
   };

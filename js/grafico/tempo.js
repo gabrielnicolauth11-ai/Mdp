@@ -60,7 +60,7 @@ export function criarTempo(cena, solta, maximo) {
     const ini = A.length / 3, risca = (l, w0, w1) => { for (let i = 1; i < l.length; i++) { const k = i / l.length; traco(...l[i - 1], ...l[i], w0 + (w1 - w0) * k, Math.max(0, l[i - 1][1]) / ALT); } };
     const tronco = quebra([(rnd() - .5) * 70, ALT, (rnd() - .5) * 70], [0, 0, 0], 7, .42); for (const q of tronco) q[1] = Math.max(0, q[1]); risca(tronco, .82, 1);
     for (let g = 0; g < 11; g++) { const i = 6 + (rnd() * 96 | 0), o = tronco[i], c = 14 + rnd() * 46 * (o[1] / ALT + .25), an = rnd() * 6.283, fim = [o[0] + Math.cos(an) * c * .75, Math.max(3, o[1] - c * (.5 + rnd() * .7)), o[2] + Math.sin(an) * c * .75], l = quebra(o, fim, 5, .46); risca(l, .42, .05); if (rnd() < .7) { const m = l[8 + (rnd() * 14 | 0)], c2 = c * .4, a2 = an + (rnd() < .5 ? 1 : -1); risca(quebra(m, [m[0] + Math.cos(a2) * c2, Math.max(2, m[1] - c2 * .8), m[2] + Math.sin(a2) * c2], 4, .46), .22, .03); } }
-    faixas.push([ini, A.length / 3 - ini]);
+    faixas.push([ini, A.length / 3 - ini, tronco[0]]);
   }
   const at = { a: new THREE.Float32BufferAttribute(A, 3), b: new THREE.Float32BufferAttribute(B, 3), c: new THREE.Float32BufferAttribute(C, 4) };
   const raios = [0, 1].map(() => {
@@ -76,7 +76,7 @@ export function criarTempo(cena, solta, maximo) {
     malhas: [chuva, spray, neve, ...raios.map(r => r.m)],
     chove(k) { chuva.visible = k > .12; spray.visible = k > .3; g.instanceCount = Math.round(NG * Math.max(0, Math.min(1, (k - .1) / .9))); },
     raio(x, z, cor) {
-      const r = raios[vez = 1 - vez], f = faixas[Math.random() * 3 | 0]; r.m.geometry.setDrawRange(f[0], f[1]); r.m.position.set(x, z < -146 ? -.2 : 0, z); r.m.rotation.y = Math.random() * 6.283; r.t = 0; if (cor) r.uC.value.setRGB(...cor); else r.uC.value.setRGB(.10, .40, 2.3); r.x = x; r.z = z; r.m.visible = true;
+      const r = raios[vez = 1 - vez], f = faixas[Math.random() * 3 | 0]; r.m.geometry.setDrawRange(f[0], f[1]); r.m.position.set(x, z < -146 ? -.2 : 0, z); r.m.rotation.y = Math.random() * 6.283; r.m.scale.set(1, 1, 1); if (cor?.isVector3) { /* cor aqui é o ponto do céu de onde ele sai */ const a = r.m.rotation.y, [tx, , tz] = f[2], k = .6; r.m.scale.set(k, cor.y / ALT, k); x = cor.x - (Math.cos(a) * tx + Math.sin(a) * tz) * k; z = cor.z - (Math.cos(a) * tz - Math.sin(a) * tx) * k; r.m.position.set(x, -.2, z); cor = null; } r.t = 0; if (cor) r.uC.value.setRGB(...cor); else r.uC.value.setRGB(.10, .40, 2.3); r.x = x; r.z = z; r.m.visible = true;
       p3.set(x, .5, z); solta('caco', p3, 16); solta(z < -146 ? 'respingo' : 'fumaca', p3, 14);
     },
     /** devolve a força do clarão do raio neste instante, já com a distância */
@@ -90,7 +90,7 @@ export function criarTempo(cena, solta, maximo) {
   };
 }
 /** Luz de cima para todos os materiais: fenda (violeta), raio e estalo (azul quase branco). */
-export function luzDoCeu(racha, raio, estalo) {
-  const f = U.uFlash.value.setRGB(.22 * raio + .24 * estalo, .32 * raio + .20 * estalo, 1.05 * raio + 1.15 * estalo), d = U.uFendaDir.value;
+export function luzDoCeu(racha, raio, estalo, verde = 0) {
+  const f = U.uFlash.value.setRGB(.22 * raio + .24 * estalo, .32 * raio + .20 * estalo + .16 * verde, 1.05 * raio + 1.15 * estalo), d = U.uFendaDir.value;
   LUZF[0] = racha * .16 + f.r * .8; LUZF[1] = racha * .02 + f.g * .8; LUZF[2] = racha * .62 + f.b * .8; DIRF[0] = d.x * .8; DIRF[1] = .6; DIRF[2] = d.z * .8;
 }

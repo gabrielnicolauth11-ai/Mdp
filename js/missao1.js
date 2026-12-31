@@ -75,9 +75,12 @@ export const MISSOES = [{
     await j.falar('ela', 'Gabriel, olha esses caixotes. É tudo da CLARÃO, a empresa de luz.');
     await j.falar('ele', 'Gerador, ué. Falta luz na cidade todo dia e os caras escondendo gerador no mato.');
     j.plano('tras', { h: 1.5, h1: 1.9, d: 6, d1: 5, v: .12, fov: 60, dura: 6 });
-    await j.falar('ela', 'Escondido no mato, com vigia armado? Tem um aberto ali. Isso dentro não é gerador não.');
-    j.plano('ele', { d: 1.9, d1: 1.6 });
+    await j.falar('ela', 'Escondido no mato, com vigia? Tem um aberto ali... Gabriel, olha o que tem DENTRO.');
+    j.plano('armas'); j.efeito('metal'); await j.esperar(1.6);
     await j.falar('ele', 'Caralho... é arma. É tudo arma, Marina.');
+    j.plano('armas2'); await j.falar('ela', 'E tem mais ali do lado. Isso brilha verde. Que arma é ESSA?');
+    j.plano('tampa'); await j.falar('ela', 'Lê a tampa. "Gerador, frágil." A empresa de LUZ tá vendendo arma, Gabriel.');
+    j.plano('ele', { d: 1.9, d1: 1.6 }); await j.falar('ele', 'E eu pagando a conta de luz em dia, que nem otário!');
     j.plano('ela', { d: 1.9, d1: 1.6 });
     await j.falar('ela', 'Era ISSO que o boto tava gritando. Pra gente não entrar.');
     j.plano('casal', { d: 2.7, d1: 2.3, eles: 'serio' });
