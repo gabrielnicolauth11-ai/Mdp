@@ -215,7 +215,12 @@ export function criarControles(raiz) {
   raiz.addEventListener('contextmenu', e => e.preventDefault());
   // O iPhone não pode arrastar a página: nem com o dedo nos botões, nem fora deles. Só rola o que é lista de verdade, e só se ela tiver o que rolar.
   const naoPuxa = e => { if (e.cancelable) e.preventDefault(); }; raiz.addEventListener('touchstart', naoPuxa, { passive: false });
-  document.addEventListener('touchmove', e => { const l = e.target.closest?.('#painel,#cartao,#camarim,textarea,input[type=range]'); if (l && (l.matches('textarea,input') || l.id === 'camarim' || l.scrollHeight > l.clientHeight + 1)) return; naoPuxa(e); }, { passive: false }); document.addEventListener('gesturestart', naoPuxa, { passive: false });
+  // Cartão e painel compridos: quem rola é o jogo, com o embalo dele. A rolagem do iPhone puxava a tela inteira junto quando chegava na ponta.
+  let rola = null, embalo = 0; const deslisa = () => { if (!rola || rola.dedo || Math.abs(embalo) < .3) return; rola.l.scrollTop -= embalo; embalo *= .94; requestAnimationFrame(deslisa); };
+  document.addEventListener('touchstart', e => { const l = e.touches.length === 1 && !e.target.closest?.('textarea,input') && e.target.closest?.('#painel,#cartao,#mini,#escolha'); embalo = 0; rola = l ? { l, y: e.touches[0].clientY, dedo: true } : null; }, { passive: true });
+  document.addEventListener('touchmove', e => { if (e.target.closest?.('textarea,input[type=range],#camarim')) return; naoPuxa(e); if (rola && rola.dedo && e.touches.length === 1) { const y = e.touches[0].clientY, d = y - rola.y; rola.y = y; embalo = embalo * .4 + d * .6; rola.l.scrollTop -= d; } }, { passive: false });
+  for (const t of ['touchend', 'touchcancel']) document.addEventListener(t, () => { if (rola) { rola.dedo = false; deslisa(); } }, { passive: true });
+  document.addEventListener('gesturestart', naoPuxa, { passive: false });
 
   // ---------- dica de primeira vez ----------
   const comTeclado = matchMedia('(hover:hover) and (pointer:fine)').matches;

@@ -74,7 +74,9 @@ export const MISSOES = [{
     })().catch(() => {});
     j.objetivo('Atravessa o canal até o outro lado, devagar pra não bater');
     await j.irAte(MEIO, { raio: 8 });
+    j.para(); j.objetivo('Espera, tem alguma coisa ali na margem...'); // o jet para sozinho e fica parado até a fuga
     await papo; // se chegou rápido, a conversa do Boto termina antes da cena começar
+    await j.esperar(1.2);
 
     // ---------- o que tem nos caixotes ----------
     // cada fala mostra na tela a coisa de que ela tá falando

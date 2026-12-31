@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.30';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.31';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
@@ -214,7 +214,7 @@ function dirige(dt) {
   let dif = angDif(c.h, c.rv); if (!ar) c.rv += dif * suave(dt, agua && c.drift ? 3.6 : c.drift ? 1.75 : agua ? 3.4 * pegaRio : 10 * F.pega); dif = angDif(c.h, c.rv); if (Math.abs(dif) > .95) { c.rv = c.h - Math.sign(dif) * .95; dif = Math.sign(dif) * .95; }
   c.lado = ab * Math.sin(dif); if (c.drift) c.dPts += Math.abs(c.lado) * dt * 9;
   const x0 = c.x, z0 = c.z; c.x += Math.sin(c.rv) * c.vel * dt; c.z += Math.cos(c.rv) * c.vel * dt;
-  if (agua && !ar) { const q = rio.corrente(c.x, c.z); c.x += q.fx * dt; c.z += q.fz * dt; pegaRio = q.pega ?? 1; } else pegaRio = 1;
+  if (agua && !ar && !parado) { const q = rio.corrente(c.x, c.z); c.x += q.fx * dt; c.z += q.fz * dt; pegaRio = q.pega ?? 1; } else pegaRio = 1;
   let bat = false; const curto = estado.veic !== 'carro', alt = c.y || 0;
   for (let i = 0; i < 2; i++) { const s = curto ? (i ? -.6 : .8) : i ? -1.2 : 1.2, q = pontaCarro; q.x = c.x + Math.sin(c.h) * s; q.z = c.z + Math.cos(c.h) * s; q.y = alt; q.agua = agua; const ox = q.x, oz = q.z; if (colide(q, curto ? .7 : 1.05)) { c.x += q.x - ox; c.z += q.z - oz; bat = true; } }
   if (bat) { // perde só a parte da velocidade que ia contra a parede, uma vez por impacto
@@ -399,7 +399,7 @@ const CARAS = ['ela', 'ele', 'bolt', 'Boto', 'Victor', 'Paiva', 'Policial', 'Vig
 function poeCara(quem) { const n = String(quem).replace(/ \(.*/, ''), i = CARAS.indexOf(n === 'Gabriel' ? 'ele' : n), e = $('fala'); if (i < 0) return void delete e.dataset.cara; e.dataset.cara = ''; e.style.setProperty('--cara', `${i % 4 / 3 * 100}% ${(i >> 2) / 4 * 100}%`); }
 function abreFala(quem, dito, dur) { dur *= CALMA; poeCara(quem); texto('quem', NOMES[quem] || quem); texto('dito', dito); $('fala').dataset.q = NOMES[quem] ? quem : quem === 'Boto' || quem === 'Vigia' ? quem.toLowerCase() : 'outro'; $('fala').dataset.l = String(quem)[0]; if (/^Victor/.test(quem)) $('fala').dataset.v = ''; else delete $('fala').dataset.v; $('fala').hidden = false; fala = { fim: estado.t + dur }; if (quem === 'ela') ela.falando = dur; else if (quem === 'ele') ele.falando = dur; depois(() => (quem === 'bolt' ? som.efeito('latido') : som.voz(quem, dito))); } // montar a voz cria dezenas de nós de áudio
 $('fala').style.pointerEvents = 'auto'; $('fala').addEventListener('pointerup', () => { if (fala && fala.fim - estado.t < 99) fala.fim = Math.min(fala.fim, estado.t); });
-function fechaFala() { $('fala').hidden = true; fala = null; ela.falando = ele.falando = 0; }
+function fechaFala() { $('fala').hidden = true; fala = null; ela.falando = ele.falando = 0; for (const n of npcs) n.m.falando = 0; if (lucas) lucas.falando = 0; } // fala acabou ou foi pulada: todo mundo fecha a boca
 
 let leuObj = 0;
 const j = {
@@ -618,6 +618,7 @@ const j = {
   /** Cena de cinema: segura os controles e escolhe o plano. nome: 'casal' | 'ela' | 'ele' | 'boto' | 'tras' | 'largo'. */
   plano(nome, op = {}) { parado = true; if ('eles' in op) { estado.acaoEla = estado.acaoEle = op.eles; } if ('ela' in op) estado.acaoEla = op.ela; if ('ele' in op) estado.acaoEle = op.ele; cenaCam = { corte: true, quem: nome, t: estado.t, ...(estado.modo === 'pe' && PLANOS_PE[nome] ? PLANOS_PE[nome] : PLANOS[nome]), ...(op.nome ? planoNpc(op.nome) : null), ...op }; grafico.corte?.(); if (naCasa && (nome === 'casal' || nome === 'costas') && cenaCam.base) { const k = cenaCam, q = k.em(camFocoB), b = k.base(), d = Math.min(k.d, 2.7), e = [1, -1].map(s => { const f = s > 0 ? h => b + h : h => b + Math.PI - h; return Math.min(folga(q, f(k.h), d), folga(q, f(k.h1 ?? k.h), d)); }); if (nome === 'casal' && e[1] > e[0] + .2) { k.base = () => b + Math.PI; k.h = -k.h; k.h1 = -(k.h1 ?? 0); e[0] = e[1]; } if (e[0] < 1.8) k.fov = Math.min(74, k.fov * 1.8 / Math.max(.9, e[0])); k.perto = e[0]; } if (camera.aspect < 1 && cenaCam.larg && estado.modo === 'pe') { const k = cenaCam, d = Math.min(k.perto || 9, k.d, k.d1 ?? 9); k.fov = Math.max(k.fov, Math.min(88, 114.6 * Math.atan(k.larg / (d * camera.aspect)))); } }, // em pé a tela é estreita: abre o ângulo até caber todo mundo
   /* em casa, o plano dos dois escolhe o lado com mais espaço */
+  para() { parado = true; }, // trava os comandos e o veículo para sozinho, sem mexer na câmera; j.solta() devolve
   solta() { parado = false; cenaCam = null; estado.acaoEla = estado.acaoEle = null; },
   encosta(op) { rio.encosta(op); },
   /** O céu quebra. A cena anda junto com a música 'ceu', segundo por segundo: tensão, silêncio, três estalos, e a onda que joga o Gabriel na água. */
@@ -850,7 +851,7 @@ let nivel = 'normal'; try { nivel = localStorage.getItem('mdp2-nivel') === 'brab
 const botaoNivel = volta => ['Dificuldade: ' + (nivel === 'brabo' ? 'Brabo' : 'Normal'), () => { nivel = nivel === 'brabo' ? 'normal' : 'brabo'; try { localStorage.setItem('mdp2-nivel', nivel); } catch { /* sem armazenamento */ } volta(); return 'fica'; }];
 function menu() {
   salvo = salvos.abre(salvos.atual); const meio = salvo && salvo.missao >= 0 && salvo.etapas.length, qual = meio ? salvo.missao : Math.min(salvo?.feitas || 0, MISSOES.length - 1);
-  painel(TITULO, `Missão ${qual + 1}: ${MISSOES[qual].titulo}. ${meio ? 'Tu parou no meio.' : MISSOES[qual].resumo} MDP ${VERSAO}, versão de prova.`, [
+  painel(TITULO, `Missão ${qual + 1}: ${MISSOES[qual].titulo}. ${meio ? 'Tu parou no meio.' : MISSOES[qual].resumo} MDP ${VERSAO}.`, [
     [meio ? 'Continuar' : 'Começar', () => { comecou = true; iniciarMissao(qual, meio ? salvo.etapas : [], meio ? salvo : null); salvo = null; }], ...(meio ? [['Do começo', () => certeza(menu, () => { salvo = null; comecou = true; iniciarMissao(qual); })]] : []), ['Missões', () => { missoes(menu); return 'fica'; }],
     botaoNivel(menu), abre('Gráfico: ' + NOMEGRAF[desempenho.modo], telaGrafico, menu), ...botaoVira(menu), ['Direção: ' + (controles.facil ? 'setas' : 'arrastar o dedo'), () => { controles.direcao(!controles.facil); menu(); return 'fica'; }], abre('Som', telaSom, menu)]); $('painel').classList.add('capa');
 }

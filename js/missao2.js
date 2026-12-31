@@ -97,7 +97,7 @@ export const MISSOES = [{
     await j.falar('Mãe do Gabriel', 'Já vai, meu filho! Calma que eu tô de chinelo!');
     await j.falar('ele', 'MINHA MÃE? O que a minha mãe tá fazendo aqui?');
     await j.falar('ela', 'Eu chamei, ué. Ela tava sem luz.');
-    j.solta(); j.vira('ela'); j.poe('ela', { x: 617.0, z: 620.6, h: 0 }); j.poe('ele', { x: 617.4, z: 619.4, h: 0 }); j.npc('Mãe do Gabriel', { x: 614.6, z: 624.1, h: 0, fixo: 1 }); j.npc('Paiva', { x: 614.6, z: 625.7, h: PI, fixo: 1 }); j.porta(0);
+    j.solta(); j.vira('ela'); j.poe('ela', { x: 617.0, z: 620.6, h: 0 }); j.poe('ele', { x: 617.4, z: 619.4, h: 0 }); const mae = j.npc('Mãe do Gabriel', { x: 614.6, z: 624.1, h: 0, fixo: 1 }); j.npc('Paiva', { x: 614.6, z: 625.7, h: PI, fixo: 1 }); j.porta(0);
     j.objetivo('Tem polícia batendo. Se esconde atrás da parede da entrada pra escutar');
     await j.irAte('escutaCasa', { raio: 1 });
     // os dois de costas pra parede do hall. A câmera mostra os dois lados dela: aqui eles, lá a mãe abrindo a porta
@@ -132,7 +132,7 @@ export const MISSOES = [{
     await j.falar('Mãe do Gabriel', 'Roubava no jogo que só ele! Aí apareceu com dinheiro, ninguém sabia de onde, e foi sumindo.');
     j.plano('ela', { ela: 'serio', d: 1.4, d1: 1.15 });
     await j.falar('ela', contou ? 'Almoçava na TUA casa? Isso tu não me contou.' : '"Ninguém", né? A tua MÃE dava almoço pra ele!');
-    j.plano('ponto', { ...DOISLADOS, d: 5.8, d1: 5.4 }); await j.falar('Mãe do Gabriel', 'O senhor espera aí fora que eu vou passar um cafezinho.'); j.porta(0); j.efeito('bateporta'); await j.esperar(.5); j.some('Paiva');
+    j.plano('ponto', { ...DOISLADOS, d: 5.8, d1: 5.4 }); await j.falar('Mãe do Gabriel', 'O senhor espera aí fora que eu vou passar um cafezinho.'); j.porta(0); j.efeito('bateporta'); await j.esperar(.5); j.some('Paiva'); mae.h = PI;
     j.plano('ele');
     await j.falar('ele', 'Depois, amor. DEPOIS! Escuta: eu saio pelos fundos e puxo todo mundo. Tu sai com a minha mãe quando a rua esvaziar.');
     j.plano('casal', { d: 2.2, d1: 1.9 });
