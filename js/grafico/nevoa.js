@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { U } from './util.js';
 const { min, max, exp } = Math;
-export function criarNevoaRubra(cena) {
+export const RUBRA = [[.16, 0, .012], [.95, .018, .045], [.95, .018, .045]], DOURADA = [[.13, .02, .22], [1.45, .78, .05], [.52, .06, 1.25]], AREIA = [[.20, .10, .05], [.92, .55, .26], [.70, .36, .16]];
+/** cores: [fundo, fiapo, segundo fiapo]. A segunda cor aparece em manchas no meio da primeira. */
+export function criarNevoa(cena, cores = RUBRA) {
   // três panos numa malha só: um atrás do corpo, um ralo na frente, e o que se arrasta no chão
   const g = new THREE.BufferGeometry(), P = [], I = []; for (let k = 0; k < 3; k++) { for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push(x, y, k); const o = k * 4; I.push(o, o + 1, o + 2, o, o + 2, o + 3); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
   const VERT = `varying vec2 v;varying float q;uniform vec2 arr;uniform float raio;void main(){v=position.xy;q=position.z;vec4 p;
@@ -10,7 +12,7 @@ export function criarNevoaRubra(cena) {
     else{vec3 c=(modelMatrix*vec4(0.,.98*raio,0.,1.)).xyz+vec3(arr.x,0.,arr.y)*(q<.5?.55:.2);p=viewMatrix*vec4(c,1.);p.xy+=position.xy*vec2(1.25,1.28)*raio;p.z+=(q<.5?-.42:.42)*raio;}
     gl_Position=projectionMatrix*p;}`;
   // fiapos: crista de ruído (onde ele cruza o meio) por cima de um corpo ralo de fumaça
-  const FRAG = `varying vec2 v;varying float q;uniform sampler2D uRuido;uniform float t,f;
+  const FRAG = `varying vec2 v;varying float q;uniform sampler2D uRuido;uniform float t,f;uniform vec3 k0,k1,k2;
     float n(vec2 p){return texture2D(uRuido,p).r;}
     float fio(float x){x=1.-abs(x*2.-1.)*2.6;return max(x,0.);}
     void main(){float r=length(v),d,c0;
@@ -19,8 +21,8 @@ export function criarNevoaRubra(cena) {
         float z=n(vec2(x*.26+k,h*.34-t*.13)),s=n(vec2(x*.62+z*.35,h*.62-t*.27+k)),m=n(vec2(x*1.4-z*.4,h*1.2-t*.45));
         c0=smoothstep(.34,.72,z*.55+s*.50);float w=fio(s*.6+m*.4);d=c0*.42+w*(.25+c0)*.75;
         float larg=.98-.40*h;d*=(1.-smoothstep(.25,1.,abs(x)/larg))*smoothstep(.04,.34,h)*(1.-smoothstep(.40,1.,h));d*=q<.5?1.5:.65*(1.-smoothstep(.25,.80,h));}
-      d=clamp(d*f,0.,1.);if(d<.004)discard;vec3 c=mix(vec3(.16,.0,.012),vec3(.95,.018,.045),smoothstep(.05,.75,d));gl_FragColor=vec4(c*d,d*.80);}`;
-  const nova = ordem => { const u = { uRuido: U.uRuido, t: { value: Math.random() * 40 }, f: { value: 0 }, arr: { value: new THREE.Vector2() }, raio: { value: 1 } }, m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: u, vertexShader: VERT, fragmentShader: FRAG })); m.frustumCulled = false; m.renderOrder = ordem; m.visible = false; m.userData.inteiro = m.userData.loja = m.userData.casa = true; cena.add(m); return { m, u, k: 9 }; };
+      d=clamp(d*f,0.,1.);if(d<.004)discard;float mm=smoothstep(.44,.58,n(v*.27+vec2(t*.05,-t*.09)+q*.3));vec3 c=mix(k0,mix(k1,k2,mm),smoothstep(.05,.75,d));gl_FragColor=vec4(c*d,d*.80);}`;
+  const nova = ordem => { const u = { k0: { value: new THREE.Color(...cores[0]) }, k1: { value: new THREE.Color(...cores[1]) }, k2: { value: new THREE.Color(...cores[2]) }, uRuido: U.uRuido, t: { value: Math.random() * 40 }, f: { value: 0 }, arr: { value: new THREE.Vector2() }, raio: { value: 1 } }, m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: u, vertexShader: VERT, fragmentShader: FRAG })); m.frustumCulled = false; m.renderOrder = ordem; m.visible = false; m.userData.inteiro = m.userData.loja = m.userData.casa = true; cena.add(m); return { m, u, k: 9 }; };
   const corpo = nova(6.2), golpes = [nova(6.1), nova(6.1)]; let vez = 0, ax = 0, az = 0, x0 = null, z0 = 0;
   return {
     corpo: corpo.m,

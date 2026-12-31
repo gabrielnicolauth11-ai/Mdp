@@ -5,7 +5,7 @@ const GAB = 'Gabriel (no celular)';
 
 export const MISSOES = [{
   id: 'conta', titulo: 'A conta não fecha', resumo: 'A CLARÃO tem um escritório escondido no Manauara. A Marina vai entrar. De noite, no toró, sozinha.', hora: 'madrugada', inicio: 'shopping', quem: 'ela',
-  partes: ['Rua', 'Encolha', 'Crachá', 'Mente', 'Contas', 'Contas', 'Contas', 'Tiroteio', 'Rastro', 'Verena'], fim: 'A Marina achou a conta: o Victor vende o clima do Brasil, e ela é o item sem preço. O Paiva deve uma pra ela. E a Verena vai pagar por essa.',
+  partes: ['Encolha', 'Mente', 'Contas', 'Contas', 'Contas', 'Tiroteio', 'Rastro', 'Verena', 'Final'], fim: 'A Marina achou a conta: o Victor vende o clima do Brasil, e ela é o item sem preço. O Paiva deve uma pra ela. E a Verena vai pagar por essa.',
   async rodar(j) {
     // ---------- do lado de fora, no toró ----------
     j.clima({ racha: .55, tempestade: .92, apagao: 0 }); j.vira('ela'); j.fixos(true); j.musica('suspense'); j.naRua(); j.adianta(['suspense', 'cacada', 'furia', 'vilao', 'tensa', 'final']);
@@ -97,18 +97,18 @@ export const MISSOES = [{
     // ---------- 6. o terraço ----------
     await j.fade(() => {}); j.luzDoLugar(1); j.some('Paiva'); j.emLugar('terraco', { luz: 14 }); j.poe('ela', T(6.5, -4, -PI / 2 - .6)); const V = T(-3, 2.5, PI / 2 + .9); j.npc('Verena', { ...V, fixo: 1 }); j.musica('vilao');
     j.plano('terraco', { dura: 6 }); j.raioEm(TERRACO.x - 40, TERRACO.z + 50); await j.esperar(1.8);
-    j.plano('npc', { nome: 'Verena', d: 2.6, d1: 1.9 }); await j.falar('Verena', 'Então é isso. É por ISSO que ele me trocou.');
+    j.plano('npc', { nome: 'Verena', d: 2.6, d1: 1.9 }); j.auraVerena(.42); await j.falar('Verena', 'Então é isso. É por ISSO que ele me trocou.');
     j.plano('ela', { ela: 'brava' }); await j.falar('ela', 'Tu é a doida do rádio.'); j.plano('npc', { nome: 'Verena', d: 1.8 }); await j.falar('Verena', 'Verena. Eu fui a primeira. Cinco anos carregando esse homem nas costas, e a máquina era pra ser MINHA.');
     j.plano('ela', { ela: 'serio' }); await j.falar('ela', 'Amiga, pode ficar com ele e com a máquina. Eu só quero que pare de chover no Nordeste. Quer dizer... que CHOVA. Tu entendeu.');
     j.plano('npc', { nome: 'Verena', d: 1.7 }); await j.falar('Verena', 'Engraçadinha. Lê a minha cabeça, vai.'); j.plano('ela', { ela: 'mente', d: 1.5, d1: 1.15 }); await j.esperar(1.2); await j.falar('ela', '...Nada. Não tem nada. É que nem a do Gabriel.');
     j.aura('ela', .6, 1); j.plano('ela', { ela: 'brava', d: 1.8 }); await j.falar('ela', 'Então vai na marra.'); j.raioEm(V.x, V.z, 1); j.treme(1.2); await j.esperar(.9);
-    j.plano('npc', { nome: 'Verena', d: 2, d1: 1.4 }); await j.falar('Verena', 'Hmm. Gostoso.'); await j.falar('Verena', 'Minha vez.'); j.aura('ela', 0); j.some('Verena'); j.musica('furia'); j.solta();
+    j.plano('npc', { nome: 'Verena', d: 2, d1: 1.4 }); j.auraVerena(1.1); await j.falar('Verena', 'Hmm. Gostoso.'); await j.falar('Verena', 'Minha vez.'); j.aura('ela', 0); j.some('Verena'); j.musica('furia'); j.solta();
     await j.cartao({ quem: 'ela', titulo: 'Ela engole raio', texto: 'A Verena também tem fragmento. Todo raio teu deixa ela mais forte. Dessa vez não dá pra ganhar: dá pra AGUENTAR.', passos: [['1. Sai dos círculos', 'O dourado mostra onde o raio dela vai cair.'], ['2. Vento', 'Empurra ela pra longe quando chegar perto.'], ['3. Aguenta', 'O Gabriel tá subindo. Fica viva até ele chegar.']], botao: 'Pitomba' });
     await j.surra({ inicio: T(6.5, -4, -PI / 2 - .6), verena: V, centro: T(0, 0), lim: { x0: TERRACO.x - 14, x1: TERRACO.x + 14, z0: TERRACO.z - 10, z1: TERRACO.z + 10 }, segundos: 80, objetivo: 'Aguenta até o Gabriel chegar! Sai dos círculos', falas: [['Verena', 'Tu tem o dom. Eu tenho a prática.'], [GAB, 'MARINA! Eu tô ouvindo trovão! Fala comigo!'], ['ela', 'Pitomba, Gabriel. PITOMBA!'], [GAB, 'TÔ SUBINDO!'], ['Verena', 'Chamou o namorado? Que fofo.']] });
 
     // ---------- a derrota ----------
     j.vira('ela'); j.sozinho(true); j.fixos(true); j.musica(null); j.clarao(true); j.treme(1.8); j.efeito('trovao'); await j.esperar(.4); j.clarao(false); j.poe('ela', T(1, -1, -PI / 2)); j.npc('Verena', { ...T(-1.1, -1, PI / 2), fixo: 1 });
-    j.plano('npc', { nome: 'Verena', d: 1.9, d1: 1.5, v: -.1 }); await j.falar('Verena', 'Esse raio era o teu melhor?'); j.plano('ela', { ela: 'brava', d: 1.6, d1: 1.2 }); await j.falar('ela', '...Era o de hoje.');
+    j.plano('npc', { nome: 'Verena', d: 1.9, d1: 1.5, v: -.1 }); j.auraVerena(.7); await j.falar('Verena', 'Esse raio era o teu melhor?'); j.plano('ela', { ela: 'brava', d: 1.6, d1: 1.2 }); await j.falar('ela', '...Era o de hoje.');
     j.plano('npc', { nome: 'Verena', d: 1.6 }); await j.falar('Verena', 'Ele te quer inteira. Mas ele não disse nada sobre ACORDADA.'); j.efeito('eletrico'); await j.esperar(.4);
     j.sozinho(false); j.poe('ele', T(2.4, .4, -PI / 2)); j.poe('bolt', T(4, 1, 0)); j.aura('ele', .6, 1); j.efeito('turbo'); j.clarao(true); await j.esperar(.12); j.clarao(false); j.musica('heroi'); j.plano('ele', { ele: 'grito', d: 1.9 });
     await j.falar('ele', 'TIRA A MÃO DA MINHA MULHER, SUA LÂMPADA QUEIMADA!'); j.plano('npc', { nome: 'Verena', d: 1.8 }); await j.falar('Verena', 'Lâmpada quei... COMO É QUE É?');
