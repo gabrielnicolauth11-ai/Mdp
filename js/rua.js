@@ -1,5 +1,7 @@
 // O que acontece a pé na missão 2: fugir correndo, a supervelocidade do Gabriel, o raio e a mente da Marina.
 // Cada parte devolve { passo(dt), fim: null|'venceu'|'perdeu', motivo }. Quem espera por elas é o jogo.js.
+import { cai as caiCorpo } from './tombo.js';
+import { cruzou } from './grafico/chegada.js';
 import * as THREE from 'three';
 const { sin, cos, min, max, hypot, atan2, PI, abs } = Math, lim = (v, a, b) => max(a, min(b, v)), dist = (a, b) => hypot(a.x - b.x, a.z - b.z), dif = (a, b) => atan2(sin(a - b), cos(a - b));
 
@@ -87,8 +89,8 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
   /** Fugir a pé, sem poder nenhum. rota: pontos; agentes: [[x,z]...] */
   function correr(op) {
     const R = op.rota, tot = R.reduce((s, q, k) => s + (k ? dist(R[k - 1], q) : 0), 0), diz = falasDe(op.falas); let i = 0, graca = 1.6; for (const [x, z] of op.agentes) novoAgente(x, z, op.inicio.h); som.sirene(true); estado.corre = true;
-    return atual = { fim: null, passo(dt) { const p = eu(); i = segue(R, i, p, 7); guiar(dt, R, i); graca -= dt; const d = agentes(dt, (brabo() ? 6.5 : 5.7) * (graca > 0 ? .3 : 1), 1.05); if (d < 0) { this.fim = 'perdeu'; this.motivo = 'Te pegaram. Não para de correr, e corta as esquinas por dentro.'; return; }
-      const u = 1 - guia.metros / tot; diz(u); barra(d < 4 ? 'TÃO NA TUA COLA!' : `Polícia a ${Math.round(d)} m`, lim(1 - d / 22, 0, 1)); if (i === R.length - 1 && dist(p, R[i]) < 6) this.fim = 'venceu'; } };
+    const linha = linhaDe(op, 'SAÍDA'); return atual = { fim: null, linha, get perto() { return guia.metros < 130; }, passo(dt) { const p = eu(); i = segue(R, i, p, 7); guiar(dt, R, i); graca -= dt; const d = agentes(dt, (brabo() ? 6.5 : 5.7) * (graca > 0 ? .3 : 1), 1.05); if (d < 0) { this.fim = 'perdeu'; this.motivo = 'Te pegaram. Não para de correr, e corta as esquinas por dentro.'; return; }
+      const u = 1 - guia.metros / tot; diz(u); barra(d < 4 ? 'TÃO NA TUA COLA!' : `Polícia a ${Math.round(d)} m`, lim(1 - d / 22, 0, 1)); if (i === R.length - 1 && (cruzou(linha, p) || dist(p, R[i]) < 1.5)) this.fim = 'venceu'; } };
   }
 
   /** Atravessa a cidade com a supervelocidade. Barreira fechada não reprova: pula por cima. O que reprova é ficar parado: o cerco fecha.
@@ -120,12 +122,14 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
         if (curva || parede) { c.roda = 2.6; c.dir = atan2(o.x - lx, o.z - lz); if (parede) c.v *= .35; c.gira = c.lado * 7; som.efeito('drift'); som.efeito('batida'); som.efeito('vidro'); grafico.particula('faisca', new THREE.Vector3(o.x, .6, o.z), 18); }
       } } };
   }
+  const linhaDe = (op, nome) => { const R = op.rota, b = R[R.length - 1], a = R[R.length - 2]; return { x: b.x, z: b.z, h: atan2(b.x - a.x, b.z - a.z), w: 13, alto: 6, nome, ...op.chegada }; };
   function voar(op) {
+    const linha = linhaDe(op, 'CHEGADA');
     const R = op.rota, tot = R.reduce((s, q, k) => s + (k ? dist(R[k - 1], q) : 0), 0), diz = falasDe(op.falas), B = brabo(); let i = 0, T = 0, passou = 0, cerco = 0, levou = false, prox = 1.6; const V0 = estado.vmax = op.vmax || 28; estado.corre = true; estado.poder = { v: 1, tipo: 'vento' }; estado.usa = false;
     const G = op.portoes.map(g => ({ ...g, k: 0, lados: [-1, 1].map(s => ({ s, o: novoCarro(g.eixo === 'x' ? g.x : g.x + s * 11, g.eixo === 'x' ? g.z + s * 11 : g.z, g.eixo === 'x' ? (s > 0 ? PI : 0) : (s > 0 ? -PI / 2 : PI / 2)) })) })); som.sirene(true); poeCavaletes(op.cavaletes || []);
     for (const [x, z] of op.agentes || []) novoAgente(x, z, op.inicio.h); const V = estado.cacada = cacada(R, G, B);
     const naFrente = m => { let a = eu(), f = m; for (let k = i; k < R.length; k++) { const d = dist(a, R[k]); if (f < d) return { x: a.x + (R[k].x - a.x) * f / d, z: a.z + (R[k].z - a.z) * f / d }; f -= d; a = R[k]; } return null; };
-    return atual = { fim: null, passo(dt) {
+    return atual = { fim: null, linha, get perto() { return guia.metros < 150; }, passo(dt) {
       const p = eu(), dm = dt * (estado.mundo ?? 1); T += dt; uB.t.value += dt; i = segue(R, i, p, 9); guiar(dt, R, i);
       if (gente.length) { const d = agentes(dm, B ? 6 : 5, .95); if (d >= 0 && d < 3) cerco += dt * .12; if (d > 45) for (const o of gente.splice(0)) dispensa(o.m); }
       if (p.tonto > 0 && !levou) { levou = true; cerco += B ? .16 : .09; } if (!(p.tonto > 0)) levou = false;
@@ -139,7 +143,7 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
       for (const o of carros) { if (o.caca) continue; const v = dist(o, p) < 125; o.c.grupo.visible = v; if (v) o.c.animar(dm, { vel: 0, direcao: 0, freio: false, noite: true }); }
       const g = G.find(q => !q.ok), perto = g && hypot(g.x - p.x, g.z - p.z); diz(1 - guia.metros / tot);
       barra(cerco > .6 ? 'TÃO FECHANDO O CERCO! CORRE!' : V.colada && !(g && g.k >= 1 && perto < 45) ? 'VIATURA DO TEU LADO! Desvia ou pula!' : g && g.k >= 1 && perto < 45 ? 'Fechou! PULA por cima!' : `Cerco · ${Math.round(guia.metros)} m`, cerco);
-      if (cerco >= 1) { this.fim = 'perdeu'; this.motivo = 'O cerco fechou. Liga o Poder e não para: correndo, a polícia fica pra trás.'; } else if (i === R.length - 1 && dist(p, R[i]) < 9) this.fim = 'venceu'; } };
+      if (cerco >= 1) { this.fim = 'perdeu'; this.motivo = 'O cerco fechou. Liga o Poder e não para: correndo, a polícia fica pra trás.'; } else if (i === R.length - 1 && (cruzou(linha, p) || dist(p, R[i]) < 3)) this.fim = 'venceu'; } };
   }
   /** Alguém vai morrer se ele não chegar: a caixa-d'água cai no tempo do mundo, e a câmera lenta segura ela no ar. */
   function salvar(op) {
@@ -209,11 +213,11 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
   }
   /** A roda continua viva na cena de fala: cada um no seu lugar, virado pra ele, de olho. */
   function mexeRoda(dt) {
-    if (!roda) return; for (const o of gente) { if (o.caido) { o.t += dt; o.x += o.vx * dt; o.z += o.vz * dt; const k = Math.exp(-dt * 2.4); o.vx *= k; o.vz *= k; o.vy -= 9 * dt; o.y = max(0, o.y + o.vy * dt); colide(o, .4); const g = o.m.grupo; o.m.animar(dt, { vel: 0 }); g.rotation.order = 'YXZ'; g.rotation.y = o.h; g.rotation.x += (-1.45 - g.rotation.x) * min(1, dt * 9); g.position.set(o.x, o.y + .16, o.z); continue; }
+    if (!roda) return; for (const o of gente) { if (o.caido) { o.t += dt; o.m.animar(dt, { vel: 0 }); if (caiCorpo(o, colide, dt) > 1.6) { som.efeito('batida'); grafico.particula('fumaca', new THREE.Vector3(o.x, 1, o.z), 5); } continue; }
       const tx = roda.c.x + sin(o.a) * roda.r, tz = roda.c.z + cos(o.a) * min(roda.r, 5.4), d = hypot(tx - o.x, tz - o.z), p = roda.alvo || eu(), v = d > .25 ? min(d > 4 ? 6.5 : 2.4, d * 4) : 0, h = d > 2.5 ? atan2(tx - o.x, tz - o.z) : atan2(p.x - o.x, p.z - o.z); if (v) { o.x += (tx - o.x) / d * v * dt; o.z += (tz - o.z) / d * v * dt; } o.h += dif(h, o.h) * min(1, dt * 7); colide(o, .4); o.m.animar(dt, { vel: v }); poe(o.m, o); }
   }
   /** O raio caiu: a roda inteira voa e as viaturas da frente abrem caminho. */
-  function estoura(p) { if (!roda) return; for (const o of gente) { const d = dist(o, p) || 1, f = 6 + Math.random() * 3; o.caido = true; o.t = o.y = 0; o.vx = (o.x - p.x) / d * f; o.vz = (o.z - p.z) / d * f; o.vy = 2.8 + Math.random(); } for (const q of roda.A) if (q.abre) { const o = q.o, i = COLISORES.indexOf(o.col); if (i >= 0) COLISORES.splice(i, 1); const k = soltos.indexOf(o.col); if (k >= 0) soltos.splice(k, 1); o.x = q.abre[0]; o.z = q.abre[1]; o.h = q.abre[2]; bate(o); poe(o.c, o); } }
+  function estoura(p) { if (!roda) return; for (const o of gente) { const d = dist(o, p) || 1, f = 6 + Math.random() * 3; o.caido = true; o.dh = undefined; o.t = o.y = 0; o.vx = (o.x - p.x) / d * f; o.vz = (o.z - p.z) / d * f; o.vy = 2.8 + Math.random(); } for (const q of roda.A) if (q.abre) { const o = q.o, i = COLISORES.indexOf(o.col); if (i >= 0) COLISORES.splice(i, 1); const k = soltos.indexOf(o.col); if (k >= 0) soltos.splice(k, 1); o.x = q.abre[0]; o.z = q.abre[1]; o.h = q.abre[2]; bate(o); poe(o.c, o); } }
   /** Voltou direto pra cena (tentou de novo): monta a roda já fechada. */
   function cercado(op) { if (roda) return; limpa(); const c = encurrala({ ...op, falas: null }); for (let k = 0; k < 260 && !c.fim; k++) c.passo(.06); }
   function andaRoda(dt) { if (!roda || atual) return; mexeRoda(dt); for (const o of carros) o.c.animar(dt, { vel: 0, direcao: 0, freio: false, noite: true }); }

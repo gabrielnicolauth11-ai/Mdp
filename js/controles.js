@@ -190,7 +190,7 @@ export function criarControles(raiz) {
   function aperta(botao, acao, pode = () => true) {
     escuta(botao, { desce: () => { if (!pode()) return; pedidos.add(acao); botao.classList.add('on'); }, solta: () => botao.classList.remove('on') });
   }
-  segura(bMao, 'freio'); segura(bCorrer, 'correr');
+  segura(bMao, 'freio'); segura(bCorrer, 'correr'); escuta(bCorrer, { desce: () => pedidos.add('poder') }); // toque rápido demais para o quadro também conta
   aperta(bBuzina, 'buzina'); aperta(bPulo, 'pulo'); escuta(bLenta, { desce: () => pedidos.add('lenta') }); aperta(bPausa, 'pausa');
   segura(bAcao, 'acao');
   aperta(bAcao, 'acao', () => performance.now() - dicaDesde > 250); // evita sair do carro sem querer quando o botão acaba de surgir
@@ -200,7 +200,7 @@ export function criarControles(raiz) {
     const t = TECLAS[e.code]; if (!t || !visivel || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' && e.target instanceof HTMLButtonElement) return; // deixa o espaço ativar a opção em foco
     e.preventDefault(); if (e.repeat) return;
-    teclas.add(t); if (t === 'acao' || t === 'buzina' || t === 'pausa' || t === 'pulo' || t === 'lenta') pedidos.add(t); else if (t !== 'freio' && t !== 'correr') aprendeu();
+    teclas.add(t); if (t === 'acao' || t === 'buzina' || t === 'pausa' || t === 'pulo' || t === 'lenta') pedidos.add(t); else if (t === 'correr') pedidos.add('poder'); else if (t !== 'freio') aprendeu();
     calcula();
   });
   addEventListener('keyup', e => { const t = TECLAS[e.code]; if (t && teclas.delete(t)) calcula(); });
@@ -225,7 +225,7 @@ export function criarControles(raiz) {
 
   const poeDirecao = () => { raiz.dataset.dir = facil ? 'facil' : 'arrasta'; };
   poeDirecao();
-  let seg2 = null;
+  let seg2 = null, esperaTx = null, esperaG = false; const NOMEP = { vento: 'Poder', raio: 'Raio', mente: 'Mente', escudo: 'Vento', chuva: 'Chuva' };
   const api = {
     eixo, cam,
     get facil() { return facil; },
@@ -234,7 +234,9 @@ export function criarControles(raiz) {
     veiculo(v) { noJet = v === 'jetski'; bMao.innerHTML = noJet ? ICONE.curva + '<span>Curva</span>' : 'Drift'; bMao.setAttribute('aria-label', noJet ? 'Curva fechada: segura junto com a seta' : 'Drift: segura na curva'); mostraEnsino(); },
     mostrar(v) { visivel = !!v; raiz.hidden = !v; zera(); },
     /** O botão grande vira o poder da vez. tipo: null | 'vento' | 'raio' | 'mente'; v: carga 0..1 */
-    poder(tipo, v = 0, on = false) { if (tipo === 'vento') bCorrer.classList.toggle('on', on); if (tipo !== poderAtual) { poderAtual = tipo; if (tipo) bCorrer.dataset.p = tipo; else delete bCorrer.dataset.p; bCorrer.lastChild.textContent = { vento: 'Poder', raio: 'Raio', mente: 'Mente', escudo: 'Vento', chuva: 'Chuva' }[tipo] || 'Correr'; dedos.correr.clear(); bCorrer.classList.remove('on'); } const q = Math.round((tipo ? v : 0) * 40) / 40; if (q !== cargaAtual) { cargaAtual = q; bCorrer.firstChild.style.transform = `scaleY(${q})`; } },
+    poder(tipo, v = 0, on = false) { if (tipo === 'vento') bCorrer.classList.toggle('on', on); if (tipo !== poderAtual) { poderAtual = tipo; if (tipo) bCorrer.dataset.p = tipo; else delete bCorrer.dataset.p; bCorrer.lastChild.textContent = NOMEP[tipo] || 'Correr'; bCorrer.style.opacity = ''; esperaTx = null; pedidos.delete('poder'); dedos.correr.clear(); bCorrer.classList.remove('on'); } const q = Math.round((tipo ? v : 0) * 40) / 40; if (q !== cargaAtual) { cargaAtual = q; bCorrer.firstChild.style.transform = `scaleY(${q})`; } },
+    /** Poder recarregando: mostra os segundos no botão. guardado = já tocou, sai assim que der. */
+    espera(s, guardado) { const tx = s ? `${s} s` : null; if (tx === esperaTx && !!guardado === esperaG) return; esperaTx = tx; esperaG = !!guardado; bCorrer.lastChild.textContent = tx || NOMEP[poderAtual] || 'Correr'; bCorrer.style.opacity = s ? guardado ? .85 : .6 : ''; },
     /** Segundo poder no botão do lado. null devolve o botão pra câmera lenta. */
     segundo(nome, pronto = true) { if (nome !== seg2) { seg2 = nome; bLenta.lastChild.textContent = nome || 'Lenta'; bLenta.classList.toggle('raio', !!nome); if (nome) bLenta.hidden = false; pedidos.delete('lenta'); } if (nome) bLenta.style.opacity = pronto ? 1 : .45; else bLenta.style.opacity = ''; }, get temSegundo() { return !!seg2; },
     lenta(ver, on) { if (seg2) return; if (bLenta.hidden === ver) bLenta.hidden = !ver; bLenta.classList.toggle('on', !!on); },

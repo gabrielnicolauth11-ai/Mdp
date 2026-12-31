@@ -6,6 +6,7 @@ import { hdrLeve } from './util.js';
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const alvo = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, ...o });
 
+const DEZ = { type: 'UNSIGNED_INT_2_10_10_10_REV', internalFormat: 'RGB10_A2' };
 export function criarPos(renderer) {
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
   const malha = new THREE.Mesh(tri), cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); malha.frustumCulled = false; cena.add(malha);
@@ -34,7 +35,7 @@ export function criarPos(renderer) {
       vec3 n=cross(abs(r.z)<abs(l.z)?r:l,abs(t.z)<abs(b.z)?t:b);n/=max(length(n),1e-12);
       vec2 g=mod(gl_FragCoord.xy+gira,4.);float h=b2(g*.5)*.25+b2(g),h2=b2(g.yx*.5+vec2(1.,0.))*.25+b2(g.yx+vec2(1.,0.));float o=0.,R=1.1,al=min(R*esc*i0,.16);
       for(int i=0;i<NA;i++){float f=(float(i)+h2+.03)/float(NA),a=h*6.283+float(i)*2.4;vec3 v=P(vUv+vec2(cos(a)*px.x/px.y,sin(a))*f*al)-p;float d=length(v);o+=max(dot(v,n)/(d+.001)-.12,0.)*(1.-smoothstep(R*.4,R*1.6,d));}
-      o=mix(clamp(1.-o*${MAXIMO ? 2.61 : 2.1}/float(NA),0.,1.),1.,smoothstep(45.,90.,-p.z));gl_FragColor=vec4(o>=0.?o:1.,i0,0.,1.);}`, { prof: null, px: new THREE.Vector2(), pz: new THREE.Vector2(), tn: new THREE.Vector2(), gira: new THREE.Vector2(), esc: 1 }); ao.defines = { NA: 8 };
+      o=mix(clamp(1.-o*${MAXIMO ? 2.61 : 2.1}/float(NA),0.,1.),1.,smoothstep(45.,90.,-p.z));gl_FragColor=vec4(o>=0.?o:1.,i0,0.,1.);}`, { prof: null, px: new THREE.Vector2(), pz: new THREE.Vector2(), tn: new THREE.Vector2(), gira: new THREE.Vector2(), esc: 1 }); ao.defines = { NA: MAXIMO ? 6 : 8 };
   const FINAL = /* glsl */`uniform sampler2D t,tb,ta;uniform sampler2D prof;uniform mat4 mV;uniform float mb;uniform vec2 vel,px,pz,tn,tam;uniform float nit;uniform float tp;uniform vec2 pa;uniform vec3 lift,gama,gain;uniform vec3 tomS,tomL,solN,camY;uniform vec4 solP;uniform float altC;uniform float vibra;uniform sampler2D ruido;uniform vec3 nvCor,camX,camZ;uniform vec4 nvoa;uniform vec2 chao;uniform float expo,bloom,satur,contraste,vinheta,seed;
     vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;vec3 a=c*(c+.0245786)-.000090537,b=c*(.983729*c+.4329510)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
     vec3 le(vec2 u){vec3 c=texture2D(t,u).rgb;return vec3(c.r>0.?min(c.r,14.):0.,c.g>0.?min(c.g,14.):0.,c.b>0.?min(c.b,14.):0.);}
@@ -158,9 +159,9 @@ export function criarPos(renderer) {
       const WT = Math.max(1, w | 0), HT = Math.max(1, h | 0);
       F.nit.value = esc < 1 ? .45 : 0; // mais que isso realça o serrilhado das bordas
       w = Math.round(w * esc); h = Math.round(h * esc); F.px.value.set(1 / w, 1 / h);
-      Object.values(R).flat().forEach(t => { t.depthTexture?.dispose(); t.dispose(); }); q = qual; W = w; H = h; R = {};
+      const velho = R.hist && R.hist[0].width === WT && R.hist[0].height === HT ? R.hist : null; if (velho) delete R.hist; Object.values(R).flat().forEach(t => { t.depthTexture?.dispose(); t.dispose(); }); q = qual; W = w; H = h; R = {};
       R.cena = alvo(w, h, { depthBuffer: true, samples: !q || semMs ? 0 : CELULAR || MAXIMO ? 2 : 4 }); if (esc < .99) { R.pronta = alvo(w, h, { type: THREE.UnsignedByteType }); amplia.uniforms.tam.value.set(w, h); } if (q === 2) { R.cena.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); R.ao = alvo(w / 2, h / 2, { format: THREE.RGFormat }); F.tam.value.set(w, h); }
-      if (MAXIMO && q === 2 && R.pronta) { R.hist = [0, 1].map(() => alvo(WT, HT)); junta.uniforms.tI.value.set(R.cena.width, R.cena.height); junta.uniforms.tO.value.set(WT, HT); mostra.uniforms.px.value.set(1 / WT, 1 / HT); histNovo = true; }
+      if (MAXIMO && q === 2 && R.pronta) { R.hist = velho || [0, 1].map(() => alvo(WT, HT, DEZ)); /* a imagem já está em 0..1: dez bits por cor bastam e pesam metade */ junta.uniforms.tI.value.set(R.cena.width, R.cena.height); junta.uniforms.tO.value.set(WT, HT); mostra.uniforms.px.value.set(1 / WT, 1 / HT); histNovo = !velho; } else velho?.forEach(t => t.dispose());
       if (q) { R.b = (MAXIMO ? [4, 8, 16, 32, 64] : [4, 8, 24]).map(d => alvo(w / d, h / d, leve)); R.raio = alvo(w / 8, h / 8, leve); }
     },
     hora(p) { F.vibra.value = p.vibra || 0; F.tomS.value.set(...(p.tomS || [.86, 1.02, 1.12])); F.tomL.value.set(...(p.tomL || [1.035, 1, .94])); F.lift.value.set(...p.lift); F.gama.value.set(...p.gamma); F.gain.value.set(...p.gain); F.satur.value = p.satur; F.contraste.value = p.contraste; F.vinheta.value = p.vinheta; F.expo.value = p.exposicao; corR.copy(p.halo); api.p = p; },

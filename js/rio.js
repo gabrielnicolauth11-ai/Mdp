@@ -1,5 +1,6 @@
 // MDP 2, etapa 1: corrente, corrida, fuga e resgate no rio. Lógica pura mais malhas simples próprias; quem liga ao jogo é o `ctx`.
 // O jet do jogador continua sendo pilotado pelo jogo.js. Rival e lancha usam a MESMA conta (andaJet é cópia de dirige/salta para a água).
+import { cruzou } from './grafico/chegada.js';
 import { RAMPAS_AGUA, LIM_AGUA } from './mapa.js';
 
 const { sin, cos, abs, hypot, atan2, sign, max, min, exp, sqrt, PI } = Math;
@@ -177,6 +178,9 @@ export function criarRio(ctx) {
     if ((o.tPreso = (o.tPreso || 0) + dt) > 1.1) { if (o.px !== undefined && hypot(o.x - o.px, o.z - o.pz) < 1.5 && cmd.y > 0) o.re = .8; o.tPreso = 0; o.px = o.x; o.pz = o.z; }
   }
   function preparaRota(rota, de) { const r = rota.map(p => ({ x: p.x, z: p.z, r: p.r || 11 })); let s = 0; r.forEach((p, i) => { const a = r[i - 1] || de, b = r[i + 1] || p; s += dist(a, p); p.s = s; const h = atan2(b.x - a.x, b.z - a.z); p.nx = cos(h); p.nz = -sin(h); }); return r; }
+  const linhaDe = (rota, nome) => { const p = rota[rota.length - 1]; return { x: p.x, z: p.z, h: atan2(-p.nz, p.nx), w: p.r * 2 + 2, y: NIVEL, alto: 7, nome }; };
+  /** Portão comum: chegou perto. O último é linha de verdade: tem que cruzar. */
+  const passouDe = (rota, k, o, l) => k === rota.length - 1 ? cruzou(l, o) : dist(o, rota[k]) < rota[k].r;
   const andou = (rota, i, o) => i >= rota.length ? rota[rota.length - 1].s + 1 : rota[i].s - dist(o, rota[i]);
   function criaFalas(falas = []) { let i = 0, t = 3.5; return dt => { if (i >= falas.length || (t -= dt) > 0) return; const [q, x] = falas[i]; if (falar(q, x) === false) return; i++; t = 7 + rnd() * 3; }; }
   const acaba = (o, fim, motivo) => { if (o.fim) return; o.fim = fim; if (motivo) o.motivo = motivo; barra(null); dica(null); m.facho.visible = false; };
@@ -186,12 +190,12 @@ export function criarRio(ctx) {
   // ---------- corrida ----------
   /** op: { rota: [{x,z,r}], rival, inicio: {x,z,h}, falas, contagem: segundos (3) }. */
   function corrida(op) {
-    comeca(); const N = NIVEIS[nivel()], jet = ctx.jet(), ini = op.inicio || { x: jet.x, z: jet.z, h: jet.h }, rota = preparaRota(op.rota, ini), nome = op.rival?.nome || (typeof op.rival === 'string' ? op.rival : m.nome), total = rota[rota.length - 1].s, falas = criaFalas(op.falas);
+    comeca(); const N = NIVEIS[nivel()], jet = ctx.jet(), ini = op.inicio || { x: jet.x, z: jet.z, h: jet.h }, rota = preparaRota(op.rota, ini), nome = op.rival?.nome || (typeof op.rival === 'string' ? op.rival : m.nome), total = rota[rota.length - 1].s, falas = criaFalas(op.falas), linha = linhaDe(rota, 'CHEGADA');
     const l = [4.4, -4.4].find(k => malha.livre(ini.x + cos(ini.h) * k, ini.z - sin(ini.h) * k)) ?? 4.4, r = novoBarco(ini.x + cos(ini.h) * l, ini.z - sin(ini.h) * l, ini.h);
     const sorte = dado(rnd() * 1e9 | 0); // sorte só do rival: nada que a jogadora faça mexe nos sorteios dele
     const ela = { i: 0 }, ele = { i: 0, pts: [], erro: null, tErro: 3 + sorte() * 4, bote: 0, tBote: 5, avisou: false }; let espera = op.contagem ?? 3, dito = 99, longe = 0, t = 0, passouDele = false, foraT = 0, dFora = 1e9, vaiDica = null;
     const parado = { x: jet.x, z: jet.z, h: jet.h };
-    const estado = { fim: null, motivo: null, get pts() { return ele.pts; }, rival: r, lugar: 2, dif: 0, outro: r, corOutro: '#ff4fa0', destinos: () => rota.slice(ela.i, ela.i + 3), erros: [], get atalhos() { return apertos.filter(Boolean).length; }, botes: 0, tempo: 0, tempoRival: null, get portao() { return ela.i; }, get portaoRival() { return ele.i; }, passo };
+    const estado = { fim: null, motivo: null, get pts() { return ele.pts; }, rival: r, lugar: 2, dif: 0, outro: r, corOutro: '#ff4fa0', destinos: () => rota.slice(ela.i, ela.i + 3), erros: [], get atalhos() { return apertos.filter(Boolean).length; }, botes: 0, tempo: 0, tempoRival: null, get portao() { return ela.i; }, get portaoRival() { return ele.i; }, linha, get perto() { return ela.i >= rota.length - 3; }, passo };
     const apertos = rota.map(() => sorte() < N.atalho); // em que pernas ele arrisca o atalho: sorteado na largada
     // cada perna do rival: por onde ele cruza o portão (por dentro da curva) e se arrisca passar raspando
     function planeja(direto) {
@@ -201,7 +205,7 @@ export function criarRio(ctx) {
     }
     function pilotaRival(dt) {
       const p = rota[ele.i], c = jet; if (!p) { if (abs(r.vel) > .2) andaJet(r, { x: 0, y: 0 }, dt, FICHA_JET, amb); return; }
-      if (dist(r, p) < p.r) { ele.i++; if (ele.i >= rota.length) { estado.tempoRival = t; return; } planeja(); }
+      if (passouDe(rota, ele.i, r, linha)) { ele.i++; if (ele.i >= rota.length) { estado.tempoRival = t; return; } planeja(); }
       const mao = { gas: N.gas, calma: N.calma, cruza: N.cruza, reto: malha.reto };
       // o jeito dele de errar: se exibe (solta o acelerador e ziguezagueia) ou passa do ponto na curva. Sorteio puro, sem olhar quem está na frente
       ele.tErro -= dt; if (!ele.erro && ele.tErro <= 0) { ele.tErro = 3.5 + sorte() * 3.5; if (sorte() < N.erra) { ele.erro = sorte() < .5 ? { tipo: 'exibe', t: N.exibe } : { tipo: 'abre', t: .75, s: sorte() < .5 ? 1 : -1 }; estado.erros.push(ele.erro.tipo); } }
@@ -223,7 +227,7 @@ export function criarRio(ctx) {
         const f = choca(c, r, 2.1); if (f > 1.5) { ele.pegou = true; efeito('batida'); solta('respingo', (c.x + r.x) / 2, .6, (c.z + r.z) / 2, 14); if (f > 4) { c.vel *= .94; r.vel *= .94; } }
       }
       if (!estado.fim && espera <= 0) {
-        const p = rota[ela.i]; if (dist(c, p) < p.r) { ela.i++; efeito('moeda'); foraT = 0; dFora = 1e9; if (vaiDica) dica(vaiDica = null); }
+        const p = rota[ela.i]; if (passouDe(rota, ela.i, c, linha)) { ela.i++; if (ela.i === rota.length - 1) aviso('Reta final!', '', 1.2); efeito('moeda'); foraT = 0; dFora = 1e9; if (vaiDica) dica(vaiDica = null); }
         const A = andou(rota, ela.i, c), B = andou(rota, ele.i, r); estado.dif = A - B; estado.lugar = A >= B ? 1 : 2; if (estado.lugar === 1 && !passouDele) { passouDele = true; if (t > 4) efeito('salvo'); } else if (estado.lugar === 2) passouDele = false;
         if (ela.i >= rota.length) acaba(estado, 'venceu'); else if (ele.i >= rota.length) acaba(estado, 'perdeu', nome + ' cruzou a chegada primeiro.');
         else {
@@ -244,8 +248,8 @@ export function criarRio(ctx) {
   function fuga(op) {
     comeca(); const N = NIVEIS[nivel()], c = ctx.jet(), ini = op.inicio || { x: c.x, z: c.z, h: c.h }, rota = preparaRota(op.rota.map(p => ({ ...p, r: p.r || 13 })), ini), falas = criaFalas(op.falas), F = { ...FICHA_LANCHA, max: N.lanchaMax };
     const L = novoBarco(ini.x, ini.z, ini.h); { let d = op.lancha?.atras || 24; for (; d > 8; d -= 2) { const x = ini.x - sin(ini.h) * d, z = ini.z - cos(ini.h) * d; if (malha.livre(x, z)) { L.x = x; L.z = z; break; } } }
-    let i = 0, t = 0, imune = 1.5, tonta = 0, solta1 = .7, tPlano = 0, tCorta = 0, meta = null, pts = [], bote = 0, tBote = 5, mem = { v: c.vel }, tOnda = 0; const total = rota[rota.length - 1].s;
-    const estado = { fim: null, motivo: null, lancha: L, outro: L, corOutro: VERDE, destinos: () => rota.slice(i, i + 3), batidas: 0, vidas: N.batidas, encostada: 0, dist: 99, cortes: 0, botes: 0, tempo: 0, porque: [], get ponto() { return i; }, bateu: por => machuca(por || 'pancada'), passo };
+    let i = 0, t = 0, imune = 1.5, tonta = 0, solta1 = .7, tPlano = 0, tCorta = 0, meta = null, pts = [], bote = 0, tBote = 5, mem = { v: c.vel }, tOnda = 0; const total = rota[rota.length - 1].s, linha = linhaDe(rota, 'SAÍDA');
+    const estado = { fim: null, motivo: null, lancha: L, outro: L, corOutro: VERDE, destinos: () => rota.slice(i, i + 3), batidas: 0, vidas: N.batidas, encostada: 0, dist: 99, cortes: 0, botes: 0, tempo: 0, porque: [], get ponto() { return i; }, bateu: por => machuca(por || 'pancada'), linha, get perto() { return i >= rota.length - 3; }, passo };
     // troncos ao longo da rota, um pouco pra cada lado, nunca colados no começo nem em cima de um ponto da rota
     const troncos = []; for (let n = 0, seg = 0; n < N.troncos * 14 && troncos.length < min(MAXT, N.troncos); n++) { const s = 45 + (seg + rnd()) / N.troncos * (total - 60); let k = rota.findIndex(p => p.s >= s); if (k < 0) k = rota.length - 1; const a = rota[k - 1] || ini, b = rota[k], u = 1 - (b.s - s) / max(1, b.s - (rota[k - 1]?.s || 0)), l = (rnd() * 2 - 1) * 12, x = a.x + (b.x - a.x) * u + b.nx * l, z = a.z + (b.z - a.z) * u + b.nz * l; if (malha.livre(x, z, 0) && troncos.every(q => dist(q, { x, z }) > 12) && dist({ x, z }, ini) > 35) { troncos.push({ x, z, h: rnd() * PI, y: 0, vx: 0, vz: 0, gira: (rnd() - .5) * .16, livre: 0 }); seg++; } }
     estado.troncos = troncos;
@@ -283,7 +287,7 @@ export function criarRio(ctx) {
       relogio += dt; t += dt; andaOndas(dt); andaTroncos(dt);
       if (!estado.fim) {
         estado.tempo = t; imune -= dt; const p = sentePancada(c, mem, dt); if (p) machuca('margem'); andaLancha(dt);
-        for (let k = min(i + 1, rota.length - 1); k >= i; k--) if (dist(c, rota[k]) < rota[k].r) { i = k + 1; efeito('toque'); break; }
+        for (let k = min(i + 1, rota.length - 1); k >= i; k--) if (passouDe(rota, k, c, linha)) { i = k + 1; efeito('toque'); break; }
         if (!estado.fim && i >= rota.length) acaba(estado, 'venceu');
         if (!estado.fim) { facho(rota[i], estado.dist < 14 ? VIOLETA : AZUL, 1.8); const v = N.batidas - estado.batidas; barra(estado.encostada > .4 ? 'Te encostaram! Sai de perto!' : `Casco ${'●'.repeat(v)}${'○'.repeat(estado.batidas)} · lancha a ${Math.round(estado.dist)} m`, estado.encostada > .4 ? 1 - estado.encostada / 3 : lim(andou(rota, i, c) / total, 0, 1)); falas(dt); }
       } else if (abs(L.vel) > .2) andaJet(L, { x: 0, y: L.vel > 3 ? -.3 : 0 }, dt, F, amb); // eles param de perseguir

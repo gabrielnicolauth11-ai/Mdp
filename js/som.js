@@ -1,4 +1,5 @@
 // Som 100% sintetizado em WebAudio, tudo original: motor, efeitos, vozes, cidade, trilha por hora do dia e rádio do carro.
+import { SR, RECEITAS } from './estrondo.js';
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 
 // Cada hora: andamento, 4 acordes (baixo + vozes, em MIDI), melodia [compasso, passo de semicolcheia, nota, duração em passos].
@@ -166,26 +167,19 @@ export function criarSom() {
   }
 
   // ---------- raio, eletricidade e máquina: calculados uma vez, amostra por amostra, porque oscilador não faz estrondo ----------
-  const SR = 32000, rnd = () => Math.random() * 2 - 1, feitos = {}; let fios = null;
-  function onda(dur, canais, f) { const b = ctx.createBuffer(canais, SR * dur | 0, SR); let pico = 1e-6; const l = []; for (let c = 0; c < canais; c++) { const d = b.getChannelData(c); f(d, c); l.push(d); for (let i = 0; i < d.length; i++) pico = Math.max(pico, Math.abs(d[i])); } for (const d of l) for (let i = 0; i < d.length; i++) d[i] *= .97 / pico; return b; }
-  /** Raio caindo perto: chicotada seca, o rasgo, a pancada e o ronco que vai rolando embora. */
-  function fazTrovao(perto = 0) {
-    const n = SR * 4.6 | 0, golpes = Array.from({ length: 16 }, (_, i) => [i ? Math.random() ** 1.6 * .24 : 0, i ? .25 + Math.random() * .6 : 1.3, .003 + Math.random() * .012]), rolo = [[.10, 1, .30], [.62, .75, .34], [1.15, .85, .42], [1.95, .55, .5], [2.8, .35, .6]].map(([t, v, l]) => [t + Math.random() * .16, v * (.75 + Math.random() * .5), l]);
-    return onda(4.6, 2, d => { let a = 0, b = 0, c = 0, g = 1, lp = 0;
-      for (let i = 0; i < n; i++) { const t = i / SR, w = rnd(); lp += (w - lp) * .30; const agudo = w - lp; let k = 0; for (const [q, v, l] of golpes) if (t >= q && t < q + l * 7) k += v * Math.exp(-(t - q) / l); if (i % 46 === 0) g = Math.random() < .55 ? 1 : .12;
-        const rasgo = t < .5 ? (agudo * .35 + lp * 1.5) * g * Math.exp(-t * 6.5) * 1.5 : 0; a += (w - a) * .085; b += (a - b) * .085; c += (b - c) * .016; let e = 0; for (const [q, v, l] of rolo) if (t > q) { const u = (t - q) / l; e += v * Math.min(1, u * 9) * Math.exp(-u); }
-        const ronco = (b - c) * 9 * e, soco = t < 1.1 ? (Math.sin(6.2832 * (118 * t - 30 * t * t)) * .55 + Math.sin(6.2832 * (236 * t - 60 * t * t)) * .35) * Math.exp(-t * 4.6) : 0; d[i] = Math.tanh(((agudo * 1.2 + lp * 1.6) * k * 1.6 + rasgo + ronco * (perto ? 1.5 : 1.15) + soco * (perto ? 1.7 : 1.25)) * (perto ? 3.6 : 2.4)) * Math.min(1, (4.6 - t) * 2); } });
+  const feitos = {}; let fios = null;
+  const guardaSom = (n, l) => { const b = ctx.createBuffer(l.length, l[0].length, SR); l.forEach((x, i) => b.copyToChannel(x, i)); feitos[n] = b; };
+  function prepara() {
+    const aqui = () => { const l = Object.keys(RECEITAS).filter(n => !feitos[n]); const um = () => { const n = l.shift(); if (!n) return ligaFios(); try { guardaSom(n, RECEITAS[n]()); } catch (e) { console.warn('som:', e.message); } setTimeout(um, 60); }; setTimeout(um, 120); }; // plano B: na linha principal, aos pedaços
+    try { const w = new Worker(new URL('./estrondo.js', import.meta.url), { type: 'module' }); let foi = false; const desiste = () => { if (foi) return; foi = true; w.terminate(); aqui(); }; w.onerror = e => { e.preventDefault?.(); desiste(); }; w.onmessage = ({ data }) => { if (foi) return; if (data) return guardaSom(...data); foi = true; w.terminate(); ligaFios(); }; setTimeout(desiste, 15000); } catch { aqui(); }
   }
-  /** Descarga elétrica: zumbido áspero de alta tensão cheio de estalinhos. */
-  const fazArco = (dur, laco) => onda(dur, 1, d => { let k = 0, ab = 1, lp = 0; for (let i = 0; i < d.length; i++) { const t = i / SR; if (Math.random() < (laco ? 95 : 190) / SR) k = .5 + Math.random(); k *= .9955; if (i % 270 === 0) ab = .3 + Math.random() * .9; const w = rnd(); lp += (w - lp) * .45; const z = ((t * 120) % 1 * 2 - 1) * .5 + ((t * 240 + .3) % 1 * 2 - 1) * .3, env = laco ? 1 : Math.min(1, t * 60) * Math.exp(-t * 3.4); d[i] = Math.tanh((z * .42 * ab + (w - lp) * k * 1.7 + (w - lp) * .16 * ab) * 1.6) * env; } });
-  /** A máquina do Victor: transformador roncando e três estalos de metal, sempre três. */
-  const fazMaquina = () => onda(3.2, 1, d => { let lp = 0; for (let i = 0; i < d.length; i++) { const t = i / SR, h = Math.sin(6.2832 * 55 * t) + .8 * Math.sin(6.2832 * 110 * t) + 1.1 * Math.sin(6.2832 * 220 * t) + .8 * Math.sin(6.2832 * 440 * t), am = .7 + .3 * Math.sin(6.2832 * 7.5 * t), w = rnd(); lp += (w - lp) * .2; let e = 0; for (const q of [.50, .78, 1.06]) if (t > q && t < q + .3) { const u = t - q; e += (Math.sin(6.2832 * 830 * u) + .8 * Math.sin(6.2832 * 1990 * u) + .5 * Math.sin(6.2832 * 3110 * u) + w * Math.exp(-u * 300) * 2) * Math.exp(-u * 26); } d[i] = Math.tanh(h * am * .55 + lp * .25) * .55 + e * .55; } });
-  function prepara() { const l = [['perto', () => fazTrovao(1)], ['t0', () => fazTrovao()], ['t1', () => fazTrovao()], ['arco', () => fazArco(.95)], ['lArco', () => fazArco(2, 1)], ['lMaq', fazMaquina], ['t2', () => fazTrovao()]]; const um = () => { const p = l.shift(); if (!p) return ligaFios(); try { feitos[p[0]] = p[1](); } catch (e) { console.warn('som:', e.message); } setTimeout(um, 60); }; setTimeout(um, 120); }
   function ligaFios() { const laco = (b, dest) => { const s = ctx.createBufferSource(), g = ganho(0, dest); s.buffer = b; s.loop = true; s.connect(g); s.start(0, Math.random()); return { s, g }; }; const v = ctx.createBufferSource(), gv = ganho(0, canal.efeitos), fv = filtro('bandpass', 900, .7, gv); v.buffer = ruido; v.loop = true; v.connect(fv); v.start(); fios = { arco: laco(feitos.lArco, canal.efeitos), maq: laco(feitos.lMaq, canal.efeitos), vento: { s: v, g: gv, f: fv } }; }
   function toca(b, t, v, op = {}) { const s = ctx.createBufferSource(), g = ganho(v, op.destino || fx); s.buffer = b; s.playbackRate.value = op.tom || 1; s.connect(op.corte ? filtro('lowpass', op.corte, .5, g) : g); s.start(t); s.onended = () => g.disconnect(); }
   /** A música abaixa um instante para o estrondo passar. */
   function abre(t, k = .3, volta = .7) { const p = canal.musica.gain; p.cancelScheduledValues(t); p.setTargetAtTime(vol.musica * k, t, .015); p.setTargetAtTime(vol.musica, t + volta, .55); }
 
+  /** O eco da trilha, para o efeito soar no mesmo lugar que ela. Nasce no primeiro uso. */
+  let salaNo = null; function sala() { if (salaNo) return salaNo; const n = ctx.sampleRate * 2.2 | 0, b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let p = 0; for (let i = 0; i < n; i++) { p += (Math.random() * 2 - 1 - p) * (.55 - .4 * i / n); d[i] = p * (1 - i / n) ** 2.6; } } const v = ctx.createConvolver(); v.buffer = b; v.connect(ganho(.9, canal.efeitos)); return salaNo = v; }
   // ---------- efeitos ----------
   const EFEITOS = {
     toque(t) { nota(620, t, .07, .16, { tipo: 'sine', ate: 880 }); },
@@ -218,13 +212,18 @@ export function criarSom() {
     ronco(t) { const f = filtro('lowpass', 620, 2, fx); nota(48, t, .3, .5, { tipo: 'sawtooth', ate: 132, ataque: .03, destino: f }); nota(136, t + .27, .65, .5, { tipo: 'sawtooth', ate: 44, ataque: .02, destino: f }); chiado(t + .1, .4, .12, 'lowpass', 500, 1); },
     eletrico(t) { if (feitos.arco) toca(feitos.arco, t, .55, { tom: .85 + Math.random() * .4 }); else chiado(t, .5, .3, 'highpass', 3000, .8); },
     surpresa(t) { [72, 76, 79, 84, 88].forEach((n, i) => nota(hz(n), t + i * .06, .22, .16, { tipo: 'triangle' })); chiado(t + .28, .35, .1, 'highpass', 6000, .6); },
-    trovao(t) { const b = feitos['t' + (Math.random() * 3 | 0)] || feitos.t0; if (b) { toca(b, t, 1.7, { tom: .9 + Math.random() * .22 }); abre(t, .2, .9); return; } chiado(t, .5, .5, 'lowpass', 900, .5); for (const [a, v] of [[.12, .5], [.6, .34], [1.15, .22]]) { chiado(t + a, .8, v, 'lowpass', 190, .7); nota(58, t + a, .9, v * .8, { tipo: 'sine', ate: 28 }); } },
+    trovao(t) { const b = feitos['t' + (Math.random() * 3 | 0)] || feitos.t0; if (b) { toca(b, t, 1.25, { tom: .8 + Math.random() * .16, corte: 5200 }); toca(b, t, .35, { tom: .8, destino: sala() }); abre(t, .62, .5); return; } chiado(t, .5, .5, 'lowpass', 900, .5); for (const [a, v] of [[.12, .5], [.6, .34], [1.15, .22]]) { chiado(t + a, .8, v, 'lowpass', 190, .7); nota(58, t + a, .9, v * .8, { tipo: 'sine', ate: 28 }); } },
     /** O raio que cai EM CIMA dele: estalo branco, duas camadas de pancada, o chão tremendo e a música sumindo. */
     raioPerto(t) { const b = feitos.perto || feitos.t0; if (!b) return chiado(t, .9, 1, 'lowpass', 900, .5); toca(b, t, 2.3); toca(b, t + .035, 1.5, { tom: .52 }); toca(feitos.t0 || b, t + .5, 1.2, { tom: .7, corte: 900 }); chiado(t, .05, 1.1, 'highpass', 2600, .5); nota(150, t, .5, 1, { tipo: 'triangle', ate: 48 }); nota(74, t, 1.7, 1, { tipo: 'sine', ate: 26 }); abre(t, .0, 4.6); },
     /** Ouvido zunindo depois da pancada. */
     zumbido(t) { nota(3520, t, 4.2, .055, { tipo: 'sine', ate: 3460, ataque: .25 }); nota(4630, t, 3.2, .022, { tipo: 'sine', ate: 4600, ataque: .4 }); chiado(t, 2.6, .10, 'lowpass', 240, .6); },
-    /** O feixe verde subindo: zunido grosso que vai ficando agudo. */
-    feixe(t) { for (const [f, v] of [[55, .5], [110.6, .3], [220, .16]]) nota(f, t, 5.4, v, { tipo: 'sawtooth', ate: f * 1.9, ataque: .7 }); chiado(t, 4.6, .16, 'bandpass', 700, 1.2); },
+    // ---- cena do céu: tudo aqui está em Ré, no mesmo eco da trilha, e cai em cima das pancadas dela ----
+    /** Raio dentro da música: mais grave e redondo, com um Ré embaixo. A trilha abaixa só um pouco. */
+    raioCena(t) { const b = feitos['t' + (Math.random() * 3 | 0)] || feitos.t0; if (!b) return; toca(b, t, .72, { tom: .74 + Math.random() * .05, corte: 2600 }); toca(b, t + .02, .42, { tom: .6, corte: 1500, destino: sala() }); nota(73.42, t, 1.9, .34, { tipo: 'sine', ate: 36.71 }); abre(t, .8, .35); },
+    /** O céu trincando: vidro em Ré menor por cima da pancada da trilha. */
+    trinca(t) { for (const [n, a, v] of [[86, 0, .075], [93, .045, .06], [89, .10, .05], [98, .17, .035], [101, .27, .025]]) nota(hz(n), t + a, .9 - a, v, { tipo: 'triangle', destino: sala() }); for (const a of [0, .05, .13, .24]) chiado(t + a, .05, .20, 'highpass', 4200, .8); chiado(t + .02, 1.6, .07, 'bandpass', 587, 2.5, sala()); },
+    /** O feixe verde: Ré grave que vai abrindo, sem escorregar de nota, e some no silêncio que a trilha faz antes da pancada. */
+    feixe(t) { const g = ganho(0, fx), f = filtro('lowpass', 160, 1.2, g); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.30, t + 2.6); g.gain.linearRampToValueAtTime(.42, t + 5.2); g.gain.linearRampToValueAtTime(.0001, t + 5.85); f.frequency.setValueAtTime(160, t); f.frequency.exponentialRampToValueAtTime(1500, t + 5.4); const l = []; for (const [q, v] of [[36.71, .5], [73.42, .5], [73.75, .4], [110, .28], [146.83, .16]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = q; o.connect(ganho(v, f)); o.start(t); o.stop(t + 5.95); l.push(o); } l[0].onended = () => g.disconnect(); },
     trovaoLonge(t) { const b = feitos.t1 || feitos.t0; if (b) toca(b, t + .35 + Math.random() * .3, .8, { tom: .62 + Math.random() * .14, corte: 620 }); },
     passoNeve(t) { for (const a of [0, .045]) chiado(t + a, .07, .15 + Math.random() * .06, 'bandpass', (a ? 1500 : 2300) + Math.random() * 700, .9); nota(88, t, .06, .10, { tipo: 'sine', ate: 55 }); },
     bateporta(t) { for (const a of [0, .19, .38]) { nota(210, t + a, .10, .7, { tipo: 'sine', ate: 92 }); chiado(t + a, .05, .5, 'lowpass', 1400, 1); nota(430, t + a, .05, .16, { tipo: 'triangle', ate: 260 }); } },

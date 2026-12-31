@@ -74,13 +74,13 @@ export function criarGrafico(canvas) {
 
   let esc = 1, estagio = 0, provaSem = '';
   // Receitas do mesmo gráfico, da mais pesada para a mais leve. Nenhum efeito some: mudam só os tamanhos.
-  const ESTAGIOS = MAXIMO ? [{ e: .95, m: .38, s: 1536 }, { e: .88, m: .34, s: 1536 }, { e: .81, m: .31, s: 1536 }, { e: .75, m: .28, s: 1536 }, { e: .69, m: .25, s: 1536 }, { e: .63, m: .22, s: 1536 }, { e: .57, m: .20, s: 1536 }, { e: .57, m: .20, s: 1536, o: 2.25 }].map(q => { const o = Math.min(devicePixelRatio || 1, q.o || 3), k = Math.min(devicePixelRatio || 1, 2.25) / o; return { ...q, o, e: q.e * k, m: q.m * k }; }) : // o = resolução da tela final. A cena tem sempre o mesmo tamanho; só a soma sai em resolução cheia. O último degrau é o plano B
+  const ESTAGIOS = MAXIMO ? [{ e: .95, m: .38, s: 1536 }, { e: .88, m: .34, s: 1536 }, { e: .81, m: .31, s: 1536 }, { e: .75, m: .28, s: 1536 }, { e: .69, m: .25, s: 1536 }, { e: .63, m: .22, s: 1536 }, { e: .57, m: .20, s: 1536 }, { e: .52, m: .18, s: 1536 }, { e: .47, m: .16, s: 1536 }] : // no Máximo a tela sai sempre no mesmo tamanho, e a junção de quadros completa o que a cena não desenhou
     (devicePixelRatio >= 2.9 ? [1, .87, .75, .66, .58, .5] : [1, .88, .77, .67, .58]).map(e => ({ e }));
   const semMs = MAXIMO; // a borda lisa é do acabamento. Ligar e desligar a do sistema no meio do jogo obrigava a placa a remontar todos os materiais: era o tranco de 300 ms
   function poeEstagio(i) {
     estagio = Math.max(0, Math.min(ESTAGIOS.length - 1, i)); const g = ESTAGIOS[estagio], q = QUAL[qual];
     if (g.m) { q.espelho = g.m; if (q.sombra !== g.s) { q.sombra = g.s; sol.shadow.mapSize.set(g.s, g.s); sol.shadow.map?.dispose(); sol.shadow.map = null; renderer.shadowMap.needsUpdate = true; quadro = 0; } }
-    if (g.o) q.pr = g.o; esc = g.e; redimensionar();
+    esc = g.e; redimensionar();
   }
   const umPixel = new Uint8Array(4);
   /** Tempo real de um quadro neste aparelho, em ms (espera a placa de vídeo terminar). */
@@ -180,7 +180,7 @@ export function criarGrafico(canvas) {
     if (!longeDaOrla && Math.hypot(foco.x - mapa.PRACA.x, foco.z - mapa.PRACA.z) < 48) { chafariz += dt * 26; const n = Math.min(6, chafariz | 0); chafariz -= n; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283; jato.set(mapa.PRACA.x + Math.cos(a) * 1.5, 1.95, mapa.PRACA.z + Math.sin(a) * 1.5); particulas.solta('agua', jato, 1); } }
     particulas.anima(dt); if (longeDaOrla) { posteS.intensity = posteP.intensity = 0; presas[0].k = presas[1].k = 0; } else if (casa) luzDaCasa(); else luzPostes(foco, dt); podaSombras(); { const cz = camera.position.z; for (const o of miolo) o.visible = cz < -60; for (const o of doRio) o.visible = cz > -215 && (o !== cidade.tufos || qual > 0); cidade.fonte.visible = Math.hypot(camera.position.x - mapa.PRACA.x, camera.position.z - mapa.PRACA.z) < 80; if (longeDaOrla) for (const o of soRua) o.visible = false; agua.soBonito = qual < 2 ? [cidade.troncos, ...cidade.marcos.lista.filter(q => Math.hypot(camera.position.x - q.x, camera.position.z - q.z) > 130 && q.longe < 1e6).map(q => q.m)] : null; } camera.updateMatrixWorld(); farol.anima(camera); const atualiza = quadro++ % (sombra2 ? 2 : QUAL[qual].passo) === 0; if (atualiza) sombra(foco);
     // O reflexo vem antes de pedir a sombra: a câmera do espelho só vê a camada refletível e deixaria peças sem sombra.
-    if (provaSem === 'gente') multidao?.mostra(false); if (casa) escondeCidade(); if (casa) agua.malha.visible = false; if (rio) agua.passo = kTemp > .5 ? 3 : 2; if (provaSem !== 'espelho' && !casa) agua.reflete(renderer, camera, dt); if (atualiza && provaSem !== 'sombra') renderer.shadowMap.needsUpdate = true;
+    if (provaSem === 'gente') multidao?.mostra(false); if (casa) escondeCidade(); if (casa) agua.malha.visible = false; if (rio) agua.passo = kTemp > .5 ? 4 : 3; if (provaSem !== 'espelho' && !casa) agua.reflete(renderer, camera, dt); if (atualiza && provaSem !== 'sombra') renderer.shadowMap.needsUpdate = true;
     // Na qualidade 2, farol e poste refazem a sombra em quadros alternados
     if (qual === 2 && provaSem !== 'sombra') { farol.luz.shadow.needsUpdate = quadro % 2 === 0 && farol.luz.intensity > 0; posteS.shadow.needsUpdate = quadro % 2 === 1 && posteS.intensity > 0; }
     pos.foco.set(foco.x || 0, foco.y || 0, foco.z || 0); pos.rio = rio; pos.empurra(camera); renderer.setRenderTarget(pos.alvo); renderer.clear(); renderer.render(cena, camera); if (casa) voltaCidade(); pos.termina(camera, dt);
