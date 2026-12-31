@@ -44,6 +44,7 @@ export const MISSOES = [{
     j.plano('casal', { d: 2.8, d1: 2.4, ele: 'grito' });
     await j.falar('ele', 'Vai jantar é a minha poeira, arrombado! Acelera, Marina!');
     j.solta(); j.objetivo('Ganha do Boto. Curva fechada: segura Curva e a seta'); j.musica('corrida');
+    await j.cartao({ quem: 'ela', titulo: 'Corrida até a última boia', texto: 'Tu pilota o jet. O Boto conhece esse rio melhor que tu, então ganha na curva.', passos: [['1. Acelera', 'Deixa o dedo no Acelera e vira com as setas.'], ['2. Curva', 'Segura Curva junto com a seta: o jet escorrega e sai com impulso.'], ['3. Passa nas boias', 'O feixe azul mostra a próxima. Rampa e onda te jogam pra frente.']], botao: 'Valendo!' });
     await j.corrida({ rota: CORRIDA, inicio: { x: 4, z: -201, h: Math.PI / 2 }, falas: [
       ['Boto', 'Pilota olhando pra mim, princesa?'], ['ele', 'Olha pra frente, seu merda, senão tu bate!'], ['ele', 'Amor, aqui a água muda de cor. Ela puxa pro lado!'], ['ela', 'Eu vi, Gabriel. Tô pilotando.'], ['Boto', 'Eu nasci nesse rio, meu bem!'], ['ele', 'E vai chorar nele hoje!'],
     ] });
@@ -89,6 +90,7 @@ export const MISSOES = [{
     j.solta(); j.clima({ tempestade: .8, em: 8 }); j.musica('tensa');
     j.falar('Vigia', 'EI! Tem gente no canal! Eles viram a carga! NÃO DEIXA SAIR!');
     j.objetivo('Eles sabem que vocês viram as armas. FOGE!');
+    await j.cartao({ quem: 'ela', titulo: 'Foge da lancha!', texto: 'Vocês viram as armas da CLARÃO. A lancha deles vai vir atrás e não vai parar.', passos: [['1. Não encosta', 'O casco do jet aguenta poucas batidas. Olha as bolinhas na tela.'], ['2. Olha a distância', 'Se a lancha colar, sai de perto antes dela te bater.'], ['3. Segue o feixe', 'Ele mostra a saída, e desvia dos troncos.']], botao: 'Vai!' });
     await j.fuga({ rota: FUGA, inicio: { ...MEIO, h: -Math.PI / 2 }, falas: [
       ['ele', 'A gente não viu nada, moço! Nem arma, nem caixote, nem...'], ['ela', 'CALA A BOCA, GABRIEL!'], ['Vigia', 'Ninguém sai daqui pra contar!'], ['ele', 'Tronco! TRONCO, PORRA!'], ['ela', '"Sai direto no flutuante", né? BELO ATALHO!'], ['Vigia', 'Fecha a saída! O chefe quer os dois!'], ['ele', 'Vai se foder, lancha!'],
     ] });
@@ -98,6 +100,7 @@ export const MISSOES = [{
     await j.falar('ela', 'Eles pararam. Por que eles pararam?');
     await j.ceuRacha();
     j.objetivo('A onda jogou o Gabriel na água. Busca ele antes que acabe o fôlego!'); j.musica('resgate');
+    await j.cartao({ quem: 'ela', titulo: 'O Gabriel caiu na água', texto: 'A onda jogou ele longe e ele não aguenta muito tempo.', passos: [['1. Vai na luz', 'O feixe azul marca onde ele tá.'], ['2. Olha o fôlego', 'A barra é o ar dele. Chega antes dela acabar.'], ['3. Chega devagar', 'Freia perto dele pra conseguir puxar.']], botao: 'Tô indo!' });
     await j.resgate({ onde: { x: ENCONTRO.x + 40, z: ENCONTRO.z - 8 }, inicio: { ...ENCONTRO, h: Math.PI / 2 }, falas: [['ele', 'MARINA! AQUI!'], ['ela', 'Aguenta, amor! Tô indo!'], ['ele', 'Tô engolindo o rio todo, caralho!']] });
     j.objetivo(''); j.musica('final'); j.plano('casal', { d: 2.6, d1: 2.2, dura: 8, eles: 'serio' });
     await j.falar('ela', 'Tu tá inteiro? Fala comigo. Fala comigo!');
