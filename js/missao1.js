@@ -48,17 +48,20 @@ export const MISSOES = [{
     await j.corrida({ rota: CORRIDA, inicio: { x: 4, z: -201, h: Math.PI / 2 }, falas: [
       ['Boto', 'Pilota olhando pra mim, princesa?'], ['ele', 'Olha pra frente, seu merda, senão tu bate!'], ['ele', 'Amor, aqui a água muda de cor. Ela puxa pro lado!'], ['ela', 'Eu vi, Gabriel. Tô pilotando.'], ['Boto', 'Eu nasci nesse rio, meu bem!'], ['ele', 'E vai chorar nele hoje!'],
     ] });
-    j.musica('tarde');
+    // acabou a corrida: primeiro o jet para, depois a conversa. Ninguém passa reto pro canal
+    j.musica('tarde'); j.teto(6); j.parando = true; j.objetivo('Ganhou! Agora desacelera: solta o Acelera ou segura Freio'); j.falar('ela', 'Chega de correr, Gabriel. Vou parar um pouquinho.');
+    for (let k = 0; k < 90 && !j.pulando && j.velocidade > 9; k++) await j.esperar(.1);
+    j.parando = false; j.objetivo(''); j.plano('ele', { ele: 'grito' });
     await j.falar('ele', 'CHUPA, BOTO! Volta pro aquário, desgraça!');
-    await j.falar('Boto', 'Eu deixei. Cavalheirismo.');
-    await j.falar('ela', 'Deixou comendo espuma.');
+    j.plano('casal', { d: 2.9, d1: 2.5, eles: null }); await j.falar('Boto', 'Eu deixei. Cavalheirismo.');
+    j.plano('ela'); await j.falar('ela', 'Deixou comendo espuma.');
 
     // ---------- o atalho ----------
-    await j.falar('ela', 'Que horas são, Gabriel?');
-    await j.falar('ele', 'Cinco e cinquenta e cinco. Se der a volta toda, a gente perde a mesa.');
-    await j.falar('ela', 'E tem outro jeito?');
-    await j.falar('ele', 'Tem um canal ali na frente. Pelo mapa, sai direto no flutuante.');
-    j.falar('ela', 'Tu já passou por ele?');
+    j.plano('casal', { d: 2.8, d1: 2.4 }); await j.falar('ela', 'Que horas são, Gabriel?');
+    j.plano('ele'); await j.falar('ele', 'Cinco e cinquenta e cinco. Se der a volta toda, a gente perde a mesa.');
+    j.plano('ela'); await j.falar('ela', 'E tem outro jeito?');
+    j.plano('ele', { d: 1.9 }); await j.falar('ele', 'Tem um canal ali na frente. Pelo mapa, sai direto no flutuante.');
+    j.solta(); j.teto(0); j.falar('ela', 'Tu já passou por ele?');
     j.objetivo('Faltam 5 minutos: corta caminho pelo canal');
     await j.irAte(BOCA, { raio: 11 });
     // entram sem saber de nada. O aviso chega tarde, e ninguém escuta direito

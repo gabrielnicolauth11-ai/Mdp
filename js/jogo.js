@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.26';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.27';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
@@ -184,7 +184,7 @@ function dirige(dt) {
   const c = estado.carro, F = ficha(), agua = !!F.agua, e = eixoCarro, mao = !parado && controles.segurando('freio'), facil = controles.facil; e.x = parado ? 0 : controles.eixo.x; e.y = parado ? 0 : controles.eixo.y;
   if (facil && !parado && j.parando && !(e.y > 0)) { e.y = c.vel > .4 ? -1 : 0; if (c.vel <= .8) c.vel = Math.min(c.vel, .3); } // a missão pede pra parar: soltou o acelerador, ele freia
   const ar = salta(c, dt, 0), v = c.vel, ab = Math.abs(v), turbo = c.turbo > 0; if (turbo) c.turbo -= dt;
-  const max = F.max * (turbo ? 1.22 : 1);
+  const max = estado.teto ? Math.min(F.max, estado.teto) : F.max * (turbo ? 1.22 : 1); if (estado.teto && c.vel > max) c.vel -= (c.vel - max) * 1.6 * dt;
   c.pe = e.y > 0 ? Math.min(1, (c.pe ?? 0) + dt / (F.sobe || .01)) : 0; // veículo forte solta a força aos poucos
   if (!ar) {
     if (e.y > 0) c.vel += (v < 0 ? 24 : (12.5 * (1 + (F.ac - 1) * (F.ac > 1 ? c.pe : 1)) + (turbo ? 14 : 0)) * Math.max(-.3, 1 - v / max)) * e.y * dt; else if (e.y < 0) c.vel += (v > .5 ? -26 : v > -8 ? -7 : 0) * -e.y * dt;
@@ -332,7 +332,7 @@ class Falha extends Error {}
 let falhaPendente = null;
 let esperas = [], crono = null, parado = false, vigia = null, rodada = 0;
 const espera = tick => new Promise((ok, erro) => { if (falhaPendente) { const m = falhaPendente; falhaPendente = null; return erro(new Falha(m)); } esperas.push({ tick, ok, erro }); });
-function limpaMissao() { po.apaga(); auraV = 0; estado.batalha = false; estado.lentaForca = 0; correndo = corriaFuga = false; onda.poe(null); chegada.mostra(false); tombo = null; estado.soco = null; estado.foge = false; if (estado.colo) j.colo(false); mundoFixo = 0; $('cartao').hidden = true; j.feixe(0, 0, 0); pino.desliga(); luta.limpa(); rua.limpa(); rua.poeMaquina(null); rua.poeCaixa(null); j.saiDeCasa(); estado.fixos = estado.sozinho = estado.semCarro = gabrielSome = false; lenta.on = false; lenta.k = 0; estado.mundo = 1; grafico.mundo(1); grafico.ouro(0); grafico.neve(0); estado.temNeve = false; j.parando = false; ofertas = []; tiraFiguras(); npcs.splice(0).forEach(n => dispensa(n.m)); cones.splice(0).forEach(m => { cena.remove(m); m.geometry.dispose(); }); tiraFugitivo(); gritos = null; rio.limpa(); maos = false; dicaRio = null; estado.sorrateiro = false; filaPapo = []; deitaBolt = false; acesas.splice(0).forEach(m => cena.remove(m)); proxima = null; falhaPendente = null; $('preto').classList.remove('on'); esperas = []; crono = null; vigia = null; parado = false; cenaCam = null; estado.acaoEla = estado.acaoEle = null;[...marcas].forEach(tiraMarca); itens.splice(0).forEach(i => cena.remove(i.m)); tiraPerseguidores(); tretaPresa = tretaLivre = 0; estado.treta = 0; fechaFala(); $('objetivo').hidden = $('barra').hidden = $('crono').hidden = $('mini').hidden = $('escolha').hidden = true; }
+function limpaMissao() { estado.teto = 0; po.apaga(); auraV = 0; estado.batalha = false; estado.lentaForca = 0; correndo = corriaFuga = false; onda.poe(null); chegada.mostra(false); tombo = null; estado.soco = null; estado.foge = false; if (estado.colo) j.colo(false); mundoFixo = 0; $('cartao').hidden = true; j.feixe(0, 0, 0); pino.desliga(); luta.limpa(); rua.limpa(); rua.poeMaquina(null); rua.poeCaixa(null); j.saiDeCasa(); estado.fixos = estado.sozinho = estado.semCarro = gabrielSome = false; lenta.on = false; lenta.k = 0; estado.mundo = 1; grafico.mundo(1); grafico.ouro(0); grafico.neve(0); estado.temNeve = false; j.parando = false; ofertas = []; tiraFiguras(); npcs.splice(0).forEach(n => dispensa(n.m)); cones.splice(0).forEach(m => { cena.remove(m); m.geometry.dispose(); }); tiraFugitivo(); gritos = null; rio.limpa(); maos = false; dicaRio = null; estado.sorrateiro = false; filaPapo = []; deitaBolt = false; acesas.splice(0).forEach(m => cena.remove(m)); proxima = null; falhaPendente = null; $('preto').classList.remove('on'); esperas = []; crono = null; vigia = null; parado = false; cenaCam = null; estado.acaoEla = estado.acaoEle = null;[...marcas].forEach(tiraMarca); itens.splice(0).forEach(i => cena.remove(i.m)); tiraPerseguidores(); tretaPresa = tretaLivre = 0; estado.treta = 0; fechaFala(); $('objetivo').hidden = $('barra').hidden = $('crono').hidden = $('mini').hidden = $('escolha').hidden = true; }
 // Quem sai de cena fica guardado e volta depois: montar uma pessoa do zero no meio do jogo dava um engasgo.
 const camarins = new Map(); const elenco = nome => { const l = camarins.get(nome), m = l?.pop() || criarNpc(nome); if (!m.nomeNoElenco) separa(m.grupo); m.nomeNoElenco = nome; return m; };
 const dispensa = m => { cena.remove(m.grupo); m.golpe = 0; const l = camarins.get(m.nomeNoElenco) || []; if (l.length < (m.nomeNoElenco === 'Policial' ? 6 : 3)) { l.push(m); camarins.set(m.nomeNoElenco, l); } else m.soltar?.(); };
@@ -582,6 +582,8 @@ const j = {
   /** Eletricidade viva em volta de um deles. */
   /** O pó verde do Victor: quanto sai, estouro, e quanto dele vem de quem está sendo roubado. */
   po(v = 0, pico = 0, roubando = 0) { po.liga(v, pico, roubando); }, auraVerena(v) { auraV = v; },
+  /** Velocidade máxima da vez, em m/s (0 tira o limite). */
+  teto(v) { estado.teto = v; },
   aura(quem, v = 0, pico = 0) { rua.descarga(quem, v, pico); if (pico) som.efeito(quem === 'ela' ? 'nevoa' : 'eletrico'); },
   treme(v) { tremor = Math.max(tremor, v); }, clarao(v) { $('branco').classList.toggle('on', v); }, raioEm(x, z, cor) { grafico.raio(x, z, cor ? rua.RUBRO : null); if (cor) rua.nevoa.golpe(x, z); som.efeito(cor ? 'raioDela' : Math.hypot(x - camera.position.x, z - camera.position.z) > 75 ? 'trovaoLonge' : 'trovao'); tremor = Math.max(tremor, .7); }, mundo(v) { mundoFixo = v; },
   guarda(k, v) { try { localStorage.setItem('mdp2-escolha-' + k, v); } catch { /* sem armazenamento */ } },

@@ -103,7 +103,7 @@ export function criarGrafico(canvas) {
   let vezConfere = 0; const confere = () => { if (vezConfere++ % 20) return; if (canvas.clientWidth && (canvas.clientWidth !== ultL || canvas.clientHeight !== ultA)) { redimensionar(); dispatchEvent(new Event('tela-mudou')); } };
   function redimensionar() {
     const q = QUAL[qual], w = Math.max(1, canvas.clientWidth || innerWidth), h = Math.max(1, canvas.clientHeight || innerHeight), pr = Math.min(devicePixelRatio || 1, q.pr); renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
-    const W = Math.floor(w * pr), H = Math.floor(h * pr); pos.tamanho(W, H, qual, esc, semMs); ultL = w; ultA = h; agua.tamanho(q.espelho ? W * q.espelho | 0 : 0, H * q.espelho | 0); U.uAltura.value = H * esc | 0; camera.aspect = w / h; camera.updateProjectionMatrix();
+    const W = Math.floor(w * pr), H = Math.floor(h * pr); pos.tamanho(W, H, qual, esc, semMs); ultL = w; ultA = h; tamanhoAgua(W, H); U.uAltura.value = H * esc | 0; camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   function setQualidade(n) {
     n = MAXIMO ? 2 : Math.max(0, Math.min(2, n | 0)); qual = n; const q = QUAL[n]; if (sol.shadow.mapSize.x !== q.sombra) { sol.shadow.mapSize.set(q.sombra, q.sombra); sol.shadow.map?.dispose(); sol.shadow.map = null; }
@@ -127,7 +127,9 @@ export function criarGrafico(canvas) {
   // Modo rio: o que é só da cidade por dentro para de ser desenhado E de ser calculado. Perto da orla (menos de uns 45 m) gente e carro voltam, porque dali dá para ver.
   let rio = false, longeDaOrla = false; const soRua = [cidade.tufos, cidade.arbustos, cidade.fios, cidade.fonte];
   // No rio não existe poste: as duas luzes deles saem da conta de cada ponto da tela. A sombra do sol cobre só a volta do jet, com o dobro da nitidez, e o espelho anda um quadro sim, um não.
-  function modoRio(v) { v = !!v; if (v !== rio) { rio = v; posteS.visible = posteP.visible = !v; agua.passo = v ? 2 : MAXIMO ? 1 : 2; poeAlcance(); proxPoda = 0; } if (!rio) saiDoRio(); }
+  /** No rio as ondas borram o reflexo: ele pode nascer menor sem ninguém ver, e o quadro que o desenha fica leve. */
+  function tamanhoAgua(W, H) { const e = (QUAL[qual].espelho || 0) * (rio ? .68 : 1); agua.tamanho(W * e | 0, H * e | 0); }
+  function modoRio(v) { v = !!v; if (v !== rio) { rio = v; posteS.visible = posteP.visible = !v; agua.passo = v ? 2 : MAXIMO ? 1 : 2; { const pr = renderer.getPixelRatio(); tamanhoAgua(ultL * pr | 0, ultA * pr | 0); } poeAlcance(); proxPoda = 0; } if (!rio) saiDoRio(); }
   // Modo casa: só o que está dentro dela é desenhado. As duas luzes de poste viram a luz da sala e a da cozinha, para nenhum material ser remontado.
   let casa = null; const guardaC = [];
   function modoCasa(g) { casa = g || null; if (g) g.visible = true; posteS.visible = posteP.visible = !!g || !rio; poeClima(); poeAlcance(); neve(kNeve); proxPoda = 0; }
@@ -180,7 +182,7 @@ export function criarGrafico(canvas) {
     if (!longeDaOrla && Math.hypot(foco.x - mapa.PRACA.x, foco.z - mapa.PRACA.z) < 48) { chafariz += dt * 26; const n = Math.min(6, chafariz | 0); chafariz -= n; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283; jato.set(mapa.PRACA.x + Math.cos(a) * 1.5, 1.95, mapa.PRACA.z + Math.sin(a) * 1.5); particulas.solta('agua', jato, 1); } }
     particulas.anima(dt); if (longeDaOrla) { posteS.intensity = posteP.intensity = 0; presas[0].k = presas[1].k = 0; } else if (casa) luzDaCasa(); else luzPostes(foco, dt); podaSombras(); { const cz = camera.position.z; for (const o of miolo) o.visible = cz < -60; for (const o of doRio) o.visible = cz > -215 && (o !== cidade.tufos || qual > 0); cidade.fonte.visible = Math.hypot(camera.position.x - mapa.PRACA.x, camera.position.z - mapa.PRACA.z) < 80; if (longeDaOrla) for (const o of soRua) o.visible = false; agua.soBonito = qual < 2 ? [cidade.troncos, ...cidade.marcos.lista.filter(q => Math.hypot(camera.position.x - q.x, camera.position.z - q.z) > 130 && q.longe < 1e6).map(q => q.m)] : null; } camera.updateMatrixWorld(); farol.anima(camera); const atualiza = quadro++ % (sombra2 ? 2 : QUAL[qual].passo) === 0; if (atualiza) sombra(foco);
     // O reflexo vem antes de pedir a sombra: a câmera do espelho só vê a camada refletível e deixaria peças sem sombra.
-    if (provaSem === 'gente') multidao?.mostra(false); if (casa) escondeCidade(); if (casa) agua.malha.visible = false; if (rio) agua.passo = kTemp > .5 ? 4 : 3; if (provaSem !== 'espelho' && !casa) agua.reflete(renderer, camera, dt); if (atualiza && provaSem !== 'sombra') renderer.shadowMap.needsUpdate = true;
+    if (provaSem === 'gente') multidao?.mostra(false); if (casa) escondeCidade(); if (casa) agua.malha.visible = false; if (rio) agua.passo = kTemp > .5 ? 4 : 3; const refletiu = provaSem !== 'espelho' && !casa && agua.reflete(renderer, camera, dt); if (atualiza && provaSem !== 'sombra' && !(rio && refletiu)) renderer.shadowMap.needsUpdate = true; /* no rio, o quadro do reflexo não refaz a sombra: eram os dois juntos que estouravam o tempo */
     // Na qualidade 2, farol e poste refazem a sombra em quadros alternados
     if (qual === 2 && provaSem !== 'sombra') { farol.luz.shadow.needsUpdate = quadro % 2 === 0 && farol.luz.intensity > 0; posteS.shadow.needsUpdate = quadro % 2 === 1 && posteS.intensity > 0; }
     pos.foco.set(foco.x || 0, foco.y || 0, foco.z || 0); pos.rio = rio; pos.empurra(camera); renderer.setRenderTarget(pos.alvo); renderer.clear(); renderer.render(cena, camera); if (casa) voltaCidade(); pos.termina(camera, dt);

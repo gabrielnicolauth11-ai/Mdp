@@ -248,7 +248,9 @@ export const MISSOES = [{
     await j.falar('ele', 'Tu sempre roubou, Victor! Até na corrida, quando a gente era moleque!');
     j.plano('npc', { nome: 'Victor', d: 1.4, d1: 1.15, v: -.06, dura: 7 });
     await j.falar('Victor', 'Tu estudou a vida toda por um diploma. Eu comprei a chuva.');
-    await j.falar('Victor', 'Naquela noite caíram dois fragmentos. A máquina marcou o azul contigo e o vermelho com ela.');
+    await j.falar('Victor', 'Achou que tu era o primeiro? Já caiu fragmento no Brasil inteiro. Eu faço isso região por região, Gabriel.');
+    await j.falar('Victor', 'Em cada uma tem alguém igual a ti. Só que esperto: trabalha pra MIM.');
+    await j.falar('Victor', 'Faltava Manaus. Aqui caíram dois: o azul ficou contigo, e o vermelho com ela.');
     await j.falar('Victor', 'O vermelho é a peça que me falta. Com ele eu não ROUBO mais clima. Eu FAÇO.');
     await j.falar('Victor', 'Paiva, segura ele. E me traz o fragmento dela.');
     j.vira('ela'); j.musica(null); j.plano('ela', { ela: 'serio', d: 2.1, d1: 1.4, dura: 6 });
