@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.32';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.33';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
