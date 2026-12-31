@@ -17,14 +17,18 @@ export const MISSOES = [{
     j.clima({ racha: .62, tempestade: .5, apagao: 0 }); j.vira('ele'); j.neve(1); j.fixos(true); j.musica('manha');
     j.naRua(); j.poe('ele', { x: 84, z: -128, h: 0 }); j.poe('ela', { x: 85, z: -128, h: 0 }); j.ouro(1); j.plano('cidade', { dura: 5.5 }); await j.esperar(4.6);
     await j.fade(() => {}); j.ouro(0); j.emCasa(); j.neve(1); j.adianta(['manha', 'vilao', 'cacada', 'heroi', 'resgate', 'furia', 'final']);
-    j.poe('ele', { x: 624.9, z: 618.4, h: -PI / 2 }); j.poe('ela', { x: 623.6, z: 618.4, h: PI / 2 }); j.poe('bolt', { x: 615.4, z: 616.2, h: .4 });
+    // ele tá dormindo na cama, e ela em pé do lado
+    j.poe('ele', { x: 624.67, z: 617.4, h: 0 }); j.poe('ela', { x: 623.35, z: 616.75, h: PI / 2 }); j.poe('bolt', { x: 615.4, z: 616.2, h: .4 }); j.dorme(1);
+    const CAMA = { em: v => v.set(624.6, .92, 616.1), base: () => PI, h: -.45, h1: -.25, v: .50, d: 2.7, d1: 2.2, fov: 46, dura: 7, ele: null, ela: 'serio' };
+    j.plano('ponto', CAMA); await j.esperar(2.2); await j.falar('ele', 'Zzz... passa a bola... pitomba...');
     j.plano('ela', { dura: 6, ela: 'serio' });
     await j.falar('ela', 'Gabriel. Acorda. Tu tem que ver isso.');
-    j.plano('ele', { dura: 6 });
-    await j.falar('ele', 'Hmm... mais cinco minutos, pitomba.');
-    j.plano('casal');
-    await j.falar('ela', 'Tá NEVANDO, Gabriel.');
+    j.plano('ponto', { ...CAMA, d: 1.7, d1: 1.5 });
+    await j.falar('ele', 'Hmm... mais cinco minutos.');
+    j.plano('ela', { ela: 'brava', d: 1.7, d1: 1.4 }); await j.falar('ela', 'Tá NEVANDO, Gabriel.');
+    j.dorme(.3); j.plano('ponto', { ...CAMA, d: 1.5, d1: 1.3 });
     await j.falar('ele', 'Nevando. Em Manaus. Tu bebeu o Rio Negro ontem ou fui eu?');
+    await j.fade(() => { j.dorme(0); j.poe('ele', { x: 624.9, z: 618.4, h: -PI / 2 }); j.poe('ela', { x: 623.6, z: 618.4, h: PI / 2 }); });
     j.solta(); j.objetivo('Vai até a janela da sala ver o que aconteceu lá fora');
     await j.irAte('janelaCasa', { raio: 1.3 });
     j.poe('ele', 'janela'); j.poe('ela', { x: 618.3, z: 615.9, h: PI }); j.plano('costas', { v: .08, d: 3, d1: 2.5, dura: 8 });
@@ -239,15 +243,15 @@ export const MISSOES = [{
     j.plano('punho', { d: 3.8, d1: 3.0, ele: 'grito' }); j.aura('ele', .7, 1.2); j.efeito('eletrico'); j.po(1.2, 1.3, 1); await j.esperar(1.0); j.efeito('zumbido2'); j.treme(.5); await j.esperar(1.2); j.aura(null, 0); j.efeito('apaga'); j.treme(1); j.po(.4, .5, 0); await j.esperar(.5);
     j.plano('punho', { rosto: 'ele', ele: 'serio' }); await j.falar('ele', 'Minha velocidade... cadê? Foi essa máquina?');
     j.plano('punho', { rosto: 'Victor' }); await j.falar('Victor', 'A máquina só rouba clima. O teu poder quem roubou fui EU.');
-    await j.falar('Victor', 'Eu também tenho um fragmento. Chegou perto, eu tomo. E o que eu tenho por dentro tu ainda nem viu.');
+    await j.falar('Victor', 'Eu também tenho um fragmento. Chegou perto, eu tomo. E a minha força de verdade tu ainda nem viu.');
     j.po(.7, 1); await j.falar('Victor', 'Hm. Todo esse barulho... por ISSO? É fraco. Não me serve pra nada, igual ao dono.'); j.po(.1);
     j.plano('punho', { rosto: 'ele', ele: 'brava' }); await j.falar('ele', 'Se não te serve, por que tu tomou?');
     j.plano('punho', { rosto: 'Victor' }); await j.falar('Victor', 'Pra tu ver como é fácil. Eu não vim aqui por TI, Gabriel. Nunca foi por ti.');
     j.soltaPunho(); await j.tapaDoVictor(); await j.falar('ele', 'Ai... caralho... com UMA mão.');
-    await j.levanta();
-    j.plano('ele', { ele: 'brava', d: 1.7, d1: 1.4 });
+    await j.tentaLevantar('Minha perna não... droga.');
+    j.plano('ele', { ele: 'brava', d: 2.0, d1: 1.7 });
     await j.falar('ele', 'Tu sempre roubou, Victor! Até na corrida, quando a gente era moleque!');
-    j.plano('npc', { nome: 'Victor', d: 1.4, d1: 1.15, v: -.06, dura: 7 });
+    j.plano('npc', { nome: 'Victor', d: 1.9, d1: 1.5, v: -.24, dura: 9 });
     await j.falar('Victor', 'Tu estudou a vida toda por um diploma. Eu comprei a chuva.');
     await j.falar('Victor', 'Achou que tu era o primeiro? Já caiu fragmento no Brasil inteiro. Eu faço isso região por região, Gabriel.');
     await j.falar('Victor', 'Em cada uma tem alguém igual a ti. Só que esperto: trabalha pra MIM.');
@@ -257,10 +261,10 @@ export const MISSOES = [{
     j.vira('ela'); j.musica(null); j.plano('ela', { ela: 'serio', d: 2.1, d1: 1.4, dura: 6 });
     await j.falar('ela', 'Não precisa procurar.');
     j.brilha(true); j.plano('cacoEla', { ela: 'caco' }); j.aura('ela', .15);
-    await j.falar('ele', 'Marina, fica LONGE dele! De perto ele rouba teu poder!');
+    j.plano('sentadoEla'); await j.falar('ele', 'Marina, fica LONGE dele! De perto ele rouba teu poder!');
     await j.falar('ela', 'Então eu acerto de longe. A tua mãe tá segura, Gabriel. Agora é comigo.');
     j.plano('heroina', { ela: 'caco' }); j.aura('ela', .55, 1); j.clima({ tempestade: 1, em: .8 }); j.raioEm(60, -200, 1); await j.esperar(.7); j.raioEm(ELA_RUA.x - 26, ELA_RUA.z - 34, 1); j.efeito('estalo');
-    await j.falar('ela', 'No Gabriel o raio teve que cair. Em mim ele pede licença.');
+    await j.falar('ela', 'No Gabriel o raio teve que cair. Comigo ele pede licença.');
     j.plano('npc', { nome: 'Victor', d: 1.6, d1: 1.35 });
     await j.falar('Victor', 'Ela só segurou... e o céu obedeceu? Então não é o fragmento. É ELA.');
     await j.falar('Victor', 'Esquece o resto, Paiva. Traz ELA pra mim. Eu espero.'); j.po(1.2, 1.3); j.efeito('rajada'); j.clarao(true); await j.esperar(.12); j.clarao(false); j.some('Victor');
@@ -268,10 +272,10 @@ export const MISSOES = [{
     await j.falar('ela', 'Tira. A mão. Dele.');
     j.solta(); j.musica('furia'); j.maquina(MAQUINA, 1);
     await j.cartao({ quem: 'ela', titulo: 'O céu obedece a Marina', texto: 'No Gabriel, o raio teve que cair. Nela, não. O fragmento vermelho faz o céu inteiro ouvir o que ela manda, e o raio cai onde ela quiser.', passos: [['1. Olha pra viatura', 'Ela fica marcada de vermelho sozinha.'], ['2. Segura Raio', 'Um fio desce da nuvem até ela, e ela vem pra cima de ti. Anda sem soltar.'], ['3. Fio encostou? SOLTA', 'O raio cai na viatura. São três. Depois, dois na máquina: de perto carrega mais rápido.']], botao: 'Tira a mão dele' });
-    j.fixos(true); await j.raio({ centro: PRACA, inicio: ELA_RUA, maquina: MAQUINA, objetivo: 'Salva o Gabriel! Segura Raio na viatura. Fio encostou? Solta!' });
+    j.poe('ele', { ...PRACA, h: 1.0 }); j.chao(true); j.fixos(true); await j.raio({ centro: PRACA, inicio: ELA_RUA, maquina: MAQUINA, objetivo: 'Salva o Gabriel! Segura Raio na viatura. Fio encostou? Solta!' });
 
     // ---------- depois do estrondo ----------
-    j.vira('ela'); j.fixos(true); j.maquina(MAQUINA, 0); j.clarao(true); j.treme(1.6); j.musica('final'); await j.esperar(.5); j.clarao(false); j.clima({ tempestade: .6, em: 3 });
+    j.chao(false); j.vira('ela'); j.fixos(true); j.maquina(MAQUINA, 0); j.clarao(true); j.treme(1.6); j.musica('final'); await j.esperar(.5); j.clarao(false); j.clima({ tempestade: .6, em: 3 });
     j.npc('Paiva', { x: 116.4, z: -119, h: -PI / 2, fixo: 1 }); j.plano('npc', { nome: 'Paiva', d: 1.8, d1: 1.4 });
     await j.falar('Paiva', 'Que... que porra é você?');
     j.plano('ela', { ela: 'brava', d: 1.7, d1: 1.2, dura: 4 });

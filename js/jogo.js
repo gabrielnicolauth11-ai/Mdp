@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.28';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.29';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
@@ -332,7 +332,7 @@ class Falha extends Error {}
 let falhaPendente = null;
 let esperas = [], crono = null, parado = false, vigia = null, rodada = 0;
 const espera = tick => new Promise((ok, erro) => { if (falhaPendente) { const m = falhaPendente; falhaPendente = null; return erro(new Falha(m)); } esperas.push({ tick, ok, erro }); });
-function limpaMissao() { estado.teto = 0; po.apaga(); auraV = 0; estado.batalha = false; estado.lentaForca = 0; correndo = corriaFuga = false; onda.poe(null); chegada.mostra(false); tombo = null; estado.soco = null; estado.foge = false; if (estado.colo) j.colo(false); mundoFixo = 0; $('cartao').hidden = true; j.feixe(0, 0, 0); pino.desliga(); luta.limpa(); rua.limpa(); rua.poeMaquina(null); rua.poeCaixa(null); j.saiDeCasa(); estado.fixos = estado.sozinho = estado.semCarro = gabrielSome = false; lenta.on = false; lenta.k = 0; estado.mundo = 1; grafico.mundo(1); grafico.ouro(0); grafico.neve(0); estado.temNeve = false; j.parando = false; ofertas = []; tiraFiguras(); npcs.splice(0).forEach(n => dispensa(n.m)); cones.splice(0).forEach(m => { cena.remove(m); m.geometry.dispose(); }); tiraFugitivo(); gritos = null; rio.limpa(); maos = false; dicaRio = null; estado.sorrateiro = false; filaPapo = []; deitaBolt = false; acesas.splice(0).forEach(m => cena.remove(m)); proxima = null; falhaPendente = null; $('preto').classList.remove('on'); esperas = []; crono = null; vigia = null; parado = false; cenaCam = null; estado.acaoEla = estado.acaoEle = null;[...marcas].forEach(tiraMarca); itens.splice(0).forEach(i => cena.remove(i.m)); tiraPerseguidores(); tretaPresa = tretaLivre = 0; estado.treta = 0; fechaFala(); $('objetivo').hidden = $('barra').hidden = $('crono').hidden = $('mini').hidden = $('escolha').hidden = true; }
+function limpaMissao() { estado.teto = 0; po.apaga(); auraV = 0; estado.batalha = false; estado.lentaForca = 0; correndo = corriaFuga = false; onda.poe(null); chegada.mostra(false); tombo = null; estado.soco = null; estado.punho = 0; estado.chao = null; estado.foge = false; if (estado.colo) j.colo(false); if (estado.dorme) j.dorme(0); mundoFixo = 0; $('cartao').hidden = true; j.feixe(0, 0, 0); pino.desliga(); luta.limpa(); rua.limpa(); rua.poeMaquina(null); rua.poeCaixa(null); j.saiDeCasa(); estado.fixos = estado.sozinho = estado.semCarro = gabrielSome = false; lenta.on = false; lenta.k = 0; estado.mundo = 1; grafico.mundo(1); grafico.ouro(0); grafico.neve(0); estado.temNeve = false; j.parando = false; ofertas = []; tiraFiguras(); npcs.splice(0).forEach(n => dispensa(n.m)); cones.splice(0).forEach(m => { cena.remove(m); m.geometry.dispose(); }); tiraFugitivo(); gritos = null; rio.limpa(); maos = false; dicaRio = null; estado.sorrateiro = false; filaPapo = []; deitaBolt = false; acesas.splice(0).forEach(m => cena.remove(m)); proxima = null; falhaPendente = null; $('preto').classList.remove('on'); esperas = []; crono = null; vigia = null; parado = false; cenaCam = null; estado.acaoEla = estado.acaoEle = null;[...marcas].forEach(tiraMarca); itens.splice(0).forEach(i => cena.remove(i.m)); tiraPerseguidores(); tretaPresa = tretaLivre = 0; estado.treta = 0; fechaFala(); $('objetivo').hidden = $('barra').hidden = $('crono').hidden = $('mini').hidden = $('escolha').hidden = true; }
 // Quem sai de cena fica guardado e volta depois: montar uma pessoa do zero no meio do jogo dava um engasgo.
 const camarins = new Map(); const elenco = nome => { const l = camarins.get(nome), m = l?.pop() || criarNpc(nome); if (!m.nomeNoElenco) separa(m.grupo); m.nomeNoElenco = nome; return m; };
 const dispensa = m => { cena.remove(m.grupo); m.golpe = 0; const l = camarins.get(m.nomeNoElenco) || []; if (l.length < (m.nomeNoElenco === 'Policial' ? 6 : 3)) { l.push(m); camarins.set(m.nomeNoElenco, l); } else m.soltar?.(); };
@@ -544,7 +544,7 @@ const j = {
     if (fita) return; const V = npcs.find(n => n.nome === 'Victor'), p = estado.ele; if (!V) return; const l = Math.hypot(p.x - V.x, p.z - V.z) || 1, dx = (p.x - V.x) / l, dz = (p.z - V.z) / l, rumo = Math.atan2(dx, dz), x0 = p.x, z0 = p.z, VOO = 7.6, ARR = 3.4, neve = (n, y = .2) => grafico.particula('fumaca', new V3(p.x, y, p.z), n);
     p.h = rumo + Math.PI; V.h = rumo; j.plano('ponto', { em: v => v.set(V.x + dx * 3.6, 1.25, V.z + dz * 3.6), base: () => rumo + Math.PI * 1.5, h: .30, h1: .12, v: .05, d: 8.2, d1: 7.4, fov: camera.aspect < 1 ? 82 : 52, dura: 2.6, ele: 'serio' }); po.liga(.9, .6); let T = 0, bateu = false;
     await espera(dt => { T += dt; V.m.golpe = Math.min(.50, T / .95); return V.m.golpe >= .50; });
-    po.liga(1.3, 1.3); som.efeito('raioPerto'); som.efeito('rajada'); som.efeito('batida'); tremor = 1.8; navigator.vibrate?.([140, 40, 90]); j.clarao(true); grafico.particula('faisca', new V3((p.x + V.x) / 2, 1.3, (p.z + V.z) / 2), 26); tombo = { voo: true, acao: 'pulo', k: 0, x: p.x, y: 0, z: p.z }; T = 0;
+    po.liga(1.3, 1.3); som.efeito('raioPerto'); som.efeito('rajada'); som.efeito('batida'); tremor = 1.8; navigator.vibrate?.([140, 40, 90]); j.clarao(true); grafico.particula('faisca', new V3((p.x + V.x) / 2, 1.3, (p.z + V.z) / 2), 26); tombo = { voo: true, acao: 'voa', k: 0, x: p.x, y: 0, z: p.z }; T = 0;
     await espera(dt => { T += dt * (T < .05 ? .16 : 1); if (T > .03) j.clarao(false); V.m.golpe = Math.min(.84, .50 + T * .5); const u = Math.min(1, T / .82), s = VOO * (1 - (1 - u) ** 1.5), q = tombo; p.x = q.x = x0 + dx * s; p.z = q.z = z0 + dz * s; q.y = 1.9 * 4 * u * (1 - u) * .82 + .17 * u; q.k = Math.min(1, u * 1.5); q.z2 = Math.sin(u * Math.PI) * .22; if (Math.random() < .6) grafico.particula('faisca', new V3(p.x, q.y + .8, p.z), 1); return u >= 1; });
     // caiu: a câmera vai pro chão, atrás da cabeça dele, e o Victor fica pequeno lá no fundo
     tremor = 1.9; navigator.vibrate?.([180, 50, 120]); som.efeito('batida'); som.efeito('metal'); neve(14); tombo.acao = null; tombo.z2 = 0; j.plano('ponto', { em: v => v.set(p.x + dx * .9, .55, p.z + dz * .9), base: () => rumo + Math.PI, h: .24, h1: .10, v: .13, d: 3.5, d1: 3.0, fov: camera.aspect < 1 ? 76 : 58, dura: 2.6 }); T = 0;
@@ -556,9 +556,9 @@ const j = {
     if (fita) return; const V = npcs.find(n => n.nome === 'Victor'), p = estado.ele; if (!V) return; const l = Math.hypot(p.x - V.x, p.z - V.z) || 1, dx = (p.x - V.x) / l, dz = (p.z - V.z) / l, rumo = Math.atan2(dx, dz), ate = 1.12, arr = x => { p.x = V.x + dx * x; p.z = V.z + dz * x; }; let T = 0;
     p.h = rumo + Math.PI; V.h = rumo; j.plano('ponto', { em: v => v.set(V.x + dx * l * .5, 1.25, V.z + dz * l * .5), base: () => rumo + Math.PI * 1.5, h: .22, h1: .10, v: .05, d: 7.4, d1: 4.6, fov: camera.aspect < 1 ? 80 : 50, dura: 1.5, ele: 'grito' }); j.aura('ele', .6, 1); som.efeito('turbo');
     await espera(dt => { T += dt; const u = Math.min(1, T / .75); estado.soco = { l: -1, u: Math.min(.10, u * .2), alto: .50 }; return u >= 1; }); T = 0; som.efeito('rajada');
-    await espera(dt => { T += dt; const u = Math.min(1, T / .22); arr(l + (ate - l) * u * u); estado.soco = { l: -1, u: .10 + .30 * u, alto: .50 }; V.m.golpe = .42 + .22 * u; grafico.particula('faisca', new V3(p.x, .3 + Math.random() * 1.2, p.z), 2); return u >= 1; });
+    await espera(dt => { T += dt; const u = Math.min(1, T / .22); estado.punho = Math.max(0, u * 2 - 1); arr(l + (ate - l) * u * u); estado.soco = { l: -1, u: .10 + .30 * u, alto: .50 }; V.m.golpe = .42 + .22 * u; grafico.particula('faisca', new V3(p.x, .3 + Math.random() * 1.2, p.z), 2); return u >= 1; });
     // o soco morre na palma dele
-    arr(ate); som.efeito('batida'); som.efeito('raioPerto'); tremor = 2; navigator.vibrate?.([170, 40, 60]); j.clarao(true); po.liga(1.1, 1.2); grafico.particula('faisca', new V3(V.x + dx * .56, 1.42, V.z + dz * .56), 30); j.plano('punho', { largo: 1, ele: 'grito' }); T = 0;
+    estado.punho = 1; arr(ate); som.efeito('batida'); som.efeito('raioPerto'); tremor = 2; navigator.vibrate?.([170, 40, 60]); j.clarao(true); po.liga(1.1, 1.2); grafico.particula('faisca', new V3(V.x + dx * .56, 1.42, V.z + dz * .56), 30); j.plano('punho', { largo: 1, ele: 'grito' }); T = 0;
     await espera(dt => { T += dt; if (T > .06) j.clarao(false); arr(ate + Math.sin(T * 70) * .018 * Math.exp(-T * 3)); V.m.golpe = .70; estado.soco = { l: -1, u: .46, alto: .50 }; return T >= 1.2; });
   },
   colo(v) { estado.colo = v; if (!v) { ela.grupo.rotation.set(0, estado.ela.h, 0); ela.grupo.rotation.order = 'XYZ'; } },
@@ -569,7 +569,18 @@ const j = {
     const corre = espera(dt => { T += dt; const u = Math.min(1, T / DUR), n = Math.min(2, u * 3 | 0); if (n !== cena) { cena = n; j.plano('ponto', { em, dura: DUR / 3, ...VISTAS[n], ele: null, ela: null }); } p.x = a.x + (b.x - a.x) * u; p.z = a.z + (b.z - a.z) * u; p.h = h; p.vel = u < 1 ? 21 : 0; tremor = Math.max(tremor, u < 1 ? .10 : 0); return u >= 1; });
     for (const [q, t] of falas) await j.falar(q, t); await corre; estado.foge = false; p.vel = 0;
   },
-  soltaPunho() { estado.soco = null; const V = npcs.find(n => n.nome === 'Victor'); if (V) V.m.golpe = 0; },
+  /** v: 1 dormindo, .3 acordado mas deitado, 0 de pé. */
+  dorme(v) { estado.dorme = v; lar.coberta(v); if (!v) { ele.grupo.rotation.set(0, estado.ele.h, 0); ele.grupo.rotation.order = 'XYZ'; } },
+  soltaPunho() { estado.soco = null; estado.punho = 0; const V = npcs.find(n => n.nome === 'Victor'); if (V) V.m.golpe = 0; },
+  /** Depois do tombo: ergue o tronco, tenta ficar de pé, não aguenta e cai sentado. Fica sentado até j.chao(false). */
+  async tentaLevantar(fala) {
+    if (fita) { j.chao(true); return; } const p = estado.ele, x = p.x - Math.sin(p.h) * .88, z = p.z - Math.cos(p.h) * .88, q = estado.chao = { k: 0, e: 0, x, z }; tombo = null; p.x = x; p.z = z; p.vel = 0; let T = 0; som.efeito('tecido');
+    j.plano('ponto', { em: v => v.set(x, .62, z), base: () => p.h + Math.PI, h: .75, h1: .55, v: .06, d: 4.0, d1: 3.2, fov: camera.aspect < 1 ? 66 : 46, dura: 5, ele: 'brava' });
+    await espera(dt => { T += dt; const u = Math.min(1, T / 1.1); q.k = u * u * (3 - 2 * u); return u >= 1; }); await j.esperar(.35); T = 0; som.efeito('passo');
+    await espera(dt => { T += dt; const u = Math.min(1, T / 1.15); q.e = .85 * u * u * (3 - 2 * u); return u >= 1; }); await j.esperar(.3); T = 0;
+    await espera(dt => { T += dt; const u = Math.min(1, T / .26); q.e = .85 * (1 - u * u); return u >= 1; }); q.e = 0; som.efeito('batida'); tremor = Math.max(tremor, .6); navigator.vibrate?.(80); grafico.particula('fumaca', new V3(x, .15, z), 8); if (fala) await j.falar('ele', fala);
+  },
+  chao(v) { const p = estado.ele; if (v) estado.chao = { k: 1, e: 0, x: p.x, z: p.z }; else if (estado.chao) { estado.chao = null; ele.grupo.rotation.set(0, p.h, 0); ele.grupo.rotation.order = 'XYZ'; } tombo = null; },
   /** Levanta: corta pra ele agachado, depois em pé. */
   async levanta() { tombo = null; j.plano('ele', { ele: 'sorrateiro', d: 3.0, d1: 2.6, v: .05, baixo: 0 }); som.efeito('passo'); await j.esperar(1.0); estado.acaoEle = 'serio'; await j.esperar(.4); },
   /** Pausa de verdade, com um cartão na tela, para explicar um poder novo. */
@@ -633,7 +644,7 @@ const PLANOS = {
   tampa: { em: v => v.set(-243.6, 1.6, -309), base: () => 0, h: .1, h1: .25, v: 0, d: -2.6, d1: -2.1, fov: 34, olha: new V3(-243.7, 1.26, -309.5), dura: 5 }, tras: { em: meioDoJet, h: 0, v: .12, d: 6.6, fov: 56 }, largo: { em: meioDoJet, h: .3, h1: 0, v: .015, d: 11, d1: 9, fov: 72, dura: 5 },
 };
 /** Os mesmos planos com todo mundo de pé: cada um tem a sua frente. */
-const naCabeca = (o, a) => v => v.set(o.x, a + (o.y || 0), o.z), meioPe = v => v.set((estado.ela.x + estado.ele.x) / 2, 1.42, (estado.ela.z + estado.ele.z) / 2), ladoDosDois = () => Math.atan2(estado.ele.x - estado.ela.x, estado.ele.z - estado.ela.z) + Math.PI / 2;
+const naCabeca = (o, a) => v => v.set(o.x, a + (o.y || 0) - (estado.chao && o === estado.ele ? .72 : 0), o.z), meioPe = v => v.set((estado.ela.x + estado.ele.x) / 2, 1.42, (estado.ela.z + estado.ele.z) / 2), ladoDosDois = () => Math.atan2(estado.ele.x - estado.ela.x, estado.ele.z - estado.ela.z) + Math.PI / 2;
 const naRuaDele = v => v.set(estado.ele.x, 1.5, estado.ele.z);
 const PLANOS_PE = {
   casal: { em: meioPe, base: ladoDosDois, h: -.28, h1: .02, v: .03, d: 2.7, d1: 2.4, fov: 40, dura: 7, larg: .92 }, costas: { em: meioPe, base: ladoDosDois, h: Math.PI + .2, h1: Math.PI - .05, v: .05, d: 3.2, d1: 2.8, fov: 46, dura: 7, larg: .95 },
@@ -644,6 +655,8 @@ PLANOS_PE.cartaz = { em: v => v.set(ESTUDIO.x + 1.02, 1.56, ESTUDIO.z - 1.1), ba
 PLANOS_PE.ponto = { em: v => v, base: () => 0, h: 0, v: .1, d: 8, fov: 56, dura: 6, longe: 1 }; // j.plano('ponto', { em, base, h, d })
 // o Victor segurando o punho dele. rosto: 'ele' ou 'Victor', por cima do ombro do outro; sem rosto: os dois de lado
 PLANOS_PE.punho = { em(v) { const V = npcs.find(n => n.nome === 'Victor') || estado.ele, p = estado.ele, k = this.rosto === 'ele' ? .92 : this.rosto ? .08 : .5; return v.set(V.x + (p.x - V.x) * k, this.rosto === 'ele' ? 1.60 : this.rosto ? 1.68 : 1.22, V.z + (p.z - V.z) * k); }, base() { return estado.ele.h + (this.rosto === 'ele' ? Math.PI - .62 : this.rosto ? -.62 : Math.PI / 2); }, h: .06, h1: -.04, v: .03, d: 2.7, d1: 2.4, fov: 46, dura: 6, longe: 1 };
+// ele sentado no chão na frente, e a Marina de pé lá atrás
+PLANOS_PE.sentadoEla = { em: v => v.set(estado.ele.x, .80, estado.ele.z), base: () => Math.atan2(estado.ela.x - estado.ele.x, estado.ela.z - estado.ele.z), h: .16, h1: .08, v: .05, d: 3.2, d1: 2.8, fov: 46, dura: 6, longe: 1, ele: 'grito' };
 PLANOS_PE.casalVictor = { em: v => { const n = npcs.find(q => q.nome === 'Victor') || estado.ele; return v.set((n.x + estado.ele.x) / 2, 1.35, (n.z + estado.ele.z) / 2); }, base: () => estado.ele.h + Math.PI / 2, h: .25, h1: .05, v: .03, d: 3.6, d1: 3.0, fov: 44, dura: 5, longe: 1 };
 PLANOS_PE.maquina = { em: v => v.set(131, 2.2, -116), base: () => Math.PI, h: Math.PI + .75, h1: Math.PI + .45, v: -.07, d: 9, d1: 7, fov: camera.aspect < 1 ? 74 : 62, olha: new V3(131, 6.5, -116), dura: 5 };
 PLANOS_PE.caixa = { em: v => v.set(126, 1.2, 43), base: () => Math.PI / 2, h: .25, h1: .1, v: .02, d: 8, d1: 7, fov: camera.aspect < 1 ? 82 : 74, olha: new V3(126, 8.4, 43), dura: 4 };
@@ -971,9 +984,10 @@ function passo(dt) {
     if (deitaBolt) { const x = A.x + Math.sin(A.h) * .46, z = A.z + Math.cos(A.h) * .46, k = suave(dt, 6); E.bolt.x += (x - E.bolt.x) * k; E.bolt.z += (z - E.bolt.z) * k; E.bolt.h = A.h + Math.PI / 2; E.bolt.vel = 0; } else segue(E.bolt, A, 2.6, 6.2, dt); const tomba = bolt.grupo.rotation.z + ((deitaBolt ? 2.55 : 0) - bolt.grupo.rotation.z) * suave(dt, 7); E.carro.vel = 0; carro.animar(dt, { vel: 0, direcao: 0, freio: false, noite: escuro(), inclina: 0 }); poe(carro, E.carro);
     poe(ela, E.ela); poe(ele, E.ele); poe(bolt, E.bolt); bolt.grupo.rotation.z = tomba; bolt.grupo.position.y = (1 - Math.cos(tomba)) * .19;
     const pose = q => { const o = E[q], a = q === 'ela' ? E.acaoEla : E.acaoEle; return a || (o === A && o.y > .08 ? 'pulo' : E.sorrateiro && !parado ? 'sorrateiro' : null); };
-    ela.animar(dt, { vel: E.ela.vel, acao: pose('ela'), gesto: E.sorrateiro && E.lento ? 'mente' : null, colo: !!E.colo }); if (E.colo) noColo(); ele.animar(dt, { vel: E.foge ? 21 : E.ele.vel, acao: tombo ? tombo.voo ? tombo.acao : null : pose('ele'), soco: tombo ? null : E.soco, colo: !!E.colo }); cai(dt * E.mundo ** .25); bolt.animar(dt, { vel: E.bolt.vel, acao: null }); som.motor(0, false);
+    ela.animar(dt, { vel: E.ela.vel, acao: pose('ela'), gesto: E.sorrateiro && E.lento ? 'mente' : null, colo: !!E.colo }); if (E.colo) noColo(); ele.animar(dt, { vel: E.foge ? 21 : E.ele.vel, acao: tombo ? tombo.voo ? tombo.acao : null : pose('ele'), soco: tombo ? null : E.soco, colo: !!E.colo, dorme: E.dorme || 0, chao: E.chao }); if (E.dorme) deitado(); cai(dt * E.mundo ** .25); bolt.animar(dt, { vel: E.bolt.vel, acao: null }); som.motor(0, false);
   }
   for (const n of npcs) { n.m.animar(dt * E.mundo); if (!n.parado) { const p = jogador(); if (dist(n, p) < 14) n.h += angDif(Math.atan2(p.x - n.x, p.z - n.z), n.h) * suave(dt, 4); } n.m.grupo.position.set(n.x, n.y || 0, n.z); n.m.grupo.rotation.y = n.h; }
+  if (E.punho) punhoNaMao();
   if (fugitivo) andaFugitivo(fugitivo, dt); cuidaTreta(dt);
   if (gritos && !fala && E.t > gritos.t && gritos.l.length) { const g = gritos.l.shift(); gritos.l.push(g); gritos.t = E.t + 6 + Math.random() * 3; abreFala(gritos.q, g, 1.6 + g.length * .045); }
   { const n = +$('treta').dataset.fixo || Math.ceil(E.treta - .001); some('treta', !n || !perseguidores.length); if (n) texto('treta', 'Treta ' + n); } if (fimPop && E.t > fimPop) { $('pop').hidden = true; fimPop = 0; }
@@ -1011,13 +1025,28 @@ function andaGps(dt) {
   const m = Math.round(g.metros); if (m !== gpsM && calma('gps')) { gpsM = m; metrosGps.textContent = m + ' m'; }
 }
 /** O tombo do Gabriel: voa de costas, bate e escorrega um pouco. */
+/** Do chão pra sentado: o quadril fica parado e o tronco sobe em volta dele. */
+function sentadoNoChao(g) { const q = estado.chao, o = estado.ele, a = 1.5 * (1 - q.k), A = (q.raiz ||= g.getObjectByName('raiz')).position.y, s = Math.sin(a) * A; g.rotation.order = 'YXZ'; g.rotation.set(-a, o.h, 0); g.position.set(q.x + Math.sin(o.h) * s, .17 + .26 * (q.e || 0) - Math.cos(a) * A, q.z + Math.cos(o.h) * s); }
+// a mão de alguém indo pro ponto certo do mundo: gira o ombro e dobra o cotovelo até o pulso chegar lá
+const ikA = new V3(), ikB = new V3(), ikQ = new THREE.Quaternion(), ikR = new THREE.Quaternion(), ossosDe = new WeakMap();
+function levaMao(g, L, pulso, k, dobraMao) {
+  let B = ossosDe.get(g); if (!B) ossosDe.set(g, B = {}); const b = B[L] ||= ['ombro', 'cotovelo', 'mao'].map(n => g.getObjectByName(n + L)); if (!b[0] || !b[2]) return; const [om, co, ma] = b, x = co.position.length(), y = ma.position.length(); om.parent.updateWorldMatrix(true, false); const t = om.parent.worldToLocal(ikA.copy(pulso)).sub(om.position), d = lim(t.length(), Math.abs(x - y) + .03, x + y - .004), e = -(Math.PI - Math.acos(lim((x * x + y * y - d * d) / (2 * x * y), -1, 1)));
+  const p = ikB.copy(ma.position).applyAxisAngle(new V3(1, 0, 0), e).add(co.position).normalize(); ikQ.setFromUnitVectors(p, t.normalize()); om.quaternion.slerp(ikQ, k); co.quaternion.slerp(ikR.setFromEuler(new THREE.Euler(e, 0, 0)), k); ma.quaternion.slerp(ikR.setFromEuler(new THREE.Euler(dobraMao, 0, 0)), k);
+}
+/** O punho do Gabriel dentro da palma do Victor: as duas mãos no mesmo ponto, venha a câmera de onde vier. */
+function punhoNaMao() {
+  const V = npcs.find(n => n.nome === 'Victor'), p = estado.ele, k = estado.punho; if (!V || !k) return; const l = Math.hypot(p.x - V.x, p.z - V.z) || 1, dx = (p.x - V.x) / l, dz = (p.z - V.z) / l, tr = Math.sin(estado.t * 41) * .004, cx = V.x + dx * l * .53, cz = V.z + dz * l * .53, y = 1.33 + tr, w = new V3(); ele.grupo.updateMatrixWorld(true); V.m.grupo.updateMatrixWorld(true);
+  levaMao(ele.grupo, 'D', w.set(cx + dx * .085, y - .005, cz + dz * .085), k, 0); levaMao(V.m.grupo, 'D', w.set(cx - dx * .035, y - .075, cz - dz * .035), k, -1.25);
+}
+/** Ele de barriga pra cima na cama do casal, cabeça no travesseiro. */
+function deitado() { const g = ele.grupo; g.rotation.order = 'YXZ'; g.rotation.set(-Math.PI / 2, 0, 0); g.position.set(CASA.x + 4.67, .74, CASA.z - 2.66); }
 /** Ela deitada nos braços dele, balançando com a passada. */
 function noColo() {
   const o = estado.ele, g = ela.grupo, s = Math.sin(o.h), c = Math.cos(o.h), v = o.vel || 0, b = Math.sin(estado.t * (v > 6 ? 21 : 3)) * (v > 6 ? .025 : .008); estado.ela.x = o.x; estado.ela.z = o.z; estado.ela.h = o.h;
   g.rotation.order = 'YXZ'; g.rotation.set(-1.36, o.h + Math.PI / 2, 0); g.position.set(o.x + s * .37 + c * .84, (o.y || 0) + .86 + b, o.z + c * .37 - s * .84);
 }
 function cai(dt) {
-  const g = ele.grupo; if (!tombo) { if (g.rotation.order !== 'XYZ') { g.rotation.set(0, estado.ele.h, 0); g.rotation.order = 'XYZ'; } return; }
+  const g = ele.grupo; if (estado.dorme) return; if (estado.chao) return sentadoNoChao(g); if (!tombo) { if (g.rotation.order !== 'XYZ') { g.rotation.set(0, estado.ele.h, 0); g.rotation.order = 'XYZ'; } return; }
   const q = tombo, o = estado.ele; if (q.voo) { g.rotation.order = 'YXZ'; g.rotation.set(-1.5 * q.k, o.h, (q.z2 || 0)); g.position.set(q.x, q.y, q.z); return; } q.v += dt * 9; q.k = Math.min(1, q.k + q.v * dt * .8); if (q.k >= 1 && !q.bateu) { q.bateu = 1; tremor = Math.max(tremor, .7); som.efeito('batida'); grafico.particula('fumaca', new V3(o.x, .2, o.z), 8); }
   const u = q.k, a = 2.1 * (1 - (1 - u) ** 2); g.rotation.order = 'YXZ'; g.rotation.set(-1.5 * u, o.h, 0); g.position.set(q.x - Math.sin(o.h) * a, Math.sin(Math.PI * u) * .75 + .17 * u, q.z - Math.cos(o.h) * a);
 }
