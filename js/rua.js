@@ -92,6 +92,12 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
 
   /** Atravessa a cidade com a supervelocidade. Barreira fechada não reprova: pula por cima. O que reprova é ficar parado: o cerco fecha.
    *  portoes: { x, z, eixo, lado }; raios: a máquina do Victor atira na rua. */
+  /** Carro é carro: ninguém passa por dentro. Empurra a pessoa para o lado mais perto; por cima, só pulando. */
+  function solido(o, p) {
+    if ((p.y || 0) > .9 || o.col) return false; const s = sin(o.h), c = cos(o.h), dx = p.x - o.x, dz = p.z - o.z, f = dx * s + dz * c, l = dx * c - dz * s, F = 2.65, L = 1.4; if (abs(f) >= F || abs(l) >= L) return false;
+    let nf = f, nl = l; if (F - abs(f) < L - abs(l)) nf = F * (f < 0 ? -1 : 1); else nl = L * (l < 0 ? -1 : 1); p.x = o.x + nf * s + nl * c; p.z = o.z + nf * c - nl * s;
+    const vai = p.vel * (sin(p.h) * (o.x - p.x) + cos(p.h) * (o.z - p.z)); if (vai > 0 && p.vel > 3) { if (p.vel > 13 && !(p.livre > 0)) { p.livre = 1; p.vel = -4; som.efeito('batida'); treme(.8); navigator.vibrate?.(80); grafico.particula('faisca', new THREE.Vector3(p.x, .8, p.z), 12); } else p.vel = 3; } return true;
+  }
   /** Viaturas que correm junto com ele: ultrapassam, jogam o carro em cima, erram a curva e voltam. Andam presas ao traçado da rua, então nunca atravessam prédio. */
   function cacada(R, G, B) {
     const S = [0]; for (let k = 1; k < R.length; k++) S.push(S[k - 1] + dist(R[k - 1], R[k])); const tot = S[S.length - 1];
@@ -106,9 +112,9 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
         const o = c.o;
         if (c.roda > 0) { c.roda -= dm; c.v *= Math.exp(-dm * 2.2); o.x += sin(c.dir) * c.v * dm; o.z += cos(c.dir) * c.v * dm; o.h += c.gira * dm; c.gira *= Math.exp(-dm * 1.5); if (Math.random() < dm * 16) grafico.particula('fumaca', new THREE.Vector3(o.x, .9, o.z), 1); poe(o.c, o); o.c.grupo.rotation.z = .16 * min(1, c.v / 8); o.c.animar(dm, { vel: c.v, direcao: 1, freio: true, noite: true }); if (c.roda <= 0) { o.caca = false; carros.splice(carros.indexOf(o), 1); cena.remove(o.c.grupo); garagem.push(o.c); c.o = null; c.entra = B ? .8 : 1.5; } continue; }
         c.foge = max(0, c.foge - dm); const gap = c.foge > 0 ? 10 : (c.k ? -2 : -4) + (c.k ? 8 : 6.5) * sin(T * (c.k ? .55 : .7) + c.k * 2.4 - 1.2), tem = ps - c.s; c.v += (lim(p.vel + (tem - gap) * 1.5, 7, B ? 42 : 39) - c.v) * min(1, dm * 3); const antes = c.s; c.s += c.v * dm;
-        const junto = abs(ps - c.s) < 4.2 && !c.foge, alvo = junto ? latP + c.lado * (p.vel > 14 ? .9 : .4) : c.lado * 2.8; c.lat += lim(alvo - c.lat, -dm * 3.4, dm * 3.4); const q = em(c.s), lx = o.x, lz = o.z; o.x = q.x + cos(q.h) * c.lat; o.z = q.z - sin(q.h) * c.lat; o.h = q.h + lim((alvo - c.lat) * .10, -.22, .22); o.vel = c.v; poe(o.c, o); o.c.animar(dm, { vel: c.v, direcao: lim((alvo - c.lat) * .5, -1, 1), freio: false, noite: true });
+        const junto = abs(ps - c.s) < 4.2 && !c.foge, alvo = junto ? latP + c.lado * 1.3 : c.lado * 2.8; c.lat += lim(alvo - c.lat, -dm * 3.4, dm * 3.4); const q = em(c.s), lx = o.x, lz = o.z; o.x = q.x + cos(q.h) * c.lat; o.z = q.z - sin(q.h) * c.lat; o.h = q.h + lim((alvo - c.lat) * .10, -.22, .22); o.vel = c.v; poe(o.c, o); o.c.animar(dm, { vel: c.v, direcao: lim((alvo - c.lat) * .5, -1, 1), freio: false, noite: true });
         if (abs(ps - c.s) < 9) colada = .25; const d = dist(o, p);
-        if (d < 2.5 && !(p.tonto > 0) && !c.foge && (p.y || 0) < .9) { c.foge = 4.5; c.lat += c.lado * .6; p.vel *= .5; treme(1); navigator.vibrate?.(90); som.efeito('batida'); grafico.particula('faisca', new THREE.Vector3((o.x + p.x) / 2, .7, (o.z + p.z) / 2), 16); bateu(); }
+        if (d < 2.9 && !(p.tonto > 0) && !(p.livre > 0) && !c.foge && (p.y || 0) < .9) { c.foge = 4.5; c.lat += c.lado * .6; p.vel *= .5; p.livre = 1; treme(1); navigator.vibrate?.(90); som.efeito('batida'); grafico.particula('faisca', new THREE.Vector3((o.x + p.x) / 2, .7, (o.z + p.z) / 2), 16); bateu(); }
         const curva = curvas.some(w => antes < w + 1 && c.s >= w + 1) && c.v > 21 && Math.random() < .2, parede = G.some((g, i) => g.k > .75 && antes < barrado[i] - 5 && c.s >= barrado[i] - 5);
         if (curva || parede) { c.roda = 2.6; c.dir = atan2(o.x - lx, o.z - lz); if (parede) c.v *= .35; c.gira = c.lado * 7; som.efeito('drift'); som.efeito('batida'); som.efeito('vidro'); grafico.particula('faisca', new THREE.Vector3(o.x, .6, o.z), 18); }
       } } };
@@ -128,7 +134,7 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
         if (g.fecha && g.k < 1) { g.k = min(1, g.k + dm / (B ? 2.5 : 3.3)); const a = 11 - (11 - 2.55) * g.k * g.k * (3 - 2 * g.k); for (const { s, o } of g.lados) { if (g.eixo === 'x') o.z = g.z + s * a; else o.x = g.x + s * a; poe(o.c, o); } if (g.k >= 1) for (const { o } of g.lados) { bate(o); o.col.alto = .5; } } }
       if (op.raios) { prox -= dm; if (prox <= 0) { prox = B ? 1.25 : 1.9; const a = alvos.find(q => q.t < 0), q = a && naFrente(max(26, p.vel * 1.45)); if (q) { a.x = q.x + (Math.random() - .5) * 5; a.z = q.z + (Math.random() - .5) * 5; a.t = 0; a.m.position.set(a.x, .11, a.z); a.m.visible = true; } }
         for (const a of alvos) if (a.t >= 0) { a.t += dm; const u = a.t / 1.15; a.m.scale.setScalar(3.4 - u * .9 + sin(estado.t * 30) * .06); a.m.material.opacity = .45 + .55 * abs(sin(a.t * 14)); if (u >= 1) { a.t = -1; a.m.visible = false; grafico.raio(a.x, a.z); som.efeito('trovao'); treme(.5); grafico.particula('faisca', new THREE.Vector3(a.x, .6, a.z), 22); grafico.particula('fumaca', new THREE.Vector3(a.x, .6, a.z), 5); if (dist(a, p) < 2.6 && !(p.tonto > 0)) { p.tonto = B ? 1.3 : .8; p.vel = -4; navigator.vibrate?.(120); treme(1); } } } }
-      V.passo(dm, guia.metros, () => { cerco += B ? .14 : .08; });
+      V.passo(dm, guia.metros, () => { cerco += B ? .14 : .08; }); for (const o of carros) solido(o, p);
       for (const o of carros) { if (o.caca) continue; const v = dist(o, p) < 125; o.c.grupo.visible = v; if (v) o.c.animar(dm, { vel: 0, direcao: 0, freio: false, noite: true }); }
       const g = G.find(q => !q.ok), perto = g && hypot(g.x - p.x, g.z - p.z); diz(1 - guia.metros / tot);
       barra(cerco > .6 ? 'TÃO FECHANDO O CERCO! CORRE!' : V.colada && !(g && g.k >= 1 && perto < 45) ? 'VIATURA DO TEU LADO! Desvia ou pula!' : g && g.k >= 1 && perto < 45 ? 'Fechou! PULA por cima!' : `Cerco · ${Math.round(guia.metros)} m`, cerco);
@@ -147,11 +153,14 @@ export function criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispe
   /** O raio da Marina: segura pra carregar, solta com a viatura na mira. Duas viaturas e, no fim, a máquina do Victor. */
   function raio(op) {
     const c = op.centro, R = 7.6, B = brabo(), folga = B ? 2.7 : 3.9; let carga = 0, faltam = 2, espera = 0, cerco = 0, cai = -1, segurava = false, final = false, tM = 0, dentro = 0, errou = 0, off = 0; const p0 = op.inicio, dir = atan2(p0.x - c.x, p0.z - c.z), P = { x: c.x + sin(dir) * R, z: c.z + cos(dir) * R }, Mq = op.maquina;
-    const L = [0, 1, 2].map(k => Object.assign(novoCarro(c.x, c.z, 0), { a: dir + .9 + k * 2.09, vivo: true })); mira.visible = true; estado.poder = { v: 0, tipo: 'raio' }; som.sirene(true); estado.preso = true;
+    const L = [0, 1, 2].map(k => Object.assign(novoCarro(c.x, c.z, 0), { a: dir + .9 + k * 2.09, vivo: true })); mira.visible = true; estado.poder = { v: 0, tipo: 'raio' }; som.sirene(true);
     return atual = { fim: null, passo(dt) {
+      const p = eu(); { let dx = p.x - c.x, dz = p.z - c.z, d = hypot(dx, dz) || 1; const q = lim(d, 11.2, 27); if (q !== d) { p.x = c.x + dx / d * q; p.z = c.z + dz / d * q; } dx = p.x - Mq.x; dz = p.z - Mq.z; d = hypot(dx, dz) || 1; if (d < 9) { p.x = Mq.x + dx / d * 9; p.z = Mq.z + dz / d * 9; } } // ela corre em volta das viaturas; a mira acompanha
+      { const a = atan2(p.x - c.x, p.z - c.z); P.x = c.x + sin(a) * R; P.z = c.z + cos(a) * R; if (!final) { const h = atan2(c.x - p.x, c.z - p.z); estado.camH += dif(h, estado.camH) * min(1, dt * 2.6); } }
+      for (const o of L) solido(o, p);
       const t = estado.t, w = (B ? 1.35 : .82) * (1 + .3 * sin(t * .9)); let perto = 99; uB.t.value += dt; uB.f.value = .8 + .25 * sin(t * 13);
       for (const o of L) { if (o.vivo) { o.a += w * dt; o.x = c.x + sin(o.a) * R; o.z = c.z + cos(o.a) * R; o.h = o.a + PI / 2; o.vel = w * R; perto = min(perto, dist(o, P)); } else { o.gira = (o.gira || 0) * (1 - dt * 1.6); o.h += o.gira * dt; if (Math.random() < dt * 9) grafico.particula('fumaca', new THREE.Vector3(o.x, 1.1, o.z), 1); } poe(o.c, o); if (!o.vivo) o.c.grupo.rotation.z = .10; o.c.animar(dt, { vel: o.vivo ? o.vel : 0, direcao: .4, freio: false, noite: o.vivo }); }
-      cerco += dt / (B ? 34 : 80); espera = max(0, espera - dt); const seg = controles.segurando('poder') && !espera && cai < 0, vx = Mq.x - op.inicio.x, vz = Mq.z - op.inicio.z, vl = Math.hypot(vx, vz), onde = final ? { x: Mq.x - vz / vl * off, z: Mq.z + vx / vl * off } : P;
+      cerco += dt / (B ? 34 : 80); espera = max(0, espera - dt); const seg = controles.segurando('poder') && !espera && cai < 0, vx = Mq.x - p.x, vz = Mq.z - p.z, vl = Math.hypot(vx, vz), onde = final ? { x: Mq.x - vz / vl * off, z: Mq.z + vx / vl * off } : P;
       if (final) { // a mira passeia por cima da máquina; quanto mais carga, mais perto ela fica
         if (cai < 0) tM += dt; const larg = (B ? 5.2 : 4.6) - carga * 2.0; off = this.certo ? 0 : sin(tM * (B ? 2.1 : 1.45)) * larg; const em = abs(off) < (B ? 1.0 : 1.35); dentro = em ? .16 : max(0, dentro - dt); errou = max(0, errou - dt); const h = atan2(vx, vz); estado.camH += Math.atan2(sin(h - estado.camH), cos(h - estado.camH)) * min(1, dt * 3);
         miraM.visible = true; miraM.position.set(onde.x, 2.3 + sin(tM * 2.3) * .22 * (1 - carga), onde.z); miraM.quaternion.copy(grafico.camera.quaternion); const pronta = carga >= 1 && dentro > 0; miraM.scale.setScalar(1.55 - carga * .35 + (pronta ? sin(t * 26) * .07 : 0)); miraM.userData.mat.color.set(pronta ? '#ffffff' : em ? '#ff8a94' : '#ff1e2d'); miraM.userData.arco.geometry = arcos[Math.round(carga * 24)]; estado.poder.pronta = pronta; }

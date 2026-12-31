@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as mapa from './mapa.js';
 import { CELULAR, MAXIMO } from './aparelho.js';
-import { ligaCortes, confereGrupos, preparaSimples } from './grafico/visivel.js';
+import { ligaCortes, confereGrupos, preparaSimples, semCortes } from './grafico/visivel.js';
 import { criarMultidao } from './grafico/multidao.js';
 import { liberaTelas } from './grafico/texturas.js';
 import { U, ESPELHAVEL, aceso, CLIMA } from './grafico/util.js';
@@ -135,7 +135,7 @@ export function criarGrafico(canvas) {
   /** Sol baixo e dourado por cima da hora que estiver valendo (0 a 1): só números, nada remonta. */
   function ouro(k) { k = Math.max(0, Math.min(1, +k || 0)); if (k === kOuro) return; kOuro = k; poeClima(); }
   /** Névoa rente ao chão, feita dentro do acabamento. */
-  function poeNevoa() { const esc = base.noite >= 1; pos.nevoa.x = casa ? 0 : Math.min(.85, (kNeve > 0 ? .5 : hora === 'tarde' ? .66 : esc ? .50 : .16) + kOuro * .14 + kTemp * .06); pos.nevoa.w = .42; pos.nevoa.z = .5; const n = U.uNevoa.value, l = p.luzCor, f = p.luzF * .022; pos.nevoaCor.set(n.r * 1.05 + l.r * f + .004, n.g * 1.05 + l.g * f + .008, n.b * 1.05 + l.b * f + .016); }
+  function poeNevoa() { const esc = base.noite >= 1; pos.nevoa.x = casa || kNeve > 0 && !kOuro ? 0 : Math.min(.85, (kNeve > 0 ? .5 : hora === 'tarde' ? .66 : esc ? .50 : .16) + kOuro * .14 + kTemp * .06); pos.nevoa.w = .42; pos.nevoa.z = .5; const n = U.uNevoa.value, l = p.luzCor, f = p.luzF * .022; pos.nevoaCor.set(n.r * 1.05 + l.r * f + .004, n.g * 1.05 + l.g * f + .008, n.b * 1.05 + l.b * f + .016); }
   function neve(k) { kNeve = Math.max(0, Math.min(1, +k || 0)); U.uNeve.value = casa ? 0 : kNeve; if (casa) clima.abrigo(casa.position.x, casa.position.z, 7.7, 5.2); else clima.abrigo(0, 0, 0, 0); poeNevoa(); clima.neva(kNeve); clima.chove(kNeve > 0 ? 0 : kTemp); }
   /** Retrato para a TV: fotografa o que `cam` vê num quadro pequeno. so = o que aparece */
   function foto(rt, cam, so) { const era = cena.children.map(o => o.visible); if (so) for (const o of cena.children) if (!o.isLight && !so.includes(o) && (o.isMesh || o.isPoints || o.isGroup)) o.visible = false; const rtA = renderer.getRenderTarget(); renderer.shadowMap.needsUpdate = false; cam.updateMatrixWorld(); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(cena, cam); renderer.setRenderTarget(rtA); cena.children.forEach((o, i) => { o.visible = era[i]; }); }
@@ -190,5 +190,6 @@ export function criarGrafico(canvas) {
   setQualidade(1); setHora('tarde');
   /** Quanto custa um quadro agora, em ms, com a placa esperando terminar. Trava um instante: usar raro. */
   function custo() { return cronometra(1, ultFoco); }
-  return { custo, cortes, renderer, cena, camera, render, escala, calibra, prova, poeEstagio, get estagio() { return estagio; }, estagios: ESTAGIOS.length, libera: () => liberaTelas(renderer), get resolucao() { return esc; }, setHora, ouro, racha(v) { kRacha = Math.max(0, Math.min(1, +v || 0)); fenda.racha(kRacha); }, estalo: () => fenda.estalo(camera), tempestade, modoRio, modoCasa, corte() { proxPoda = 0; pos.corta(); }, neve, foto, mundo(v) { ritmoMundo = v; }, sombraLeve(v) { sombra2 = v; }, aPe(v) { emCarro = v ? 0 : 1; }, raio: clima.raio, apagao(k) { U.uApagao.value = Math.max(0, Math.min(1, +k || 0)); }, get hora() { return hora; }, setQualidade, get qualidade() { return qual; }, particula: solta, velocidade: pos.velocidade, marcaPneu: rastros.marca, redimensionar, farois: farol.farois, transito: farol.transito };
+  const soltas = []; function tudoVisivel(v) { semCortes(v); if (v) cena.traverse(o => { if (o.isMesh && o.frustumCulled) { soltas.push(o); o.frustumCulled = false; } }); else for (const o of soltas.splice(0)) o.frustumCulled = true; }
+  return { tudoVisivel, custo, cortes, renderer, cena, camera, render, escala, calibra, prova, poeEstagio, get estagio() { return estagio; }, estagios: ESTAGIOS.length, libera: () => liberaTelas(renderer), get resolucao() { return esc; }, setHora, ouro, racha(v) { kRacha = Math.max(0, Math.min(1, +v || 0)); fenda.racha(kRacha); }, estalo: () => fenda.estalo(camera), tempestade, modoRio, modoCasa, corte() { proxPoda = 0; pos.corta(); }, neve, foto, mundo(v) { ritmoMundo = v; }, sombraLeve(v) { sombra2 = v; }, aPe(v) { emCarro = v ? 0 : 1; }, raio: clima.raio, apagao(k) { U.uApagao.value = Math.max(0, Math.min(1, +k || 0)); }, get hora() { return hora; }, setQualidade, get qualidade() { return qual; }, particula: solta, velocidade: pos.velocidade, marcaPneu: rastros.marca, redimensionar, farois: farol.farois, transito: farol.transito };
 }

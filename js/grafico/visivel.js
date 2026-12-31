@@ -186,6 +186,8 @@ const troca = v => { if (!comSimples) return; for (let i = 0; i < v.m.length; i+
 
 /** Cortes extras de outros módulos: { passe(modo), depois?() }. modo: 0 câmera, 1 espelho, 2 sombra do sol, 3 sombra de lâmpada. */
 export const registra = q => { extras.push(q); return q; };
+/** Desenha sem cortar nada: só na tela de carregar, pra tudo subir pra placa antes da missão. */
+export const semCortes = v => { ligado = !v; };
 export const testes = { ve, projeta, get ligado() { return ligado; }, get simples() { return comSimples; }, olho: () => [olhoX, olhoZ] };
 export function poeTampas(mapa) {
   predios = [...mapa.PREDIOS.filter(p => p.tipo === 'predio'), ...mapa.FUNDO]; const i = .15;
