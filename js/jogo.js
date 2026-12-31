@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.13';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.14';
 import * as THREE from 'three';
 import { VIAS_X, VIAS_Z, LARG, LIM, LUGARES, COLISORES, PREDIOS, PRACA, AGUA_Z, RAMPAS, RAMPAS_AGUA, LIM_AGUA, COLISORES_AGUA } from './mapa.js';
 import { criarGrafico } from './grafico.js';
@@ -654,7 +654,7 @@ function gravaRitmo(real, cpu) {
 function boletim(i = 0) {
   const r = ritmos, f = q => q.n ? Math.round(q.n / q.soma) : 0, d = v => v.toFixed(1).replace('.', ',');
   const l = r.partes.map(p => { const e = document.createElement('div'); e.className = 'nota'; for (const t of [p.nome, f(p) + ' qps', Math.round(p.lentos / p.n * 100) + '% lento', 'tranco ' + Math.round(p.pior * 1000), 'cpu ' + d(p.cpu / p.n)]) { const s = document.createElement('span'); s.textContent = t; e.append(s); } return e; });
-  painel('Fim da missão ' + (i + 1), `${MISSOES[i].fim || 'O céu quebrou, a cidade apagou, e agora os dois têm um fragmento cada.'}\n\nMédia ${f(r)} qps, ${d(r.lentos / Math.max(1, r.n) * 100)}% lento, tranco ${Math.round(r.pior * 1000)} ms. ${NOMEGRAF[desempenho.modo]} ${grafico.estagio + 1}/${grafico.estagios}, ${innerWidth}x${innerHeight}, MDP ${VERSAO}.${r.trancos?.length ? ' Trancos: ' + r.trancos.map(q => `${q[0]} (${q[1]}, cpu ${q[2]}, ${q[3]})`).join('; ') + '.' : ''} Tira um print e manda pro Claude.`, [...(MISSOES[i + 1] ? [['Próxima: ' + MISSOES[i + 1].titulo, () => { iniciarMissao(i + 1); }]] : []), ['Jogar de novo', () => { iniciarMissao(i); }], ['Menu', () => { noMenu = true; menu(); return 'fica'; }]], l);
+  painel('Fim da missão ' + (i + 1), `${MISSOES[i].fim || 'O céu quebrou, a cidade apagou, e agora os dois têm um fragmento cada.'}\n\nMédia ${f(r)} qps, ${d(r.lentos / Math.max(1, r.n) * 100)}% lento, tranco ${Math.round(r.pior * 1000)} ms. ${NOMEGRAF[desempenho.modo]} ${grafico.estagio + 1}/${grafico.estagios}, ${innerWidth}x${innerHeight}, MDP ${VERSAO}.${r.trancos?.length ? ' Trancos: ' + r.trancos.map(q => `${q[0]} (${q[1]}, cpu ${q[2]}, ${q[3]})`).join('; ') + '.' : ''}`, [...(MISSOES[i + 1] ? [['Próxima: ' + MISSOES[i + 1].titulo, () => { iniciarMissao(i + 1); }]] : []), ['Jogar de novo', () => { iniciarMissao(i); }], ['Menu', () => { noMenu = true; menu(); return 'fica'; }]], l);
 }
 let proxima = null, ofertas = []; const FIM1 = MISSOES.findIndex(m => m.id === 'mirante');
 // A carta é o prêmio da missão 8: quem pulou só lê depois de jogar essa missão.
@@ -722,7 +722,7 @@ function testeVelocidade(volta) {
   setTimeout(() => {
     const t = performance.now(); let k = 0; if (estado.t > 0) while (performance.now() - t < 200 && k < 400) { andaPessoasTeste(); k++; } const cpu = k ? (performance.now() - t) / k : 0, r = grafico.prova(jogador()), base = r['Quadro inteiro'], f = v => v.toFixed(1).replace('.', ',');
     const l = Object.entries(r).map(([n, v], i) => i ? `${n}: ${f(v)} ms` : `${n}: ${f(v)} ms (o ideal é até 14)`);
-    painel('Teste de velocidade', `MDP ${VERSAO}, gráfico ${NOMEGRAF[desempenho.modo]}, receita ${grafico.estagio + 1} de ${grafico.estagios}\nTela ${innerWidth} x ${innerHeight}, imagem ${$('tela').width} x ${$('tela').height}\n\n${l.join('\n')}\nPensar: ${f(cpu)} ms\n\nÚltimos trancos: ${desempenho.trancos.map(q => `${q[1]} ms (${q[2]})`).join(', ') || 'nenhum'}\n\nTira um print disso e manda pro Claude.`, [['Voltar', () => { telaGrafico(volta); return 'fica'; }]]);
+    painel('Teste de velocidade', `MDP ${VERSAO}, gráfico ${NOMEGRAF[desempenho.modo]}, receita ${grafico.estagio + 1} de ${grafico.estagios}\nTela ${innerWidth} x ${innerHeight}, imagem ${$('tela').width} x ${$('tela').height}\n\n${l.join('\n')}\nPensar: ${f(cpu)} ms\n\nÚltimos trancos: ${desempenho.trancos.map(q => `${q[1]} ms (${q[2]})`).join(', ') || 'nenhum'}`, [['Voltar', () => { telaGrafico(volta); return 'fica'; }]]);
   }, 400);
 }
 const andaPessoasTeste = () => { ela.animar(.001, { vel: 0, acao: poseVeic() }); ele.animar(.001, { vel: 0, acao: poseVeic() }); bolt.animar(.001, { vel: 0, acao: poseVeic() }); minimapa(); };
