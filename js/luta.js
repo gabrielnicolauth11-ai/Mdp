@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const { sin, cos, min, max, hypot, atan2, PI, abs, random } = Math, lim = (v, a, b) => max(a, min(b, v)), dist = (a, b) => hypot(a.x - b.x, a.z - b.z), dif = (a, b) => atan2(sin(a - b), cos(a - b)), V3 = THREE.Vector3;
 const OURO = [2.4, 1.35, .12], VERDE = '#39ff9a';
 
-export function criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide, eu, poe, barra, falar, brabo, treme, controles, colisores, descarga, RUBRO, setas }) {
+export function criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide, eu, poe, barra, falar, brabo, treme, controles, colisores, descarga, nevoa, RUBRO, setas }) {
   const O = new THREE.Object3D(), C = new THREE.Color(), semLuz = o => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, ...o }), malha = (g, m, ordem = 3) => { const q = new THREE.Mesh(g, m); q.renderOrder = ordem; q.frustumCulled = false; q.visible = false; q.userData.inteiro = q.userData.casa = true; cena.add(q); return q; };
   const varias = (g, m, n, ordem) => { const q = new THREE.InstancedMesh(g, m, n); q.renderOrder = ordem; q.frustumCulled = false; q.visible = false; q.count = 0; q.userData.inteiro = q.userData.casa = true; for (let i = 0; i < n; i++) q.setColorAt(i, C.set('#fff')); cena.add(q); return q; };
   // ---------- visuais, todos prontos desde a tela de carregar ----------
@@ -63,7 +63,7 @@ export function criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide
   const olhaPra = (o, h, dt, k = 8) => { o.h += dif(h, o.h) * min(1, dt * k); };
   /** A câmera procura a briga sozinha se o dedo não estiver mexendo nela. */
   function camera(dt, a, k = 1.6) { if (!a || abs(controles.cam.dx) > .5) return; const p = eu(), d = dif(atan2(a.x - p.x, a.z - p.z), estado.camH); if (abs(d) > .30) estado.camH += (d - (d > 0 ? .30 : -.30)) * min(1, dt * k); }
-  const raioNela = (x, z, cor) => { grafico.raio(x, z, cor || RUBRO); som.efeito('trovao'); treme(.9); faisca(x, .8, z, 22); };
+  const raioNela = (x, z, cor) => { grafico.raio(x, z, cor || RUBRO); if (cor) som.efeito('trovao'); else { nevoa.golpe(x, z); som.efeito('raioDela'); } treme(.9); faisca(x, .8, z, 22); };
 
   // ==================== 1. na encolha ====================
   /** alvos: [{x,z,nome,fala}] na ordem; guardas: [{rota:[[x,z]..], v, para}]. Segurar Mente mostra pra onde cada um VAI olhar. */
@@ -112,7 +112,7 @@ export function criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide
     /** Raio em quem tá no ar: o corpo vira para-raio e a corrente pula pros vizinhos. */
     const corrente = o => { fila = [o, ...gente.filter(g => g !== o && g.e !== 'caido' && dist(g, o) < (g.e === 'voando' ? 9 : 4.2)).sort((a, b) => dist(a, o) - dist(b, o)).slice(0, 4)].map((g, i) => ({ g, t: i * .13 })); combo = 0; };
     return atual = { fim: null, passo(dt) {
-      T += dt; sara(dt); esperaR = max(0, esperaR - dt); comboT = max(0, comboT - dt); for (const f of [...fila]) if ((f.t -= dt) <= 0) { fila.splice(fila.indexOf(f), 1); if (f.g.e !== 'caido') { if (combo) grafico.raio(f.g.x, f.g.z, RUBRO); faisca(f.g.x, 1 + (f.g.y || 0), f.g.z, 16); som.efeito('arco'); f.g.y = 0; derruba(f.g, f.g.x - p.x, f.g.z - p.z, 6); combo++; comboT = 1.6; if (combo > 1) treme(.5 + combo * .15); } }
+      T += dt; sara(dt); esperaR = max(0, esperaR - dt); comboT = max(0, comboT - dt); for (const f of [...fila]) if ((f.t -= dt) <= 0) { fila.splice(fila.indexOf(f), 1); if (f.g.e !== 'caido') { if (combo) { grafico.raio(f.g.x, f.g.z, RUBRO); nevoa.golpe(f.g.x, f.g.z); som.efeito('raioDela'); } faisca(f.g.x, 1 + (f.g.y || 0), f.g.z, 6); f.g.y = 0; derruba(f.g, f.g.x - p.x, f.g.z - p.z, 6); combo++; comboT = 1.6; if (combo > 1) treme(.5 + combo * .15); } }
       const vivos = gente.filter(o => o.e !== 'caido');
       if (onda < 0 || (!falta && !vivos.length)) { respiro -= dt; if (respiro <= 0) { if (onda + 1 >= op.ondas.length) { this.fim = 'venceu'; return; } chega(); respiro = 1.8; } }
       if (falta && (conta -= dt) <= 0 && vivos.length < (B ? 6 : 5)) { conta = .75; const E = op.entradas[(op.ondas[onda] - falta) % op.entradas.length], o = novo('Capanga', E[0] + (random() - .5), E[1] + (random() - .5)); falta--; o.tiros = 0; vai(o, falta % 3 === 0); }

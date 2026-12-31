@@ -97,7 +97,7 @@ export const MISSOES = [{
     j.plano('ela', { ela: 'brava' }); await j.falar('ela', 'Tu é a doida do rádio.'); j.plano('npc', { nome: 'Verena', d: 1.8 }); await j.falar('Verena', 'Verena. Eu fui a primeira. Cinco anos carregando esse homem nas costas, e a máquina era pra ser MINHA.');
     j.plano('ela', { ela: 'serio' }); await j.falar('ela', 'Amiga, pode ficar com ele e com a máquina. Eu só quero que pare de chover no Nordeste. Quer dizer... que CHOVA. Tu entendeu.');
     j.plano('npc', { nome: 'Verena', d: 1.7 }); await j.falar('Verena', 'Engraçadinha. Lê a minha cabeça, vai.'); j.plano('ela', { ela: 'mente', d: 1.5, d1: 1.15 }); await j.esperar(1.2); await j.falar('ela', '...Nada. Não tem nada. É que nem a do Gabriel.');
-    j.aura('ela', .6, 1); j.plano('ela', { ela: 'brava', d: 1.8 }); await j.falar('ela', 'Então vai na marra.'); j.raioEm(V.x, V.z, 1); j.efeito('trovao'); j.treme(1.2); await j.esperar(.9);
+    j.aura('ela', .6, 1); j.plano('ela', { ela: 'brava', d: 1.8 }); await j.falar('ela', 'Então vai na marra.'); j.raioEm(V.x, V.z, 1); j.treme(1.2); await j.esperar(.9);
     j.plano('npc', { nome: 'Verena', d: 2, d1: 1.4 }); await j.falar('Verena', 'Hmm. Gostoso.'); await j.falar('Verena', 'Minha vez.'); j.aura('ela', 0); j.some('Verena'); j.musica('furia'); j.solta();
     await j.surra({ inicio: T(6.5, -4, -PI / 2 - .6), verena: V, centro: T(0, 0), lim: { x0: TERRACO.x - 14, x1: TERRACO.x + 14, z0: TERRACO.z - 10, z1: TERRACO.z + 10 }, segundos: 80, objetivo: 'Aguenta até o Gabriel chegar! Sai dos círculos', falas: [['Verena', 'Tu tem o dom. Eu tenho a prática.'], [GAB, 'MARINA! Eu tô ouvindo trovão! Fala comigo!'], ['ela', 'Pitomba, Gabriel. PITOMBA!'], [GAB, 'TÔ SUBINDO!'], ['Verena', 'Chamou o namorado? Que fofo.']] });
 

@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.21';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.22';
 import { criarChegada } from './grafico/chegada.js';
 import * as THREE from 'three';
 import { VIAS_X, VIAS_Z, LARG, LIM, LUGARES, COLISORES, PREDIOS, PRACA, AGUA_Z, RAMPAS, RAMPAS_AGUA, LIM_AGUA, COLISORES_AGUA } from './mapa.js';
@@ -532,8 +532,8 @@ const j = {
   /** O feixe verde do laboratório: quanto do caminho até o céu, em quantos segundos, e com que força. */
   feixe(v, seg, forca) { grafico.feixe(v, seg, forca); },
   /** Eletricidade viva em volta de um deles. */
-  aura(quem, v = 0, pico = 0) { rua.descarga(quem, v, pico); if (pico) som.efeito('eletrico'); },
-  treme(v) { tremor = Math.max(tremor, v); }, clarao(v) { $('branco').classList.toggle('on', v); }, raioEm(x, z, cor) { grafico.raio(x, z, cor ? rua.RUBRO : null); som.efeito(Math.hypot(x - camera.position.x, z - camera.position.z) > 75 ? 'trovaoLonge' : 'trovao'); tremor = Math.max(tremor, .7); }, mundo(v) { mundoFixo = v; },
+  aura(quem, v = 0, pico = 0) { rua.descarga(quem, v, pico); if (pico) som.efeito(quem === 'ela' ? 'nevoa' : 'eletrico'); },
+  treme(v) { tremor = Math.max(tremor, v); }, clarao(v) { $('branco').classList.toggle('on', v); }, raioEm(x, z, cor) { grafico.raio(x, z, cor ? rua.RUBRO : null); if (cor) rua.nevoa.golpe(x, z); som.efeito(cor ? 'raioDela' : Math.hypot(x - camera.position.x, z - camera.position.z) > 75 ? 'trovaoLonge' : 'trovao'); tremor = Math.max(tremor, .7); }, mundo(v) { mundoFixo = v; },
   guarda(k, v) { try { localStorage.setItem('mdp2-escolha-' + k, v); } catch { /* sem armazenamento */ } },
   brilha(v) { maos = v; if (v) som.efeito('brilho'); },
   /** Cena de cinema: segura os controles e escolhe o plano. nome: 'casal' | 'ela' | 'ele' | 'boto' | 'tras' | 'largo'. */
@@ -615,7 +615,7 @@ let gabrielFora = false; rio.prepara?.(); const chegada = criarChegada(cena);
 /** Roda uma parte até o fim. Quem cruza a linha tem um segundo de festa antes do corte. */
 function ateOFim(c) { let festa = 0; if (c.linha) chegada.poe(c.linha); return espera(dt => { c.passo(dt); if (festa) return estado.t > festa; if (c.linha) chegada.mostra(c.perto || c.fim === 'venceu'); if (c.fim === 'perdeu') throw new Falha(c.motivo || 'Não deu dessa vez.'); if (c.fim !== 'venceu') return false; if (!c.linha || c.linha.marca) return true; festa = estado.t + 1.1; const l = c.linha; som.efeito('vitoria'); navigator.vibrate?.([60, 40, 120]); aviso(l.nome === 'CHEGADA' ? 'CHEGOU!' : 'ESCAPOU!', c.lugar ? '1º lugar' : '', 1.1); for (let k = -3; k <= 3; k++) grafico.particula(k % 2 ? 'faisca' : 'caco', new V3(l.x + Math.cos(l.h) * k * l.w / 7, 3.4 + Math.random() * 2, l.z - Math.sin(l.h) * k * l.w / 7), 9); return false; }).finally(() => chegada.mostra(false)); }
 const rua = criarRua({ cena, grafico, som, estado, criarCarro, elenco, dispensa, colide, COLISORES, eu, poe, separa, controles, barra: (t, v) => j.barra(t, v), falar: falaSolta, brabo: () => nivel === 'brabo', treme: v => { tremor = Math.max(tremor, v); } });
-const luta = criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide, eu, poe, controles, barra: (t, v) => j.barra(t, v), falar: falaSolta, brabo: () => nivel === 'brabo', treme: v => { tremor = Math.max(tremor, v); }, colisores: () => naCasa ? casa.COL : COLISORES, descarga: rua.descarga, RUBRO: rua.RUBRO, setas: (dt, a) => rua.ate(dt, [a], .5) });
+const luta = criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide, eu, poe, controles, barra: (t, v) => j.barra(t, v), falar: falaSolta, brabo: () => nivel === 'brabo', treme: v => { tremor = Math.max(tremor, v); }, colisores: () => naCasa ? casa.COL : COLISORES, descarga: rua.descarga, nevoa: rua.nevoa, RUBRO: rua.RUBRO, setas: (dt, a) => rua.ate(dt, [a], .5) });
 // um caco para cada um: o dela vermelho, o dele azul
 const cacos = { ela: criarCaco('#ff1e2d'), ele: criarCaco('#0a8cff') }; cena.add(cacos.ela.grupo, cacos.ele.grupo);
 

@@ -64,27 +64,27 @@ export function criarTempo(cena, solta, maximo) {
   }
   const at = { a: new THREE.Float32BufferAttribute(A, 3), b: new THREE.Float32BufferAttribute(B, 3), c: new THREE.Float32BufferAttribute(C, 4) };
   const raios = [0, 1].map(() => {
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', at.a); q.setAttribute('ate', at.b); q.setAttribute('ex', at.c); const uL = { value: new THREE.Vector2(0, 0) }, uC = { value: new THREE.Color(.10, .40, 2.3) };
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', at.a); q.setAttribute('ate', at.b); q.setAttribute('ex', at.c); const uL = { value: new THREE.Vector2(0, 0) }, uC = { value: new THREE.Color(.10, .40, 2.3) }, uD = { value: 0 }; // uD: 1 = o da Marina, um fio grosso de névoa vermelha no lugar do risco branco
     const m = espelha(new THREE.Mesh(q, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uL, uC },
-      vertexShader: 'attribute vec3 ate;attribute vec4 ex;uniform vec2 uL;varying float x,w,t;void main(){vec3 a=(modelMatrix*vec4(position,1.)).xyz,b=(modelMatrix*vec4(ate,1.)).xyz,p=mix(a,b,ex.x);vec3 d=normalize(b-a),l=normalize(cross(d,cameraPosition-p)+1e-5);float z=length(cameraPosition-p);x=ex.y;w=ex.z;t=ex.w;p+=l*ex.y*(.26+z*.0105)*(.30+.70*ex.z)+d*(ex.x*2.-1.)*(.02+z*.0006);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(1.-ex.w>uL.y)gl_Position=vec4(2.,2.,2.,1.);}',
-      fragmentShader: 'varying float x,w,t;uniform vec2 uL;uniform vec3 uC;void main(){float a=abs(x),b=1.-a;vec3 c=(vec3(2.2,2.7,3.6)+uC)*exp(-a*a*230.)+uC*1.5*exp(-a*a*30.)+uC*.42*b*b*b;gl_FragColor=vec4(c*uL.x*(.18+.82*w),1.);}',
-    }))); m.frustumCulled = false; m.renderOrder = 6.4; m.visible = false; cena.add(m); return { m, uL, uC, t: 9, x: 0, z: 0 };
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uL, uC, uD },
+      vertexShader: 'attribute vec3 ate;attribute vec4 ex;uniform vec2 uL;uniform float uD;varying float x,w,t;void main(){vec3 a=(modelMatrix*vec4(position,1.)).xyz,b=(modelMatrix*vec4(ate,1.)).xyz,p=mix(a,b,ex.x);vec3 d=normalize(b-a),l=normalize(cross(d,cameraPosition-p)+1e-5);float z=length(cameraPosition-p);x=ex.y;w=ex.z;t=ex.w;p+=l*ex.y*(.26+z*.0105)*(.30+.70*ex.z)*(1.+uD*2.1)+d*(ex.x*2.-1.)*(.02+z*.0006);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(1.-ex.w>uL.y)gl_Position=vec4(2.,2.,2.,1.);}',
+      fragmentShader: 'varying float x,w,t;uniform vec2 uL;uniform vec3 uC;uniform float uD;void main(){float a=abs(x),b=1.-a;vec3 c=(vec3(2.2,2.7,3.6)+uC)*exp(-a*a*230.)+uC*1.5*exp(-a*a*30.)+uC*.42*b*b*b;if(uD>.5)c=vec3(3.2,.55,.50)*exp(-a*a*60.)*step(.3,w)+uC*.85*exp(-a*a*9.)+uC*.30*b*b;gl_FragColor=vec4(c*uL.x*(.18+.82*w),1.);}',
+    }))); m.frustumCulled = false; m.renderOrder = 6.4; m.visible = false; cena.add(m); return { m, uL, uC, uD, t: 9, x: 0, z: 0 };
   });
   let vez = 0; const p3 = new THREE.Vector3();
   return {
     malhas: [chuva, spray, neve, ...raios.map(r => r.m)],
     chove(k) { chuva.visible = k > .12; spray.visible = k > .3; g.instanceCount = Math.round(NG * Math.max(0, Math.min(1, (k - .1) / .9))); },
     raio(x, z, cor) {
-      const r = raios[vez = 1 - vez], f = faixas[Math.random() * 3 | 0]; r.m.geometry.setDrawRange(f[0], f[1]); r.m.position.set(x, z < -146 ? -.2 : 0, z); r.m.rotation.y = Math.random() * 6.283; r.m.scale.set(1, 1, 1); if (cor?.isVector3) { /* cor aqui é o ponto do céu de onde ele sai */ const a = r.m.rotation.y, [tx, , tz] = f[2], k = .6; r.m.scale.set(k, cor.y / ALT, k); x = cor.x - (Math.cos(a) * tx + Math.sin(a) * tz) * k; z = cor.z - (Math.cos(a) * tz - Math.sin(a) * tx) * k; r.m.position.set(x, -.2, z); cor = null; } r.t = 0; if (cor) r.uC.value.setRGB(...cor); else r.uC.value.setRGB(.10, .40, 2.3); r.x = x; r.z = z; r.m.visible = true;
-      p3.set(x, .5, z); solta('caco', p3, 16); solta(z < -146 ? 'respingo' : 'fumaca', p3, 14);
+      const r = raios[vez = 1 - vez], f = faixas[Math.random() * 3 | 0]; r.m.geometry.setDrawRange(f[0], f[1]); r.m.position.set(x, z < -146 ? -.2 : 0, z); r.m.rotation.y = Math.random() * 6.283; r.m.scale.set(1, 1, 1); if (cor?.isVector3) { /* cor aqui é o ponto do céu de onde ele sai */ const a = r.m.rotation.y, [tx, , tz] = f[2], k = .6; r.m.scale.set(k, cor.y / ALT, k); x = cor.x - (Math.cos(a) * tx + Math.sin(a) * tz) * k; z = cor.z - (Math.cos(a) * tz - Math.sin(a) * tx) * k; r.m.position.set(x, -.2, z); cor = null; } r.t = 0; r.uD.value = cor && cor[0] > 1.5 && cor[1] < .5 ? 1 : 0; if (cor) r.uC.value.setRGB(...cor); else r.uC.value.setRGB(.10, .40, 2.3); r.x = x; r.z = z; r.m.visible = true;
+      p3.set(x, .5, z); if (!r.uD.value) solta('caco', p3, 16); solta(z < -146 ? 'respingo' : 'fumaca', p3, 14);
     },
     /** devolve a força do clarão do raio neste instante, já com a distância */
     /** k: quanta neve cai. O relógio dela é próprio, para poder ficar quase parada quando o Gabriel corre. */
     abrigo(x, z, w, d) { caixa.value.set(x, z, w, d); },
     neva(k) { neve.visible = k > .02; gn.instanceCount = Math.round(NF * Math.min(1, k)); }, tempoDaNeve(dt) { tN.value += dt; },
     anima(dt, camera) {
-      let luz = 0; for (const r of raios) { if (!r.m.visible) continue; r.t += dt; const q = r.t, k = Math.min(1.15, Math.min(1, q / .035) * Math.exp(-q * 9) + (q > .15 ? .85 * Math.exp(-(q - .15) * 15) : 0) + (q > .30 ? .70 * Math.exp(-(q - .30) * 7) : 0)); /* o raio de verdade pisca: três descargas pelo mesmo caminho */ r.uL.value.set(k * 1.5, q / .05); if (q > .95) r.m.visible = false; luz = Math.max(luz, k * (.45 + .55 * Math.exp(-Math.hypot(r.x - camera.position.x, r.z - camera.position.z) / 220))); }
+      let luz = 0; for (const r of raios) { if (!r.m.visible) continue; r.t += dt; const q = r.t, k = Math.min(1.15, Math.min(1, q / .035) * Math.exp(-q * 9) + (q > .15 ? .85 * Math.exp(-(q - .15) * 15) : 0) + (q > .30 ? .70 * Math.exp(-(q - .30) * 7) : 0)); /* o raio de verdade pisca: três descargas pelo mesmo caminho */ if (r.uD.value) { const s = Math.min(1, q / .10) * (q < .30 ? 1 : Math.exp(-(q - .30) * 4.5)); r.uL.value.set(s * 1.25, q / .14); if (q > 1.4) r.m.visible = false; luz = Math.max(luz, s * .16); continue; } r.uL.value.set(k * 1.5, q / .05); if (q > .95) r.m.visible = false; luz = Math.max(luz, k * (.45 + .55 * Math.exp(-Math.hypot(r.x - camera.position.x, r.z - camera.position.z) / 220))); }
       return luz;
     },
   };
