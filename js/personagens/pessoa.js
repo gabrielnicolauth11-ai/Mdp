@@ -84,7 +84,8 @@ export function criarPessoa(tipo, visual = {}) {
   const passada = ela ? null : criarPassada(m, o, alvo), DE_CIMA = new Set(['coluna', 'pescoco', 'cabeca', 'ombroE', 'ombroD', 'cotoveloE', 'cotoveloD', 'maoE', 'maoD']); let xS = 0;
   let raiva = 0, berro = 0, primeira = true, serio = 0, fala01 = 0; const eu = { falando: 0, mao: o.maoD };
 
-  function animar(dt, { vel = 0, acao = null, gesto = null, ar = false } = {}) {
+  let punho = false;
+  function animar(dt, { vel = 0, acao = null, gesto = null, ar = false, soco = null, colo = false } = {}) {
     dt = min(dt, .05); t += dt; vel = abs(vel); const montado = acao === 'moto', sentado = acao === 'sentado' || montado, cara = sentado && gesto ? gesto : acao, anda = sentado ? 0 : rampa(.05, 1.3, vel), k1 = rampa(2.6, 6.2, vel); corre += (k1 - corre) * (1 - exp(-dt * 6));
     for (const n of JUNTAS) por(n);
     let altura = m.quadril, z = 0, alegria = .0, fecha = 0, reclina = 0; const resp = sin(t * 1.9);
@@ -155,16 +156,26 @@ export function criarPessoa(tipo, visual = {}) {
     } else if (acao === 'acenar') {
       alegria = .8; por('coluna', 0, -.05, .05); por('cabeca', -.05, 0, -.10); por('ombroD', -.25, 0, -2.42); por('cotoveloD', -.25, 0, sin(t * 8.5) * .38 - .22); por('maoD', 0, PI / 2 * .85, sin(t * 8.5 - .5) * .22);
     }
+    if (colo && !ela) { // levando ela no colo: os dois braços na frente, tronco um pouco pra trás
+      for (const s of LADOS) { const L = suf(s); por(OMBRO[L], -.62, 0, s * (s > 0 ? .20 : .10)); por(COTOVELO[L], -1.02, 0, s * -.30); por(MAO[L], -.10, 0, s * -.25); } alvo.coluna[0] = -.06 - .05 * corre; alvo.coluna[1] *= .2; por('cabeca', .10, -.18, 0); alegria = 0;
+    } else if (colo) { // no colo: deitada, joelho dobrado por cima do braço dele, uma mão no pescoço dele
+      const b = sin(t * (4 + corre * 10)) * .05; altura = m.quadril; z = 0; por('coluna', .34, 0, 0); por('cabeca', .22, .55, 0); por('coxaE', -.98 + b, 0, .04); por('coxaD', -1.10 - b, 0, -.04); por('joelhoE', 1.28 + b * 2, 0, 0); por('joelhoD', 1.42 - b * 2, 0, 0); por('peE', .35, 0, 0); por('peD', .35, 0, 0); por('ombroE', -1.55, 0, .75); por('cotoveloE', -1.05, 0, -.20); por('ombroD', -.55, 0, .20); por('cotoveloD', -1.35, 0, .55); alegria = 0;
+    }
+    if (soco) { // soco: { l: 1 esquerda, -1 direita, u: 0 a 1 }. Arma, estica com o tronco girando, e volta pra guarda
+      const u = soco.u, vai = rampa(.10, .34, u) * (1 - rampa(.62, 1, u)), arma = rampa(0, .10, u) * (1 - rampa(.10, .28, u)), s = soco.l, L = suf(s), O = suf(-s);
+      por('ombro' + L, mistura(-.55, -1.52 - (soco.alto || 0), vai) + arma * .5, 0, s * mistura(.30, -.10, vai)); por('cotovelo' + L, mistura(-1.95, -.06, vai) - arma * .3, 0, 0); por('mao' + L, 0, 0, 0); por('ombro' + O, -.72, 0, -s * .22); por('cotovelo' + O, -2.05, 0, s * .35); alvo.coluna[0] = .16 + vai * .14; alvo.coluna[1] = -s * (vai * .62 - arma * .45); alvo.cabeca[1] = s * vai * .45; alegria = 0;
+    }
     if (cara === 'caco' && !sentado) { por('ombroD', -.62 + sin(t * 1.1) * .02, .10, ela ? -.12 : -.18); por('cotoveloD', -1.55 + sin(t * 1.4) * .03, 0, ela ? .22 : .12); por('maoD', -.25, 0, 0); por('cabeca', .16, -.16, 0); }
     if (cara === 'caco' && sentado) { por('ombroD', ela ? -.86 : -.72, .10, ela ? -.16 : -.78); por('cotoveloD', (ela ? -1.62 : -1.72) + sin(t * 1.4) * .03, 0, ela ? .30 : -.10); por('maoD', -.25, 0, 0); por('cabeca', .05, ela ? -.22 : -.20, 0); }
     if (cara === 'rindo' && sentado) { alegria = 1.25; fecha = .9; } else if (cara === 'comemora' && sentado) alegria = 1.1;
     raiva += ((cara === 'brava' ? 1 : cara === 'grito' ? .8 : 0) - raiva) * (1 - exp(-dt * 10)); berro += ((cara === 'grito' ? 1 : 0) - berro) * (1 - exp(-dt * 16));
     let novaPose = primeira; primeira = false; if (sentado !== (acaoAntes === 'sentado' || acaoAntes === 'moto') || (sentado && acao !== acaoAntes)) { alturaS = altura; novaPose = true; for (const n of JUNTAS) atual[n] = [...alvo[n]]; } acaoAntes = acao;
-    const s1 = 1 - exp(-dt * (anda > .3 ? 26 : 13)), sP = q0 ? mistura(s1, 1, q0.solto) : s1, sB = q0 ? mistura(s1, 1, q0.soltoB) : s1; alturaS += (altura - alturaS) * mistura(1 - exp(-dt * 22), 1, q0 ? q0.solto : 0); zS += (z - zS) * mistura(1 - exp(-dt * 7), 1, q0 ? q0.solto : 0); xS += ((q0 ? q0.x : 0) - xS) * (q0 ? sP : sentado ? 1 : s1);
+    const s1 = 1 - exp(-dt * (soco ? 46 : anda > .3 ? 26 : 13)), sP = q0 ? mistura(s1, 1, q0.solto) : s1, sB = q0 ? mistura(s1, 1, q0.soltoB) : s1; alturaS += (altura - alturaS) * mistura(1 - exp(-dt * 22), 1, q0 ? q0.solto : 0); zS += (z - zS) * mistura(1 - exp(-dt * 7), 1, q0 ? q0.solto : 0); xS += ((q0 ? q0.x : 0) - xS) * (q0 ? sP : sentado ? 1 : s1);
     for (const n of JUNTAS) { const a = atual[n], q = alvo[n], sj = q0 ? (DE_CIMA.has(n) ? sB : sP) : s1; let mexeu = false; for (let i = 0; i < 3; i++) { const d = q[i] - a[i]; if (d > 1e-5 || d < -1e-5) { a[i] += d * sj; mexeu = true; } } if (mexeu || novaPose) o[n].rotation.set(a[0], a[1], a[2]); }
     o.raiz.position.set(xS, alturaS, zS);
     // rosto: piscar, sorriso, risada
     pisca -= dt; if (pisca < -.16) pisca = 1.6 + Math.random() * 3.2; const pis = pisca < 0 ? sin(-pisca / .16 * PI) : 0; riso += (alegria - riso) * (1 - exp(-dt * 9));
+    if (o.dedosE && (soco || punho)) { punho = !!soco; for (const s of LADOS) { const L = suf(s), k = soco ? 1.45 : 0; o['dedos' + L].rotation.z = -s * k; o['pontas' + L].rotation.z = -s * k * 1.12; } }
     const pal = max(pis, fecha * min(1, max(0, riso)), raiva * .26); for (const s of LADOS) o[PALPEBRA[suf(s)]].rotation.set(pal * .80, 0, s * .30 * raiva);
     const abre = ela ? riso : max(.66, riso), fala = riso > .3 ? 1 + .16 * sin(t * 15) : 1; o.bocona.scale.set(max(.001, ela ? min(1, abre * 1.3) : .84 + .16 * abre), max(.001, abre * fala * (ela ? .95 : 1)), abre < .05 ? .001 : 1);
     if (ela) { const f = max(.001, 1 - max(0, riso) * 1.6); o.sorriso.scale.set(f, f, f < .1 ? .001 : 1); }

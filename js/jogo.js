@@ -1,5 +1,5 @@
 // Nome do jogo. O <title>, a meta de busca e o carregamento do index.html repetem estes dois textos.
-const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.25';
+const TITULO = 'MDP 2', SUBTITULO = 'O Céu Quebrou', VERSAO = '2.26';
 import { criarFeixe } from './grafico/feixe.js';
 import { criarOnda } from './grafico/onda.js';
 import { criarPo } from './grafico/po.js';
@@ -239,7 +239,7 @@ function anda(dt) {
   // Poder: um toque liga, outro desliga, e não acaba. Se segurar, vale enquanto o dedo estiver lá.
   const P = estado.poder; chaveCorrer(dt, P); const vento = P?.tipo === 'vento', seg = vento && !parado && controles.segurando('poder'); p.tonto = Math.max(0, (p.tonto || 0) - dt);
   if (vento) { if (seg && !tinhaDedo) { ligado = !ligado; dedoT = 0; } if (seg) dedoT += dt; else if (tinhaDedo && dedoT > .45) ligado = false; if (parado) ligado = false; } else ligado = false; tinhaDedo = seg;
-  const usa = estado.usa = ligado && m > .1 && !(p.tonto > 0); if (usa && !usava) { som.efeito('turbo'); som.efeito('eletrico'); tremor = Math.max(tremor, .35); navigator.vibrate?.(30); rua.dispara(p); } usava = usa; controles.poder(P?.tipo || null, vento ? 1 : P?.v || 0, ligado);
+  const usa = estado.usa = !!estado.foge || ligado && m > .1 && !(p.tonto > 0); if (usa && !usava) { som.efeito('turbo'); som.efeito('eletrico'); tremor = Math.max(tremor, .35); navigator.vibrate?.(30); rua.dispara(p); } usava = usa; controles.poder(P?.tipo || null, vento ? 1 : P?.v || 0, ligado);
   // Câmera lenta: só quando o jogador pede, no botão dela
   if (!controles.temSegundo && controles.consumir('lenta') && vento && !parado) { lenta.on = !lenta.on; som.efeito(lenta.on ? 'lento' : 'turbo'); navigator.vibrate?.(20); } if (!vento || parado) lenta.on = false; controles.lenta(vento && !parado, lenta.on);
   p.livre = Math.max(0, (p.livre || 0) - dt); let torto = 0; if (m > .1) { const s = Math.sin(estado.camH), c = Math.cos(estado.camH); torto = Math.abs(angDif(Math.atan2(s * e.y - c * e.x, c * e.y + s * e.x), p.h)); } const meia = torto > 1.1; // quer ir pra trás: primeiro vira, depois corre
@@ -332,10 +332,10 @@ class Falha extends Error {}
 let falhaPendente = null;
 let esperas = [], crono = null, parado = false, vigia = null, rodada = 0;
 const espera = tick => new Promise((ok, erro) => { if (falhaPendente) { const m = falhaPendente; falhaPendente = null; return erro(new Falha(m)); } esperas.push({ tick, ok, erro }); });
-function limpaMissao() { po.apaga(); auraV = 0; estado.batalha = false; estado.lentaForca = 0; correndo = corriaFuga = false; onda.poe(null); chegada.mostra(false); tombo = null; mundoFixo = 0; $('cartao').hidden = true; j.feixe(0, 0, 0); pino.desliga(); luta.limpa(); rua.limpa(); rua.poeMaquina(null); rua.poeCaixa(null); j.saiDeCasa(); estado.fixos = estado.sozinho = estado.semCarro = gabrielSome = false; lenta.on = false; lenta.k = 0; estado.mundo = 1; grafico.mundo(1); grafico.ouro(0); grafico.neve(0); estado.temNeve = false; j.parando = false; ofertas = []; tiraFiguras(); npcs.splice(0).forEach(n => dispensa(n.m)); cones.splice(0).forEach(m => { cena.remove(m); m.geometry.dispose(); }); tiraFugitivo(); gritos = null; rio.limpa(); maos = false; dicaRio = null; estado.sorrateiro = false; filaPapo = []; deitaBolt = false; acesas.splice(0).forEach(m => cena.remove(m)); proxima = null; falhaPendente = null; $('preto').classList.remove('on'); esperas = []; crono = null; vigia = null; parado = false; cenaCam = null; estado.acaoEla = estado.acaoEle = null;[...marcas].forEach(tiraMarca); itens.splice(0).forEach(i => cena.remove(i.m)); tiraPerseguidores(); tretaPresa = tretaLivre = 0; estado.treta = 0; fechaFala(); $('objetivo').hidden = $('barra').hidden = $('crono').hidden = $('mini').hidden = $('escolha').hidden = true; }
+function limpaMissao() { po.apaga(); auraV = 0; estado.batalha = false; estado.lentaForca = 0; correndo = corriaFuga = false; onda.poe(null); chegada.mostra(false); tombo = null; estado.soco = null; estado.foge = false; if (estado.colo) j.colo(false); mundoFixo = 0; $('cartao').hidden = true; j.feixe(0, 0, 0); pino.desliga(); luta.limpa(); rua.limpa(); rua.poeMaquina(null); rua.poeCaixa(null); j.saiDeCasa(); estado.fixos = estado.sozinho = estado.semCarro = gabrielSome = false; lenta.on = false; lenta.k = 0; estado.mundo = 1; grafico.mundo(1); grafico.ouro(0); grafico.neve(0); estado.temNeve = false; j.parando = false; ofertas = []; tiraFiguras(); npcs.splice(0).forEach(n => dispensa(n.m)); cones.splice(0).forEach(m => { cena.remove(m); m.geometry.dispose(); }); tiraFugitivo(); gritos = null; rio.limpa(); maos = false; dicaRio = null; estado.sorrateiro = false; filaPapo = []; deitaBolt = false; acesas.splice(0).forEach(m => cena.remove(m)); proxima = null; falhaPendente = null; $('preto').classList.remove('on'); esperas = []; crono = null; vigia = null; parado = false; cenaCam = null; estado.acaoEla = estado.acaoEle = null;[...marcas].forEach(tiraMarca); itens.splice(0).forEach(i => cena.remove(i.m)); tiraPerseguidores(); tretaPresa = tretaLivre = 0; estado.treta = 0; fechaFala(); $('objetivo').hidden = $('barra').hidden = $('crono').hidden = $('mini').hidden = $('escolha').hidden = true; }
 // Quem sai de cena fica guardado e volta depois: montar uma pessoa do zero no meio do jogo dava um engasgo.
 const camarins = new Map(); const elenco = nome => { const l = camarins.get(nome), m = l?.pop() || criarNpc(nome); if (!m.nomeNoElenco) separa(m.grupo); m.nomeNoElenco = nome; return m; };
-const dispensa = m => { cena.remove(m.grupo); const l = camarins.get(m.nomeNoElenco) || []; if (l.length < (m.nomeNoElenco === 'Policial' ? 6 : 3)) { l.push(m); camarins.set(m.nomeNoElenco, l); } else m.soltar?.(); };
+const dispensa = m => { cena.remove(m.grupo); m.golpe = 0; const l = camarins.get(m.nomeNoElenco) || []; if (l.length < (m.nomeNoElenco === 'Policial' ? 6 : 3)) { l.push(m); camarins.set(m.nomeNoElenco, l); } else m.soltar?.(); };
 let figuras = [], fugitivo = null, gritos = null; const npcs = [], cones = [];
 function tiraFugitivo() { if (!fugitivo) return; cena.remove(fugitivo.c.grupo); fugitivo.c.soltar?.(); const i = marcas.indexOf(fugitivo.marca); if (i >= 0) tiraMarca(fugitivo.marca); fugitivo = null; }
 /** Cria perseguidores atrás dela, na mesma rua (ou no rio). */
@@ -505,7 +505,16 @@ const j = {
   saiDeCasa() { if (!naCasa) return; naCasa = false; delete document.body.dataset.casa; j.tv(false); casa.grupo.visible = false; grafico.modoCasa(null); casa = lar; },
   /** Entra num dos lugares do shopping: 'mall' | 'garagem' | 'terraco'. */
   emLugar(nome, op = {}) { aPe(); if (naCasa) j.saiDeCasa(); casa = abreShop()[nome]; naCasa = true; casa.grupo.userData.luz = op.luz ?? 10; casa.grupo.userData.luzes = casa.luzes; casa.grupo.userData.raio = casa.raio; casa.grupo.userData.loja = true; if (nome === 'garagem') casa.grupo.userData.chuva = false; if (nome === 'mall') { shop.mall.abrePorta(false); shop.mall.claraboia(true); shop.mall.fecha(false); } casa.uLuz.value = 1; grafico.modoCasa(casa.grupo); tiraFiguras(); },
-  luzDoLugar(v) { if (casa.uLuz) { casa.uLuz.value = v; casa.grupo.userData.luz = 10 * v; } }, choveAqui(v) { casa.grupo.userData.chuva = !!v; }, claraboia(quebrou) { shop?.mall.claraboia(!quebrou); }, grade(v) { shop?.mall.fecha(v); }, portaDoEscritorio(v) { shop?.mall.abrePorta(v); },
+  luzDoLugar(v) { if (casa.uLuz) { casa.uLuz.value = v; casa.grupo.userData.luz = 10 * v; } }, choveAqui(v) { casa.grupo.userData.chuva = !!v; }, claraboia(quebrou) { shop?.mall.claraboia(!quebrou); }, grade(v) { shop?.mall.fecha(v); },
+  /** A Marina puxa o telhado do shopping: ele range, treme, e sobe placa por placa pro céu da tempestade. */
+  async arrancaTelhado() {
+    if (fita) { shop?.mall.claraboia(false); return; } const p = estado.ela, X = MALL.x + 19.5, Z = MALL.z, O = new V3(X, 8.2, Z); let T = 0, solto = false, fora = false, chao = false; shop.mall.claraboia(true);
+    j.plano('ponto', { em: v => v.set(p.x + .4, 1.5, p.z - .2), base: () => Math.atan2(X - p.x, Z - p.z), h: .16, h1: .04, v: -.20, d: 3.1, d1: 2.7, fov: camera.aspect < 1 ? 84 : 72, olha: O, dura: 4.4, ela: 'grito' }); j.aura('ela', .7, 1); som.efeito('nevoa'); som.efeito('metal'); som.efeito('vento');
+    await espera(dt => { T += dt; shop.mall.telhado(T); if (T < .95) tremor = Math.max(tremor, .15 + T * .5); else if (!solto) { solto = true; tremor = 2; navigator.vibrate?.([160, 40, 200]); som.efeito('vidro'); som.efeito('batida'); som.efeito('rajada'); casa.grupo.userData.chuva = true; grafico.estalo?.(); }
+      if (solto) tremor = Math.max(tremor, .35 * Math.max(0, 1 - (T - .95) / 2)); if (T > 1.45 && !chao) { chao = true; j.plano('ponto', { em: v => v.set(X + 3.6, .55, Z - 4.2), base: () => -.9, h: 0, h1: .30, v: -.02, d: .1, fov: camera.aspect < 1 ? 92 : 78, olha: new V3(X + .4, 13, Z - .4), dura: 2.4, ela: 'grito' }); }
+      if (T > 2.1 && !fora) { fora = true; grafico.estalo?.(); j.raioEm(X - 5, Z + 5, 1); } O.y = 8.2 + 3 * Math.min(1, Math.max(0, T - .9) / .5); return T > 3.35; });
+    shop.mall.claraboia(false);
+  }, portaDoEscritorio(v) { shop?.mall.abrePorta(v); },
   /** Fala solta, no meio da ação. */
   grita(q, t) { falaSolta(q, t); },
   async _luta(nome, op) { if (op.inicio) j.poe(estado.quem, op.inicio); if (op.objetivo) j.objetivo(op.objetivo); const c = luta.parte(nome, op); estado.batalha = nome !== 'encolha'; try { await espera(dt => { c.passo(dt); if (c.fim === 'perdeu') throw new Falha(c.motivo); return c.fim === 'venceu'; }); som.efeito('moeda'); } finally { estado.batalha = false; luta.limpa(); rua.apagaGuia(); j.barra(null); j.objetivo(''); } },
@@ -530,6 +539,37 @@ const j = {
     som.efeito('eletrico'); rua.descarga('ele', .3, .5); await j.esperar(.5); bate(1.4, 'raioPerto'); tremor = 2.2; navigator.vibrate?.([220, 60, 160]); j.clarao(true); rua.estoura(p); j.some('Paiva'); await j.esperar(.16);
     tombo = { k: 0, alvo: 1, v: 0, x: p.x, z: p.z }; j.plano('raioEle', { ele: null, h: Math.PI + 1.0, h1: Math.PI + .75, d: 5.4, d1: 4.8, v: .06 }); j.clarao(false); await j.esperar(.34); grafico.raio(p.x, p.z); rua.descarga('ele', .5, 1.2); tremor = Math.max(tremor, 1.4); await j.esperar(.9); som.efeito('zumbido'); j.plano('chao', { ele: null }); await j.esperar(1.9);
   },
+  /** O tapa do Victor, inteiro na tela: ele arma, a mão abre, o Gabriel voa, bate no chão e vem arrastando na neve. */
+  async tapaDoVictor() {
+    if (fita) return; const V = npcs.find(n => n.nome === 'Victor'), p = estado.ele; if (!V) return; const l = Math.hypot(p.x - V.x, p.z - V.z) || 1, dx = (p.x - V.x) / l, dz = (p.z - V.z) / l, rumo = Math.atan2(dx, dz), x0 = p.x, z0 = p.z, VOO = 7.6, ARR = 3.4, neve = (n, y = .2) => grafico.particula('fumaca', new V3(p.x, y, p.z), n);
+    p.h = rumo + Math.PI; V.h = rumo; j.plano('ponto', { em: v => v.set(V.x + dx * 3.6, 1.25, V.z + dz * 3.6), base: () => rumo + Math.PI * 1.5, h: .30, h1: .12, v: .05, d: 8.2, d1: 7.4, fov: camera.aspect < 1 ? 82 : 52, dura: 2.6, ele: 'serio' }); po.liga(.9, .6); let T = 0, bateu = false;
+    await espera(dt => { T += dt; V.m.golpe = Math.min(.50, T / .95); return V.m.golpe >= .50; });
+    po.liga(1.3, 1.3); som.efeito('raioPerto'); som.efeito('rajada'); som.efeito('batida'); tremor = 1.8; navigator.vibrate?.([140, 40, 90]); j.clarao(true); grafico.particula('faisca', new V3((p.x + V.x) / 2, 1.3, (p.z + V.z) / 2), 26); tombo = { voo: true, acao: 'pulo', k: 0, x: p.x, y: 0, z: p.z }; T = 0;
+    await espera(dt => { T += dt * (T < .05 ? .16 : 1); if (T > .03) j.clarao(false); V.m.golpe = Math.min(.84, .50 + T * .5); const u = Math.min(1, T / .82), s = VOO * (1 - (1 - u) ** 1.5), q = tombo; p.x = q.x = x0 + dx * s; p.z = q.z = z0 + dz * s; q.y = 1.9 * 4 * u * (1 - u) * .82 + .17 * u; q.k = Math.min(1, u * 1.5); q.z2 = Math.sin(u * Math.PI) * .22; if (Math.random() < .6) grafico.particula('faisca', new V3(p.x, q.y + .8, p.z), 1); return u >= 1; });
+    // caiu: a câmera vai pro chão, atrás da cabeça dele, e o Victor fica pequeno lá no fundo
+    tremor = 1.9; navigator.vibrate?.([180, 50, 120]); som.efeito('batida'); som.efeito('metal'); neve(14); tombo.acao = null; tombo.z2 = 0; j.plano('ponto', { em: v => v.set(p.x + dx * .9, .55, p.z + dz * .9), base: () => rumo + Math.PI, h: .24, h1: .10, v: .13, d: 3.5, d1: 3.0, fov: camera.aspect < 1 ? 76 : 58, dura: 2.6 }); T = 0;
+    await espera(dt => { T += dt; const u = Math.min(1, T / 1.05), s = VOO + ARR * (1 - (1 - u) ** 2.4), q = tombo; p.x = q.x = x0 + dx * s; p.z = q.z = z0 + dz * s; q.y = .17 + Math.abs(Math.sin(u * 9)) * .10 * (1 - u); if (u < .85) { neve(2); tremor = Math.max(tremor, .25 * (1 - u)); } if (!bateu && u > .1) { bateu = true; som.efeito('drift'); } V.m.golpe = Math.max(0, V.m.golpe - dt * .9); return u >= 1; });
+    V.m.golpe = 0; po.liga(.35); await j.esperar(1.0);
+  },
+  /** O soco do Gabriel, em superforça. A mão do Victor já tava lá esperando: para o punho no ar e não solta. */
+  async socoNoVictor() {
+    if (fita) return; const V = npcs.find(n => n.nome === 'Victor'), p = estado.ele; if (!V) return; const l = Math.hypot(p.x - V.x, p.z - V.z) || 1, dx = (p.x - V.x) / l, dz = (p.z - V.z) / l, rumo = Math.atan2(dx, dz), ate = 1.12, arr = x => { p.x = V.x + dx * x; p.z = V.z + dz * x; }; let T = 0;
+    p.h = rumo + Math.PI; V.h = rumo; j.plano('ponto', { em: v => v.set(V.x + dx * l * .5, 1.25, V.z + dz * l * .5), base: () => rumo + Math.PI * 1.5, h: .22, h1: .10, v: .05, d: 7.4, d1: 4.6, fov: camera.aspect < 1 ? 80 : 50, dura: 1.5, ele: 'grito' }); j.aura('ele', .6, 1); som.efeito('turbo');
+    await espera(dt => { T += dt; const u = Math.min(1, T / .75); estado.soco = { l: -1, u: Math.min(.10, u * .2), alto: .50 }; return u >= 1; }); T = 0; som.efeito('rajada');
+    await espera(dt => { T += dt; const u = Math.min(1, T / .22); arr(l + (ate - l) * u * u); estado.soco = { l: -1, u: .10 + .30 * u, alto: .50 }; V.m.golpe = .42 + .22 * u; grafico.particula('faisca', new V3(p.x, .3 + Math.random() * 1.2, p.z), 2); return u >= 1; });
+    // o soco morre na palma dele
+    arr(ate); som.efeito('batida'); som.efeito('raioPerto'); tremor = 2; navigator.vibrate?.([170, 40, 60]); j.clarao(true); po.liga(1.1, 1.2); grafico.particula('faisca', new V3(V.x + dx * .56, 1.42, V.z + dz * .56), 30); j.plano('punho', { largo: 1, ele: 'grito' }); T = 0;
+    await espera(dt => { T += dt; if (T > .06) j.clarao(false); arr(ate + Math.sin(T * 70) * .018 * Math.exp(-T * 3)); V.m.golpe = .70; estado.soco = { l: -1, u: .46, alto: .50 }; return T >= 1.2; });
+  },
+  colo(v) { estado.colo = v; if (!v) { ela.grupo.rotation.set(0, estado.ela.h, 0); ela.grupo.rotation.order = 'XYZ'; } },
+  /** Ele correndo com ela no colo, de um ponto a outro, em supervelocidade. As falas rolam por cima. */
+  async fogeComEla(a, b, falas) {
+    if (fita) return; const p = estado.ele, D = Math.hypot(b.x - a.x, b.z - a.z), h = Math.atan2(b.x - a.x, b.z - a.z), DUR = Math.max(D / 21, falas.reduce((s, q) => s + 1.3 + q[1].length * .05, 0) * CALMA + .3), pe = camera.aspect < 1, em = v => v.set(p.x, 1.15, p.z); let T = 0, cena = -1; j.poe('ele', { ...a, h }); j.colo(true); estado.foge = true; // o Bolt some da tela na corrida: ele não acompanha 80 por hora
+    const VISTAS = [{ base: () => h + Math.PI * .60, h: .1, h1: -.15, v: .02, d: 5.4, d1: 4.6, fov: pe ? 78 : 58 }, { base: () => h + Math.PI, h: -.50, h1: -.30, v: .02, d: 4.0, d1: 3.4, fov: pe ? 74 : 56 }, { base: () => h, h: -.25, h1: .05, v: .12, d: 5.2, d1: 7.5, fov: pe ? 82 : 66 }];
+    const corre = espera(dt => { T += dt; const u = Math.min(1, T / DUR), n = Math.min(2, u * 3 | 0); if (n !== cena) { cena = n; j.plano('ponto', { em, dura: DUR / 3, ...VISTAS[n], ele: null, ela: null }); } p.x = a.x + (b.x - a.x) * u; p.z = a.z + (b.z - a.z) * u; p.h = h; p.vel = u < 1 ? 21 : 0; tremor = Math.max(tremor, u < 1 ? .10 : 0); return u >= 1; });
+    for (const [q, t] of falas) await j.falar(q, t); await corre; estado.foge = false; p.vel = 0;
+  },
+  soltaPunho() { estado.soco = null; const V = npcs.find(n => n.nome === 'Victor'); if (V) V.m.golpe = 0; },
   /** Levanta: corta pra ele agachado, depois em pé. */
   async levanta() { tombo = null; j.plano('ele', { ele: 'sorrateiro', d: 3.0, d1: 2.6, v: .05, baixo: 0 }); som.efeito('passo'); await j.esperar(1.0); estado.acaoEle = 'serio'; await j.esperar(.4); },
   /** Pausa de verdade, com um cartão na tela, para explicar um poder novo. */
@@ -599,6 +639,9 @@ const PLANOS_PE = {
 };
 PLANOS_PE.largoPe = { em: meioPe, base: () => Math.atan2(190 - estado.ele.x, -262 - estado.ele.z), h: .12, h1: -.05, v: .02, d: 5, d1: 4.2, fov: 62, olha: new V3(150, 74, -330), dura: 5 };
 PLANOS_PE.cartaz = { em: v => v.set(ESTUDIO.x + 1.02, 1.56, ESTUDIO.z - 1.1), base: () => 0, h: Math.PI + .12, h1: Math.PI, v: 0, d: 2.9, d1: 2.5, fov: 40, longe: 1, dura: 5, larg: .82 };
+PLANOS_PE.ponto = { em: v => v, base: () => 0, h: 0, v: .1, d: 8, fov: 56, dura: 6, longe: 1 }; // j.plano('ponto', { em, base, h, d })
+// o Victor segurando o punho dele. rosto: 'ele' ou 'Victor', por cima do ombro do outro; sem rosto: os dois de lado
+PLANOS_PE.punho = { em(v) { const V = npcs.find(n => n.nome === 'Victor') || estado.ele, p = estado.ele, k = this.rosto === 'ele' ? .92 : this.rosto ? .08 : .5; return v.set(V.x + (p.x - V.x) * k, this.rosto === 'ele' ? 1.60 : this.rosto ? 1.68 : 1.22, V.z + (p.z - V.z) * k); }, base() { return estado.ele.h + (this.rosto === 'ele' ? Math.PI - .62 : this.rosto ? -.62 : Math.PI / 2); }, h: .06, h1: -.04, v: .03, d: 2.7, d1: 2.4, fov: 46, dura: 6, longe: 1 };
 PLANOS_PE.casalVictor = { em: v => { const n = npcs.find(q => q.nome === 'Victor') || estado.ele; return v.set((n.x + estado.ele.x) / 2, 1.35, (n.z + estado.ele.z) / 2); }, base: () => estado.ele.h + Math.PI / 2, h: .25, h1: .05, v: .03, d: 3.6, d1: 3.0, fov: 44, dura: 5, longe: 1 };
 PLANOS_PE.maquina = { em: v => v.set(131, 2.2, -116), base: () => Math.PI, h: Math.PI + .75, h1: Math.PI + .45, v: -.07, d: 9, d1: 7, fov: camera.aspect < 1 ? 74 : 62, olha: new V3(131, 6.5, -116), dura: 5 };
 PLANOS_PE.caixa = { em: v => v.set(126, 1.2, 43), base: () => Math.PI / 2, h: .25, h1: .1, v: .02, d: 8, d1: 7, fov: camera.aspect < 1 ? 82 : 74, olha: new V3(126, 8.4, 43), dura: 4 };
@@ -910,7 +953,7 @@ function passo(dt) {
   const noPier = E.livre && dist(O, naAgua() ? NAGUA : LUGARES.pier) < (naAgua() ? 14 : 9), perto = dist(A, E.carro) < 4.5;
   { const quer = mundoFixo || (lenta.on ? estado.lentaForca || .42 : 1); E.mundo = (E.mundo ?? 1) + (quer - (E.mundo ?? 1)) * suave(dt, quer < 1 ? 14 : 6); if (E.mundo > .995) E.mundo = 1; grafico.mundo(E.mundo); controles.preso(!!E.preso); if (tvLiga && quadroTv++ % 4 === 0 && !(cenaCam && cenaCam.nome === 'Victor')) fotoTv(); rua.mexeFeixe(dt * .5); rua.andaDescarga(dt); { const V = npcs.find(n => n.nome === 'Victor'), W = npcs.find(n => n.nome === 'Verena') || luta.gente.find(n => n.nome === 'Verena'); po.passo(dt, tvLiga ? null : V, E.ele); rua.dourada.passo(dt, W, W ? Math.min(1.3, auraV + (luta.atual ? .75 : 0)) : 0); } rua.andaRoda(dt * E.mundo); som.fios({ corrida: E.usa ? 1 : 0, carga: E.poder?.tipo === 'raio' ? .15 + .85 * E.poder.v : 0, maquina: rua.zumbe(jogador()), lenta: lenta.on }); if (E.modo === 'pe') rua.andaRastro(A, E.usa ? 1 : 0, dt); grafico.aPe?.(E.modo === 'pe'); grafico.sombraLeve?.(E.modo === 'pe' && A.vel < 9);
     // quem está em cena aparece sempre: ninguém fica invisível de uma missão pra outra
-    const so = E.sozinho && E.modo === 'pe'; mEu().grupo.visible = !(gabrielSome && E.quem === 'ele'); mPar().grupo.visible = !so && !(gabrielSome && E.quem === 'ela'); bolt.grupo.visible = !so; }
+    const so = E.sozinho && E.modo === 'pe'; mEu().grupo.visible = !(gabrielSome && E.quem === 'ele'); mPar().grupo.visible = !so && !(gabrielSome && E.quem === 'ela'); bolt.grupo.visible = !so && !E.foge; }
   const dica = parado || E.sorrateiro ? null : oferta && (!car || lento) ? 'Topar: ' + oferta.bico.titulo : E.semCarro ? null : noPier && (!car || lento) ? (naAgua() ? 'Voltar pra terra' : 'Pegar o jet ski') : car ? (lento && !naAgua() ? 'Sair' + (E.veic === 'moto' ? ' da moto' : ' do carro') : null) : perto ? 'Entrar' : 'Chamar o carro';
   controles.dica(dicaRio || dica); andaClima(dt); if (clima.tempestade > .6 && E.t > proxTrovao && !cenaCam) { proxTrovao = E.t + 7 + Math.random() * 11; som.efeito('trovao'); }
   if (controles.consumir('acao') && dica && !dicaRio) {
@@ -920,11 +963,11 @@ function passo(dt) {
   }
   if (E.modo === 'carro') { dirige(dt); for (const q of [A, B, E.bolt]) { q.x = E.carro.x; q.z = E.carro.z; } const v = E.carro.vel, s = poseVeic(), x = comoVai; x.acao = s; x.inclina = E.carro.dir; x.ar = E.carro.ar > .1; x.gesto = E.acaoEla; ela.animar(dt, x); x.gesto = E.acaoEle; if (!gabrielFora) ele.animar(dt, x); x.gesto = undefined; bolt.animar(dt, x); som.motor(v, !(E.carro.ar > .3 && naAgua()), ficha()); }
   else {
-    lenta.k += ((lenta.on ? 1 : 0) - lenta.k) * suave(dtReal, 8); if (lenta.k < .01) lenta.k = 0; anda(dt); if (E.fixos) { if (parado) A.vel = B.vel = 0; else { const c = naCasa ? caminhoPe(B, A)[0] : A; if (naCasa && c !== A) segue(B, { x: c.x, z: c.z, h: A.h }, .2, 5, dt); else segue(B, A, 1.6, 7.4, dt); if (naCasa && dist(A, B) > 6.5) { B.x = A.x - Math.sin(A.h) * 1.3; B.z = A.z - Math.cos(A.h) * 1.3; colide(B, .35); } } } else if (E.sozinho) { B.x = E.bolt.x = A.x; B.z = E.bolt.z = A.z; } else if (parado) { const hh = A.h + (deitaBolt ? .95 : 0), l = deitaBolt ? 1.5 : 1.05, x = A.x + Math.sin(hh) * l, z = A.z + Math.cos(hh) * l; B.vel = Math.min(4, dist(B, { x, z }) * 4); if (B.vel < .3) B.vel = 0; B.x += (x - B.x) * suave(dt, 5); B.z += (z - B.z) * suave(dt, 5); B.h += angDif(A.h + Math.PI, B.h) * suave(dt, 7); } else segue(B, A, E.sorrateiro ? 3.2 : 1.8, 7.4, dt);
+    lenta.k += ((lenta.on ? 1 : 0) - lenta.k) * suave(dtReal, 8); if (lenta.k < .01) lenta.k = 0; anda(dt); if (E.fixos) { if (parado || E.parFica) { if (parado) A.vel = 0; B.vel = 0; } else { const c = naCasa ? caminhoPe(B, A)[0] : A; if (naCasa && c !== A) segue(B, { x: c.x, z: c.z, h: A.h }, .2, 5, dt); else segue(B, A, 1.6, 7.4, dt); if (naCasa && dist(A, B) > 6.5) { B.x = A.x - Math.sin(A.h) * 1.3; B.z = A.z - Math.cos(A.h) * 1.3; colide(B, .35); } } } else if (E.sozinho) { B.x = E.bolt.x = A.x; B.z = E.bolt.z = A.z; } else if (parado) { const hh = A.h + (deitaBolt ? .95 : 0), l = deitaBolt ? 1.5 : 1.05, x = A.x + Math.sin(hh) * l, z = A.z + Math.cos(hh) * l; B.vel = Math.min(4, dist(B, { x, z }) * 4); if (B.vel < .3) B.vel = 0; B.x += (x - B.x) * suave(dt, 5); B.z += (z - B.z) * suave(dt, 5); B.h += angDif(A.h + Math.PI, B.h) * suave(dt, 7); } else segue(B, A, E.sorrateiro ? 3.2 : 1.8, 7.4, dt);
     if (deitaBolt) { const x = A.x + Math.sin(A.h) * .46, z = A.z + Math.cos(A.h) * .46, k = suave(dt, 6); E.bolt.x += (x - E.bolt.x) * k; E.bolt.z += (z - E.bolt.z) * k; E.bolt.h = A.h + Math.PI / 2; E.bolt.vel = 0; } else segue(E.bolt, A, 2.6, 6.2, dt); const tomba = bolt.grupo.rotation.z + ((deitaBolt ? 2.55 : 0) - bolt.grupo.rotation.z) * suave(dt, 7); E.carro.vel = 0; carro.animar(dt, { vel: 0, direcao: 0, freio: false, noite: escuro(), inclina: 0 }); poe(carro, E.carro);
     poe(ela, E.ela); poe(ele, E.ele); poe(bolt, E.bolt); bolt.grupo.rotation.z = tomba; bolt.grupo.position.y = (1 - Math.cos(tomba)) * .19;
     const pose = q => { const o = E[q], a = q === 'ela' ? E.acaoEla : E.acaoEle; return a || (o === A && o.y > .08 ? 'pulo' : E.sorrateiro && !parado ? 'sorrateiro' : null); };
-    ela.animar(dt, { vel: E.ela.vel, acao: pose('ela'), gesto: E.sorrateiro && E.lento ? 'mente' : null }); ele.animar(dt, { vel: E.ele.vel, acao: tombo ? null : pose('ele') }); cai(dt * E.mundo ** .25); bolt.animar(dt, { vel: E.bolt.vel, acao: null }); som.motor(0, false);
+    ela.animar(dt, { vel: E.ela.vel, acao: pose('ela'), gesto: E.sorrateiro && E.lento ? 'mente' : null, colo: !!E.colo }); if (E.colo) noColo(); ele.animar(dt, { vel: E.foge ? 21 : E.ele.vel, acao: tombo ? tombo.voo ? tombo.acao : null : pose('ele'), soco: tombo ? null : E.soco, colo: !!E.colo }); cai(dt * E.mundo ** .25); bolt.animar(dt, { vel: E.bolt.vel, acao: null }); som.motor(0, false);
   }
   for (const n of npcs) { n.m.animar(dt * E.mundo); if (!n.parado) { const p = jogador(); if (dist(n, p) < 14) n.h += angDif(Math.atan2(p.x - n.x, p.z - n.z), n.h) * suave(dt, 4); } n.m.grupo.position.set(n.x, n.y || 0, n.z); n.m.grupo.rotation.y = n.h; }
   if (fugitivo) andaFugitivo(fugitivo, dt); cuidaTreta(dt);
@@ -964,9 +1007,14 @@ function andaGps(dt) {
   const m = Math.round(g.metros); if (m !== gpsM && calma('gps')) { gpsM = m; metrosGps.textContent = m + ' m'; }
 }
 /** O tombo do Gabriel: voa de costas, bate e escorrega um pouco. */
+/** Ela deitada nos braços dele, balançando com a passada. */
+function noColo() {
+  const o = estado.ele, g = ela.grupo, s = Math.sin(o.h), c = Math.cos(o.h), v = o.vel || 0, b = Math.sin(estado.t * (v > 6 ? 21 : 3)) * (v > 6 ? .025 : .008); estado.ela.x = o.x; estado.ela.z = o.z; estado.ela.h = o.h;
+  g.rotation.order = 'YXZ'; g.rotation.set(-1.36, o.h + Math.PI / 2, 0); g.position.set(o.x + s * .37 + c * .84, (o.y || 0) + .86 + b, o.z + c * .37 - s * .84);
+}
 function cai(dt) {
   const g = ele.grupo; if (!tombo) { if (g.rotation.order !== 'XYZ') { g.rotation.set(0, estado.ele.h, 0); g.rotation.order = 'XYZ'; } return; }
-  const q = tombo, o = estado.ele; q.v += dt * 9; q.k = Math.min(1, q.k + q.v * dt * .8); if (q.k >= 1 && !q.bateu) { q.bateu = 1; tremor = Math.max(tremor, .7); som.efeito('batida'); grafico.particula('fumaca', new V3(o.x, .2, o.z), 8); }
+  const q = tombo, o = estado.ele; if (q.voo) { g.rotation.order = 'YXZ'; g.rotation.set(-1.5 * q.k, o.h, (q.z2 || 0)); g.position.set(q.x, q.y, q.z); return; } q.v += dt * 9; q.k = Math.min(1, q.k + q.v * dt * .8); if (q.k >= 1 && !q.bateu) { q.bateu = 1; tremor = Math.max(tremor, .7); som.efeito('batida'); grafico.particula('fumaca', new V3(o.x, .2, o.z), 8); }
   const u = q.k, a = 2.1 * (1 - (1 - u) ** 2); g.rotation.order = 'YXZ'; g.rotation.set(-1.5 * u, o.h, 0); g.position.set(q.x - Math.sin(o.h) * a, Math.sin(Math.PI * u) * .75 + .17 * u, q.z - Math.cos(o.h) * a);
 }
 let ant = 0; const foco = new V3();

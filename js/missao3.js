@@ -1,6 +1,6 @@
 // MDP 2, missão 3: "A conta não fecha". A Marina no Manauara, de noite, no toró: entra escondida, acha o que o Victor vende, encara os capangas, o Paiva e a Verena.
 import { MALL, GARAGEM, TERRACO, COBRE } from './shopping.js';
-const PI = Math.PI, em = b => (x, z, h = 0) => ({ x: b.x + x, z: b.z + z, h }), M = em(MALL), G = em(GARAGEM), T = em(TERRACO), par = b => ([x, z]) => [b.x + x, b.z + z], RUA = { x: -103, z: 40, h: -PI / 2 - .5 };
+const PI = Math.PI, em = b => (x, z, h = 0) => ({ x: b.x + x, z: b.z + z, h }), M = em(MALL), G = em(GARAGEM), T = em(TERRACO), par = b => ([x, z]) => [b.x + x, b.z + z], RUA = { x: -103, z: 40, h: -PI / 2 - .5 }, SAI = { x: -92, z: 40 }, FIM = { x: 56, z: 40, h: -PI / 2 - .5 };
 const GAB = 'Gabriel (no celular)';
 
 export const MISSOES = [{
@@ -69,7 +69,7 @@ export const MISSOES = [{
     await j.fade(() => {}); j.claraboia(false); j.portaDoEscritorio(true); j.grade(true); j.efeito('metal'); j.poe('ela', M(8, 1.5, PI / 2)); j.musica('cacada'); for (const [x, z] of [[17.5, 3.6], [19, 1.4], [18.6, 6]]) j.npc('Capanga', { ...M(x, z, -PI / 2), fixo: 1 });
     j.plano('npc', { nome: 'Capanga', d: 3, d1: 2.4 }); await j.falar('Capanga', 'Dona Marina, por gentileza. É só um dardinho de choque. A senhora dorme e nem sente.');
     j.plano('ela', { ela: 'brava', d: 1.7 }); await j.falar('ela', 'Encosta em mim e quem vai dormir é tu.');
-    j.plano('npc', { nome: 'Capanga', d: 2.2 }); await j.falar('Capanga', 'ATIRA!'); j.efeito('dardo'); j.plano('heroina', { ela: 'grito', dura: 4 }); j.aura('ela', .6, 1); j.efeito('rajada'); j.efeito('vidro'); j.treme(1.3); j.claraboia(true); j.raioEm(MALL.x + 24, MALL.z - 3, 1); await j.esperar(1.1);
+    j.plano('npc', { nome: 'Capanga', d: 2.2 }); await j.falar('Capanga', 'ATIRA!'); j.efeito('dardo'); await j.arrancaTelhado(); j.plano('heroina', { ela: 'brava', dura: 4 }); await j.esperar(.4);
     await j.falar('ela', 'O ar. O ar fez o que eu mandei.'); j.plano('ela', { ela: 'serio', d: 1.7 }); await j.falar(GAB, 'O telhado VOOU, Marina! FOI TU?'); j.aura('ela', 0); j.some('Capanga'); j.solta();
     await j.cartao({ quem: 'ela', titulo: 'Poder novo: Vento', texto: 'O ar também obedece a Marina. Ele serve pra se defender e pra atacar, no mesmo botão.', passos: [['Segura Vento', 'Vira escudo na tua frente. Tiro nenhum passa, mas tu anda devagar.'], ['Segura na hora certa', 'Se o escudo abrir bem quando o tiro chega, ele volta em quem atirou.'], ['Solta Vento', 'Depois de carregar, sai uma rajada que joga todo mundo pro alto.']], botao: 'Entendi' });
     await j.cartao({ quem: 'ela', titulo: 'Vento + Raio', texto: 'Capanga no chão se esconde e desvia. Capanga VOANDO não tem pra onde ir.', passos: [['1. Joga pro alto', 'Carrega o Vento, vira pra eles e solta.'], ['2. Toca em Raio', 'Enquanto ele tá no ar. O raio dela procura o alvo sozinho.'], ['3. O raio pula', 'De quem tá voando pros vizinhos. Quanto mais gente no ar, melhor.']], botao: 'Pode vir' });
@@ -113,11 +113,15 @@ export const MISSOES = [{
     j.sozinho(false); j.poe('ele', T(2.4, .4, -PI / 2)); j.poe('bolt', T(4, 1, 0)); j.aura('ele', .6, 1); j.efeito('turbo'); j.clarao(true); await j.esperar(.12); j.clarao(false); j.musica('heroi'); j.plano('ele', { ele: 'grito', d: 1.9 });
     await j.falar('ele', 'TIRA A MÃO DA MINHA MULHER, SUA LÂMPADA QUEIMADA!'); j.plano('npc', { nome: 'Verena', d: 1.8 }); await j.falar('Verena', 'Lâmpada quei... COMO É QUE É?');
     j.plano('casal', { eles: null, d: 2.4 }); await j.falar('ela', 'Gabriel... ela engole. Não adianta bater.'); await j.falar('ele', 'Eu não vim bater, pitomba. Eu vim te buscar. Segura em mim.');
-    j.clarao(true); j.efeito('turbo'); j.some('Verena'); await j.fade(() => { j.naRua(); j.clima({ racha: .55, tempestade: .92 }); j.poe('ela', RUA); j.poe('ele', { x: RUA.x + .9, z: RUA.z - .5, h: RUA.h }); j.poe('bolt', { x: RUA.x + 2, z: RUA.z + 1, h: RUA.h }); }); j.clarao(false); j.aura('ele', 0);
-    j.vira('ela'); j.poe('ela', RUA); j.poe('ele', { x: RUA.x + .9, z: RUA.z - .5, h: RUA.h }); j.olha('ele', 'ela'); j.olha('ela', 'ele'); j.musica('final'); j.plano('casal', { eles: 'serio', d: 2.5 });
+    // ele pega ela no colo e vaza
+    j.vira('ele'); j.colo(true); j.efeito('passo'); j.aura('ele', .3); j.plano('ponto', { em: v => v.set(T(2.4, 0).x, 1.15, T(0, .4).z), base: () => PI / 2, h: -.60, h1: -.35, v: .02, d: 3.4, d1: 2.7, fov: 50, dura: 6, eles: null }); await j.falar('ela', 'Me põe no chão, Gabriel. Eu sei andar.'); await j.falar('ele', 'Nem fodendo.');
+    j.aura('ele', .7, 1); j.clarao(true); j.efeito('turbo'); j.treme(1.2); j.some('Verena'); await j.fade(() => { j.naRua(); j.clima({ racha: .55, tempestade: .92 }); j.poe('ele', { ...SAI, h: PI / 2 }); }); j.clarao(false); j.musica('heroi');
+    await j.fogeComEla(SAI, FIM, [['ela', 'GABRIEL, TU TÁ INDO RÁPIDO DEMAIS!'], ['ele', 'Segura firme, pitomba! Ninguém encosta em ti de novo!']]);
+    await j.fade(() => { j.colo(false); j.naRua(); j.clima({ racha: .55, tempestade: .92 }); j.poe('ela', FIM); j.poe('ele', { x: FIM.x + .9, z: FIM.z - .5, h: FIM.h }); j.poe('bolt', { x: FIM.x + 2, z: FIM.z + 1, h: FIM.h }); }); j.clarao(false); j.aura('ele', 0);
+    j.vira('ela'); j.poe('ela', FIM); j.poe('ele', { x: FIM.x + .9, z: FIM.z - .5, h: FIM.h }); j.olha('ele', 'ela'); j.olha('ela', 'ele'); j.musica('final'); j.plano('casal', { eles: 'serio', d: 2.5 });
     await j.falar('ele', 'Fala comigo. Tu tá inteira?'); await j.falar('ela', 'Eu perdi, Gabriel. Eu perdi FEIO.'); j.plano('ele', { ele: 'serio', d: 1.6 }); await j.falar('ele', 'Tu derrubou vinte e um caras, um policial e um TELHADO.');
     j.plano('ela', { ela: 'serio', d: 1.6 }); await j.falar('ela', 'E ela me derrubou.'); await j.falar('ela', 'Da próxima vez eu vou descobrir quanto cabe dentro dela.');
-    j.npc('Lucas', { x: RUA.x - 2.2, z: RUA.z + 1.6, h: 2.2, fixo: 1 }); j.efeito('drift'); j.efeito('buzina'); j.plano('npc', { nome: 'Lucas', d: 2.4, d1: 1.9 }); await j.falar('Lucas', 'Bora, bora, BORA! Tem umas quinze viaturas subindo a rua!');
+    j.npc('Lucas', { x: FIM.x - 2.2, z: FIM.z + 1.6, h: 2.2, fixo: 1 }); j.efeito('drift'); j.efeito('buzina'); j.plano('npc', { nome: 'Lucas', d: 2.4, d1: 1.9 }); await j.falar('Lucas', 'Bora, bora, BORA! Tem umas quinze viaturas subindo a rua!');
     j.plano('ele', { ele: 'grito' }); await j.falar('ele', 'Lucas? Quem te chamou?'); j.plano('npc', { nome: 'Lucas', d: 2 }); await j.falar('Lucas', 'O shopping PERDEU O TETO, Gabriel. Eu deduzi. Entra logo nesse carro!');
     j.plano('casal', { eles: null, d: 2.6 }); await j.falar('ele', 'O Lucas vai dirigir. A gente vai morrer, amor.'); await j.falar('ela', 'Tá bom, Gabriel.'); await j.esperar(1.4); j.solta();
   },

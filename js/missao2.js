@@ -229,17 +229,21 @@ export const MISSOES = [{
     await j.falar('Victor', 'Gostou da neve? É do Sul. Eles não pagaram a conta.');
     j.plano('ele', { ele: 'grito', d: 1.8, d1: 1.4 }); j.efeito('turbo');
     await j.falar('ele', 'Tu roubou o FRIO, porra? Tu não tem jeito mesmo!');
-    // ele vai com tudo, e o Victor para ele com uma mão: antes de roubar qualquer coisa ele já é muito mais forte
-    j.aura('ele', .5, 1); await j.esperar(.25); j.efeito('turbo'); j.clarao(true); await j.esperar(.09); j.poe('ele', { x: 123.9, z: -118.3, h: 1.0 }); j.clarao(false); j.efeito('batida'); j.treme(1.3); j.po(.75, 1.2); j.plano('casalVictor', { ele: 'serio', dura: 5 }); await j.esperar(.7);
-    await j.falar('Victor', 'Só isso?'); j.plano('ele', { ele: 'serio', d: 1.6, d1: 1.35 }); await j.falar('ele', 'Eu... eu tava no máximo. Ele nem saiu do lugar.');
-    j.plano('npc', { nome: 'Victor', d: 1.5, d1: 1.3, v: -.07 }); await j.falar('Victor', 'Tu ganhou isso faz uma hora e acha que é forte. Eu faço isso há ANOS.'); j.po(1.2, 1.3); j.efeito('rajada'); await j.esperar(.35); j.clarao(true); j.treme(1.6); navigator.vibrate?.(160); j.poe('ele', { ...PRACA, h: 1.0 }); await j.esperar(.1); j.clarao(false); j.plano('ele', { ele: 'sorrateiro', d: 3.0, d1: 2.6, v: .05 }); await j.esperar(1.1); j.po(.12); await j.falar('ele', 'Ele me jogou longe... com UMA mão.');
-    j.plano('npc', { nome: 'Victor', d: 1.5, d1: 1.2, v: -.05 });
-    await j.falar('Victor', 'Chega mais perto, Gabriel. Isso. Agora me dá.');
-    j.poe('ele', { x: 123.4, z: -118.7, h: 1.0 }); j.plano('casalVictor', { ele: 'serio', d: 3.4, d1: 2.7, dura: 4 }); j.aura('ele', .5, 1); j.efeito('eletrico'); j.po(1.1, 1.2, 1); await j.esperar(1.9); j.po(.25, .4, 0); j.efeito('apaga'); j.poe('ele', { ...PRACA, h: 1.0 }); j.clarao(true); j.treme(1); await j.esperar(.12); j.clarao(false); j.aura(null, 0); j.plano('ele', { ele: 'serio', d: 1.7, d1: 1.3, v: .22 });
-    await j.falar('ele', 'Minhas pernas... cadê a minha velocidade? É essa máquina?');
-    j.plano('npc', { nome: 'Victor', d: 1.7, d1: 1.3, v: -.08 });
-    await j.falar('Victor', 'A máquina só rouba clima. O teu poder quem roubou fui EU.');
+    // ele vai com tudo num soco, e o Victor segura o punho dele com uma mão: antes de roubar qualquer coisa ele já é muito mais forte
+    j.poe('ele', { x: 121.0, z: -120.3, h: 1.0 }); await j.socoNoVictor(); j.aura('ele', .22, .3);
+    await j.falar('Victor', 'Só isso?');
+    j.plano('punho', { rosto: 'ele', ele: 'grito' }); await j.falar('ele', 'Eu tava... no MÁXIMO. Me solta!');
+    j.plano('punho', { rosto: 'Victor' }); await j.falar('Victor', 'Tu ganhou isso faz uma hora e acha que é forte. Eu faço isso há ANOS. Me dá aqui.');
+    // e rouba ali mesmo, com o punho dele na mão
+    j.plano('punho', { d: 3.8, d1: 3.0, ele: 'grito' }); j.aura('ele', .7, 1.2); j.efeito('eletrico'); j.po(1.2, 1.3, 1); await j.esperar(1.0); j.efeito('zumbido2'); j.treme(.5); await j.esperar(1.2); j.aura(null, 0); j.efeito('apaga'); j.treme(1); j.po(.4, .5, 0); await j.esperar(.5);
+    j.plano('punho', { rosto: 'ele', ele: 'serio' }); await j.falar('ele', 'Minha velocidade... cadê? Foi essa máquina?');
+    j.plano('punho', { rosto: 'Victor' }); await j.falar('Victor', 'A máquina só rouba clima. O teu poder quem roubou fui EU.');
     await j.falar('Victor', 'Eu também tenho um fragmento. Chegou perto, eu tomo. E o que eu tenho por dentro tu ainda nem viu.');
+    j.po(.7, 1); await j.falar('Victor', 'Hm. Todo esse barulho... por ISSO? É fraco. Não me serve pra nada, igual ao dono.'); j.po(.1);
+    j.plano('punho', { rosto: 'ele', ele: 'brava' }); await j.falar('ele', 'Se não te serve, por que tu tomou?');
+    j.plano('punho', { rosto: 'Victor' }); await j.falar('Victor', 'Pra tu ver como é fácil. Eu não vim aqui por TI, Gabriel. Nunca foi por ti.');
+    j.soltaPunho(); await j.tapaDoVictor(); await j.falar('ele', 'Ai... caralho... com UMA mão.');
+    await j.levanta();
     j.plano('ele', { ele: 'brava', d: 1.7, d1: 1.4 });
     await j.falar('ele', 'Tu sempre roubou, Victor! Até na corrida, quando a gente era moleque!');
     j.plano('npc', { nome: 'Victor', d: 1.4, d1: 1.15, v: -.06, dura: 7 });
@@ -256,11 +260,12 @@ export const MISSOES = [{
     await j.falar('ela', 'No Gabriel o raio teve que cair. Em mim ele pede licença.');
     j.plano('npc', { nome: 'Victor', d: 1.6, d1: 1.35 });
     await j.falar('Victor', 'Ela só segurou... e o céu obedeceu? Então não é o fragmento. É ELA.');
+    await j.falar('Victor', 'Esquece o resto, Paiva. Traz ELA pra mim. Eu espero.'); j.po(1.2, 1.3); j.efeito('rajada'); j.clarao(true); await j.esperar(.12); j.clarao(false); j.some('Victor');
     j.brilha(false); j.plano('ela', { ela: 'brava', d: 1.6, d1: 1.1, v: -.08, dura: 5 }); j.raioEm(140, -170, 1);
     await j.falar('ela', 'Tira. A mão. Dele.');
-    j.solta(); j.some('Victor'); j.musica('furia'); j.maquina(MAQUINA, 1);
-    await j.cartao({ quem: 'ela', titulo: 'O céu obedece a Marina', texto: 'No Gabriel, o raio teve que cair. Nela, não. O fragmento vermelho faz o céu inteiro ouvir o que ela manda, e o raio cai onde ela quiser.', passos: [['1. Segura Raio', 'E anda enquanto carrega. Tu não precisa ficar parada.'], ['2. Mira branca? SOLTA', 'Primeiro nas viaturas que rodam em volta do Gabriel.'], ['3. Depois, a máquina', 'Chega PERTO dela: de perto a mira quase não foge.']], botao: 'Tira a mão dele' });
-    await j.raio({ centro: PRACA, inicio: ELA_RUA, maquina: MAQUINA, objetivo: 'Anda e segura Raio. Mira branca? Solta!' });
+    j.solta(); j.musica('furia'); j.maquina(MAQUINA, 1);
+    await j.cartao({ quem: 'ela', titulo: 'O céu obedece a Marina', texto: 'No Gabriel, o raio teve que cair. Nela, não. O fragmento vermelho faz o céu inteiro ouvir o que ela manda, e o raio cai onde ela quiser.', passos: [['1. Olha pra viatura', 'Ela fica marcada de vermelho sozinha.'], ['2. Segura Raio', 'Um fio desce da nuvem até ela, e ela vem pra cima de ti. Anda sem soltar.'], ['3. Fio encostou? SOLTA', 'O raio cai na viatura. São três. Depois, dois na máquina: de perto carrega mais rápido.']], botao: 'Tira a mão dele' });
+    j.fixos(true); await j.raio({ centro: PRACA, inicio: ELA_RUA, maquina: MAQUINA, objetivo: 'Segura Raio na viatura. Fio encostou? Solta!' });
 
     // ---------- depois do estrondo ----------
     j.vira('ela'); j.fixos(true); j.maquina(MAQUINA, 0); j.clarao(true); j.treme(1.6); j.musica('final'); await j.esperar(.5); j.clarao(false); j.clima({ tempestade: .6, em: 3 });
@@ -284,12 +289,14 @@ export const MISSOES = [{
     j.vira('ele'); j.poe('ele', ORLA); j.poe('ela', { x: -28.8, z: -131.2, h: -PI / 2 }); j.olha('ele', 'ela'); j.musica('final'); j.clima({ tempestade: .5, em: 4 });
     j.ouro(.9); j.maquina(null); j.plano('casal', { ele: 'comemora', ela: 'serio' });
     await j.falar('ele', 'TU EXPLODIU UMA MÁQUINA COM UM RAIO!');
-    await j.falar('ela', 'E duas viaturas.');
+    await j.falar('ela', 'E três viaturas.');
     await j.falar('ele', 'A mulher da minha vida joga RAIO, porra!');
     j.plano('ele', { ele: 'serio', d: 1.8, d1: 1.5 }); j.aura('ele', .22, .8);
     await j.falar('ele', 'Longe do Victor o meu voltou. E voltou mais forte, caralho.'); j.aura(null, 0);
     j.plano('ela', { ela: 'serio', d: 1.6, d1: 1.3 });
     await j.falar('ela', 'Então aprende a frear, idiota.');
+    j.plano('ele', { ele: 'serio', d: 1.6, d1: 1.35 }); await j.falar('ele', 'Ele nem quis o meu, Marina. Pegou, olhou e jogou fora. Disse que é fraco.');
+    j.plano('ela', { ela: 'serio', d: 1.6, d1: 1.35 }); await j.falar('ela', 'Ótimo. Deixa ele achar.'); await j.falar('ela', 'Ninguém se defende de quem acha que é fraco.');
     j.plano('largoPe', { dura: 6 }); j.efeito('estalo'); j.treme(.4);
     await j.falar('ela', 'Olha o tamanho que ele deixou aquilo. Se ele ligar a grande, não sobra céu.');
     j.plano('ele', { ele: 'caco' }); j.brilha(true);

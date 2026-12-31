@@ -1,5 +1,6 @@
 // Missão 3, a parte de ação: andar escondida lendo a mente dos guardas, tiroteio com capanga que pensa, o rastro do Paiva e a surra da Verena.
 // Os tiros são dardos de choque da CLARÃO: riscos de luz. O Victor quer a Marina inteira.
+import { materialEscudo, materialRajada } from './grafico/vento.js';
 import { cai as caiCorpo, ladoLivre } from './tombo.js';
 import * as THREE from 'three';
 const { sin, cos, min, max, hypot, atan2, PI, abs, random } = Math, lim = (v, a, b) => max(a, min(b, v)), dist = (a, b) => hypot(a.x - b.x, a.z - b.z), dif = (a, b) => atan2(sin(a - b), cos(a - b)), V3 = THREE.Vector3;
@@ -16,9 +17,9 @@ export function criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide
   const mira = malha(new THREE.RingGeometry(.62, .80, 32).rotateX(-PI / 2), semLuz({ color: '#ff1e2d', opacity: .95 }));
   const setor = () => new THREE.CircleGeometry(8, 18, PI / 2 - .42, .84).rotateX(-PI / 2).rotateY(PI), cones = Array.from({ length: 6 }, () => malha(setor(), semLuz({ color: '#ffd23d', opacity: .30 }))), futuros = Array.from({ length: 6 }, () => malha(setor(), semLuz({ color: '#ff4a8a', opacity: .20 })));
   // escudo de vento: meia cúpula com riscos girando
-  const uE = { t: { value: 0 }, f: { value: 0 }, p: { value: 0 } }, escudo = malha(new THREE.SphereGeometry(1.45, 28, 16, 0, PI, .35, 1.75), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uE, vertexShader: 'varying vec2 v;varying vec3 n,q;void main(){v=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;q=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec2 v;varying vec3 n,q;uniform float t,f,p;void main(){float b=1.-abs(dot(normalize(n),normalize(q))),a=0.;for(int i=0;i<4;i++){float k=float(i),y=fract(v.y*1.6+k*.27+sin(v.x*7.+t*(5.+k)+k)*.05-t*.16*(k+1.));a+=smoothstep(.07,.0,abs(y-.5))*(.4+.6*sin(v.x*11.+t*(9.+k*2.)+k*2.));}a=max(a,0.)*.6+b*b*.55;a*=smoothstep(0.,.12,v.x)*smoothstep(1.,.88,v.x);gl_FragColor=vec4((vec3(.75,.85,1.15)*a+vec3(1.5,.25,.35)*a*p)*f,1.);}' }), 6);
+  const mE = materialEscudo(), uE = mE.u, escudo = malha(mE.geo, mE.mat, 6);
   // rajada: arco que abre no chão e no ar
-  const uR = { k: { value: 1 } }, rajada = malha(new THREE.CylinderGeometry(1, 1, 1.7, 26, 1, true, -.75, 1.5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: uR, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;uniform float k;void main(){float a=(1.-k)*smoothstep(0.,.25,v.x)*smoothstep(1.,.75,v.x)*(.35+.65*abs(sin(v.y*24.+v.x*5.)))*(1.-abs(v.y*2.-1.));gl_FragColor=vec4(vec3(1.1,1.15,1.5)*a*1.6,1.);}' }), 6);
+  const mR = materialRajada(), uR = mR.u, rajada = malha(mR.geo, mR.mat, 6);
   // coluna de luz no lugar certo: aparece até atrás de parede
   const farolM = malha(new THREE.CylinderGeometry(.42, .42, 3.2, 20, 1, true).translate(0, 1.6, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } }, vertexShader: 'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float y;uniform float t;void main(){float a=(1.-y)*(1.-y)*.55+.25*smoothstep(.06,.0,abs(fract(y*1.5-t*.5)-.5)-.02)*(1.-y);gl_FragColor=vec4(vec3(.05,.75,1.6)*a,1.);}' }), 8), farolA = malha(new THREE.RingGeometry(.62, .82, 32).rotateX(-PI / 2), semLuz({ color: '#19c8ff', opacity: .95, depthTest: false }), 8);
   const poeFarol = (a, T) => { farolM.visible = farolA.visible = !!a; if (!a) return; farolM.position.set(a.x, 0, a.z); farolA.position.set(a.x, .1, a.z); farolM.material.uniforms.t.value = T; farolA.scale.setScalar(1.1 + sin(T * 4) * .14); };
@@ -51,7 +52,7 @@ export function criarLuta({ cena, grafico, som, estado, elenco, dispensa, colide
   function vento(dt) {
     const p = eu(), seg = controles.segurando('poder'); let r = null; uE.t.value += dt; if (seg) { if (!segurava) { aperto = 0; som.efeito('vento'); } aperto += dt; carga = min(1, carga + dt / .7); } else { if (segurava && aperto > .28) { r = { forca: .55 + carga * .45 }; uR.k.value = 0; rajada.position.set(p.x, .95, p.z); rajada.rotation.y = estado.camH; som.efeito('rajada'); treme(.6); for (let i = 1; i < 4; i++) fumaca(p.x + sin(estado.camH) * i * 1.6, .5, p.z + cos(estado.camH) * i * 1.6, 3); } carga = max(0, carga - dt * 4); }
     segurava = seg; estado.lento = seg; estado.poder = { v: carga, tipo: 'escudo' }; uE.f.value += ((seg ? 1 : 0) - uE.f.value) * min(1, dt * 14); uE.p.value = seg && aperto < .4 ? 1 : 0; escudo.visible = uE.f.value > .03; if (escudo.visible) { escudo.position.set(p.x, .55, p.z); escudo.rotation.y = estado.camH; if (seg) p.h += dif(estado.camH, p.h) * min(1, dt * 10); }
-    if (uR.k.value < 1) { uR.k.value = min(1, uR.k.value + dt * 2.6); const k = 1 + uR.k.value * 6; rajada.scale.set(k, 1 + uR.k.value * .5, k); rajada.visible = uR.k.value < 1; } return r;
+    if (uR.k.value < 1) { uR.k.value = min(1, uR.k.value + dt * 1.75); uR.s.value = (uR.s.value + dt * 1.6) % 90; rajada.visible = uR.k.value < 1; } return r;
   }
   const naFrente = (o, arco) => abs(dif(atan2(o.x - eu().x, o.z - eu().z), estado.camH)) < arco;
   /** O dardo bateu no vento? No comecinho do escudo ele volta pro dono; depois só desvia. */
